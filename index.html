@@ -1503,7 +1503,7 @@ function seed(){
       closures:[
         {id:'sc1',label:'Chiusura estiva · Ferragosto',from:Y+'-08-10',to:Y+'-08-24',yearly:true},
         {id:'sc2',label:'Chiusura natalizia',from:Y+'-12-23',to:Y+'-01-06',yearly:true},
-        {id:'sc3',label:'Ponte dell\u2019Immacolata',from:Y+'-12-07',to:Y+'-12-08',yearly:true}
+        {id:'sc3',label:'Ponte dell’Immacolata',from:Y+'-12-07',to:Y+'-12-08',yearly:true}
       ]},
     link:{code:'OLLOOS-BRERA-01',method:'qr',ts:Date.now()-3600e3*26},
     prefs:{push:true,email:true},
@@ -2214,9 +2214,9 @@ function scanStartCam(){
   })
   .catch(function(err){
     var name=err&&err.name||'',msg='Fotocamera non disponibile.';
-    if(name==='NotAllowedError'||name==='SecurityError')msg='Permesso fotocamera negato. Consenti l\u2019accesso dal lucchetto nella barra indirizzi, oppure usa una foto del QR.';
+    if(name==='NotAllowedError'||name==='SecurityError')msg='Permesso fotocamera negato. Consenti l’accesso dal lucchetto nella barra indirizzi, oppure usa una foto del QR.';
     else if(name==='NotFoundError'||name==='OverconstrainedError')msg='Nessuna fotocamera trovata. Usa una foto del QR o il codice.';
-    else if(name==='NotReadableError')msg='Fotocamera occupata da un\u2019altra app. Chiudila e riprova.';
+    else if(name==='NotReadableError')msg='Fotocamera occupata da un’altra app. Chiudila e riprova.';
     else if(location.protocol==='http:'&&location.hostname!=='localhost')msg='La fotocamera richiede HTTPS. Usa una foto del QR o il codice.';
     setScanStatus(msg,'err');scanShowOff(msg);
   });
@@ -2264,7 +2264,7 @@ function scanPaneHtml(){
     return '<div class="scan-drop" id="scanDrop"><span class="eic">🖼</span><p>Trascina o scegli la foto del QR del salone<span>JPG o PNG · puoi usare il PNG scaricato dal Salone</span></p>'
       +'<div style="display:flex;gap:.5rem;justify-content:center;flex-wrap:wrap"><button class="btn btn-white btn-sm" data-act="scan-pick">📁 Scegli immagine</button><button class="btn btn-ghost btn-sm w" data-act="scan-tab" data-t="cam">📷 Fotocamera</button></div>'
       +'<input type="file" id="scanFile" accept="image/*" hidden></div>'
-      +'<p class="scan-status" id="scanStatus"><span class="dot"></span><span>In attesa di un\u2019immagine…</span></p>'
+      +'<p class="scan-status" id="scanStatus"><span class="dot"></span><span>In attesa di un’immagine…</span></p>'
       +'<div class="scan-prev" id="scanPrev" hidden><canvas id="scanPhotoCv"></canvas></div>';
   }
   return '<div class="fgroup"><label for="scanManual">Codice salone o link privato</label><input id="scanManual" maxlength="80" placeholder="'+esc(S.salon.code)+'" autocomplete="off" style="text-transform:uppercase"><span class="fhint">Demo disponibile: '+esc(S.salon.code)+' · oppure incolla '+esc(salonUrl(S.salon.code))+'</span></div>'
@@ -2301,7 +2301,7 @@ function scanReadPhoto(file){
   if(!file)return;
   if(!/^image\//.test(file.type)){setScanStatus('Seleziona un file immagine (JPG o PNG).','err');return}
   if(file.size>8*1024*1024){setScanStatus('Immagine troppo grande: massimo 8 MB.','err');return}
-  setScanStatus('Lettura del QR dall\u2019immagine…');
+  setScanStatus('Lettura del QR dall’immagine…');
   var reader=new FileReader();
   reader.onload=function(){
     var img=new Image();
@@ -2315,7 +2315,7 @@ function scanReadPhoto(file){
       if(prev)prev.hidden=false;
       decodeCanvas(cv).then(function(val){
         if(val)scanHit(val,'photo');
-        else setScanStatus('Nessun QR leggibile in questa foto. Prova un\u2019immagine più nitida e ravvicinata.','err');
+        else setScanStatus('Nessun QR leggibile in questa foto. Prova un’immagine più nitida e ravvicinata.','err');
       });
     };
     img.onerror=function(){setScanStatus('Immagine non leggibile: prova un altro file.','err')};
@@ -2418,7 +2418,7 @@ function closurePresets(){
     ferragosto:{label:'Chiusura estiva · Ferragosto',from:Y+'-08-10',to:Y+'-08-24',yearly:true},
     natale:{label:'Chiusura natalizia',from:Y+'-12-23',to:Y+'-01-06',yearly:true},
     capodanno:{label:'Capodanno',from:Y+'-12-31',to:Y+'-01-01',yearly:true},
-    immacolata:{label:'Ponte dell\u2019Immacolata',from:Y+'-12-07',to:Y+'-12-08',yearly:true}
+    immacolata:{label:'Ponte dell’Immacolata',from:Y+'-12-07',to:Y+'-12-08',yearly:true}
   };
 }
 function syncFilterUI(){
@@ -2455,1314 +2455,1170 @@ function slotsFor(date,opId,svId,excludeId,allowPast){
 }
 function slotsReason(date,opId){
   var c=salonClosureOf(date);
-  if(c)return 'Il salone è chiuso per «'+(c.label||'ferie')+'» ('+vacRangeLabel(c)+').';
-  if(weekdayClosed(date))return 'Il salone è chiuso in questa data ('+DAYS_FULL[parseD(date).getDay()]+').';
+  if(c)return 'Il salone è chiuso per '+(c.label||'ferie')+' ('+vacRangeLabel(c)+').';
+  if(weekdayClosed(date))return 'Il salone è chiuso di '+DAYS_FULL[parseD(date).getDay()]+'.';
   var op=getOp(opId);
-  if(!op)return 'Nessun operatore disponibile in questa data.';
-  if(inVacation(op,date)){var v=vacOf(op,date);return op.name.split(' ')[0]+' è in ferie'+(v?' («'+(v.label||'Ferie')+'», '+vacRangeLabel(v)+')':'')+' in questa data.'}
-  if(!salonBands().length)return 'Nessuna fascia oraria attiva: configura gli orari del salone.';
-  return 'Tutto prenotato o fuori turno per questa data.';
+  if(op&&inVacation(op,date)){var v=vacOf(op,date);return op.name+' è in ferie ('+(v?v.label+' · '+vacRangeLabel(v):'assente')+').'}
+  if(!salonBands().length)return 'Nessuna fascia oraria attiva per il salone.';
+  return null;
 }
 
-/* ---------- PROFILO ---------- */
-var PF=null,profileDirty=false;
-var PF_FIELDS=['name','legal','desc','street','city','zip','prov','fixed','mobile','email','web','insta','vat','sdi'];
-function pfFromSalon(){var o={photo:S.salon.photo||null};PF_FIELDS.forEach(function(k){o[k]=S.salon[k]||''});return o}
-function pfInit(){PF=pfFromSalon();profileDirty=false;pfSyncInputs();renderProfile()}
-function pfClearErrors(){
-  $$('#sp-profile .ferr').forEach(function(e){e.textContent=''});
-  $$('#sp-profile .fgroup.bad').forEach(function(g){g.classList.remove('bad')});
-}
-function pfSyncInputs(){
-  if(!PF)PF=pfFromSalon();
-  PF_FIELDS.forEach(function(k){var el=$('#pf'+k.charAt(0).toUpperCase()+k.slice(1));if(el)el.value=PF[k]});
-  pfClearErrors();
-}
-function pfReadInputs(){
-  PF_FIELDS.forEach(function(k){var el=$('#pf'+k.charAt(0).toUpperCase()+k.slice(1));if(el)PF[k]=el.value});
-  PF.prov=(PF.prov||'').toUpperCase();
-}
-function pfIsDirty(){
-  if(!PF)return false;
-  if((PF.photo||null)!==(S.salon.photo||null))return true;
-  return PF_FIELDS.some(function(k){return String(PF[k]||'')!==String(S.salon[k]||'')});
-}
-function validVAT(v){
-  v=String(v||'').replace(/^IT/i,'').replace(/\s/g,'');
-  if(!v)return true;
-  if(!/^\d{11}$/.test(v))return false;
-  var s=0;
-  for(var i=0;i<10;i++){var n=+v[i];if(i%2===1){n*=2;if(n>9)n-=9}s+=n}
-  return ((10-(s%10))%10)===+v[10];
-}
-function pfValidate(){
-  pfClearErrors();
-  var errs=[];
-  function bad(f,msg){var e=$('#e_'+f),g=$('#g_'+f);if(e)e.textContent=msg;if(g)g.classList.add('bad');errs.push({f:f,m:msg})}
-  if(!PF.name.trim())bad('pfName','Il nome del salone è obbligatorio.');
-  if(!PF.street.trim())bad('pfStreet','Indica via e numero civico.');
-  if(!PF.city.trim())bad('pfCity','Indica la città.');
-  if(PF.zip&&!/^\d{5}$/.test(PF.zip.trim()))bad('pfZip','Il CAP deve avere 5 cifre.');
-  if(PF.prov&&!/^[A-Z]{2}$/.test(PF.prov.trim()))bad('pfProv','Sigla di 2 lettere, es. MI.');
-  if(PF.fixed&&String(PF.fixed).replace(/\D/g,'').length<6)bad('pfFixed','Numero fisso troppo corto.');
-  if(PF.mobile&&String(PF.mobile).replace(/\D/g,'').length<6)bad('pfMobile','Numero cellulare troppo corto.');
-  if(PF.email&&!/^[^\s@]+@[^\s@]+\.[a-z]{2,}$/i.test(PF.email.trim()))bad('pfEmail','Email non valida.');
-  if(PF.web&&/\s/.test(PF.web.trim()))bad('pfWeb','Il sito non può contenere spazi.');
-  if(!validVAT(PF.vat))bad('pfVat','Partita IVA non valida: 11 cifre con cifra di controllo corretta.');
-  return errs;
-}
-function pfCompleteness(){
-  var checks=[['foto',!!PF.photo,'pfPhotoPrev'],['nome',!!PF.name.trim(),'pfName'],['ragione sociale',!!PF.legal.trim(),'pfLegal'],['descrizione',!!PF.desc.trim(),'pfDesc'],['indirizzo',!!(PF.street.trim()&&PF.city.trim()&&PF.zip),'pfStreet'],['telefono fisso',!!PF.fixed.trim(),'pfFixed'],['cellulare',!!PF.mobile.trim(),'pfMobile'],['email',!!PF.email.trim(),'pfEmail'],['sito o social',!!(PF.web.trim()||PF.insta.trim()),'pfWeb'],['partita IVA',!!PF.vat.trim(),'pfVat']];
-  var done=checks.filter(function(c){return c[1]}).length;
-  return{pct:Math.round(done/checks.length*100),missing:checks.filter(function(c){return !c[1]})};
-}
-function contactChipsOf(o){
-  var out=[];
-  if(o.fixed)out.push('<a href="'+telHref(o.fixed)+'">📞 '+esc(o.fixed)+'</a>');
-  if(o.mobile)out.push('<a href="'+telHref(o.mobile)+'">📱 '+esc(o.mobile)+'</a>');
-  if(o.email)out.push('<a href="mailto:'+esc(o.email)+'">✉ '+esc(o.email)+'</a>');
-  if(o.web)out.push('<a href="'+esc(webHref(o.web))+'" target="_blank" rel="noopener">🌐 '+esc(o.web.replace(/^https?:\/\//,''))+'</a>');
-  if(o.insta)out.push('<a href="'+esc(instaHref(o.insta))+'" target="_blank" rel="noopener">📷 '+esc(o.insta)+'</a>');
-  return out.join('')||'<span>Nessun contatto inserito</span>';
-}
-function renderProfile(){
-  if(!PF)PF=pfFromSalon();
-  if(!profileDirty)pfSyncInputs();
-  $('#pfPhotoPrev').innerHTML=avatarHtml(PF.photo,PF.name||S.salon.name,104,26,'2rem',';box-shadow:var(--glowB);border:1px solid var(--line)');
-  $('#pfCode').textContent=S.salon.code;
-  $('#pfDescCount').textContent=(PF.desc||'').length+' / 240 caratteri';
-  $('#pfMaps').href=mapsUrl(PF);
-  $('#pfPreview').innerHTML='<div class="pv-mini"><div class="art">'+(PF.photo?'<img src="'+PF.photo+'" alt="">':SALON_ART)+'</div><div class="body">'
-    +'<h4>'+esc(PF.name||'Nome del salone')+'</h4>'
-    +'<p class="a">'+esc(salonAddrOf(PF)||'Indirizzo non inserito')+' · 0% commissioni</p>'
-    +'<p class="h">Oggi: '+esc(hoursSummary(todayStr()))+'</p>'
-    +(PF.desc?'<p class="d">'+esc(PF.desc)+'</p>':'')
-    +'<div class="contactchips">'+contactChipsOf(PF)+'</div>'
-    +'<p class="v">'+(PF.legal?esc(PF.legal)+' · ':'')+'P.IVA '+(PF.vat?esc(PF.vat.toUpperCase()):'—')+'</p></div></div>';
-  var c=pfCompleteness();
-  $('#pfMeter').style.width=c.pct+'%';
-  $('#pfMeterTxt').textContent='Profilo completo al '+c.pct+'%'+(c.pct===100?' · ottimo lavoro':'');
-  $('#pfMissing').innerHTML=c.missing.map(function(m){return '<button data-act="pf-focus" data-f="'+m[2]+'">＋ '+m[0]+'</button>'}).join('');
-  profileDirty=pfIsDirty();
-  $('#pfDirtyPill').hidden=!profileDirty;
-  $('#pfBarTxt').textContent=profileDirty?'Hai modifiche non salvate: confermale per aggiornare il portale cliente.':'Tutte le modifiche sono salvate.';
-  $$('[data-act="pf-save"]').forEach(function(b){b.disabled=!profileDirty});
-  $$('[data-act="pf-revert"]').forEach(function(b){b.disabled=!profileDirty});
-}
-function pfTouch(){pfReadInputs();profileDirty=true;renderProfile()}
-function handlePhotoFile(file){
-  if(!file)return;
-  if(!/^image\//.test(file.type)){toast('Seleziona un file immagine (JPG o PNG)','err');return}
-  if(file.size>4*1024*1024){toast('Immagine troppo grande: massimo 4 MB','err');return}
-  var reader=new FileReader();
-  reader.onload=function(){
-    var img=new Image();
-    img.onload=function(){
-      try{
-        var s=256,c=document.createElement('canvas');c.width=c.height=s;
-        var ctx=c.getContext('2d'),min=Math.min(img.width,img.height);
-        ctx.drawImage(img,(img.width-min)/2,(img.height-min)/2,min,min,0,0,s,s);
-        PF.photo=c.toDataURL('image/jpeg',0.85);
-        profileDirty=true;renderProfile();
-        toast('Foto caricata: premi «Salva profilo» per confermarla','info');
-      }catch(_){toast('Elaborazione immagine non riuscita','err')}
-    };
-    img.onerror=function(){toast('Immagine non leggibile: prova un altro file','err')};
-    img.src=reader.result;
-  };
-  reader.onerror=function(){toast('Lettura del file non riuscita','err')};
-  reader.readAsDataURL(file);
-}
-function saveProfile(srcEl){
-  pfReadInputs();
-  var errs=pfValidate();
-  if(errs.length){
-    renderProfile();pfValidate();toast(errs[0].m,'err');
-    var el=$('#'+errs[0].f);
-    if(el){el.focus();el.scrollIntoView({behavior:'smooth',block:'center'})}
-    return;
-  }
-  snapshotUndo('Profilo attività aggiornato');
-  PF_FIELDS.forEach(function(k){S.salon[k]=String(PF[k]||'').trim()});
-  S.salon.prov=S.salon.prov.toUpperCase();
-  S.salon.photo=PF.photo||null;
-  S.salon.addr=salonAddr();
-  profileDirty=false;
-  save();renderAll();pfSyncInputs();renderProfile();burstAt(srcEl);
-  toast('Profilo salvato · scheda cliente, poster QR e reception aggiornate','ok');
-}
-
-/* ---------- chat ---------- */
-function threadMsgs(cid){return S.messages.filter(function(m){return m.clientId===cid}).sort(function(a,b){return a.ts-b.ts})}
-function lastMsg(cid){var t=threadMsgs(cid);return t[t.length-1]||null}
-function unreadFor(role,cid){
+/* ---------- notifications & chat ---------- */
+function pushNotif(icon,text){S.notifications.unshift({id:uid(),icon:icon,text:text,ts:Date.now(),read:false})}
+function isTyping(who){return !!(S.typing&&S.typing[who]&&S.typing[who]>Date.now())}
+function setTyping(who,ms){S.typing=S.typing||{salon:0,client:0};S.typing[who]=ms?Date.now()+ms:0;save()}
+function unreadFor(viewer,clientId){
   return S.messages.filter(function(m){
-    if(cid&&m.clientId!==cid)return false;
-    return role==='salon'?(m.from==='client'&&!m.readBySalon):(m.from==='salon'&&!m.readByClient);
+    if(m.clientId!==clientId)return false;
+    return viewer==='salon'?(m.from==='client'&&!m.readBySalon):(m.from==='salon'&&!m.readByClient);
   }).length;
 }
-function markThreadRead(role,cid){
-  var changed=false;
+function markThreadRead(viewer,clientId){
+  var ch=false;
   S.messages.forEach(function(m){
-    if(m.clientId!==cid)return;
-    if(role==='salon'&&m.from==='client'&&!m.readBySalon){m.readBySalon=true;changed=true}
-    if(role==='client'&&m.from==='salon'&&!m.readByClient){m.readByClient=true;changed=true}
+    if(m.clientId!==clientId)return;
+    if(viewer==='salon'&&m.from==='client'&&!m.readBySalon){m.readBySalon=true;ch=true}
+    if(viewer==='client'&&m.from==='salon'&&!m.readByClient){m.readByClient=true;ch=true}
   });
-  if(changed){save();renderChatAll()}
+  if(ch)save();
 }
-function sendChat(from,cid,text){
-  text=text.trim();if(!text)return;
-  markThreadRead(from,cid);
-  S.messages.push({id:uid(),clientId:cid,from:from,text:text,ts:Date.now(),readBySalon:from==='salon',readByClient:from==='client'});
-  if(S.messages.length>300)S.messages.splice(0,S.messages.length-300);
-  S.typing[from]=0;
-  var c=getCl(cid);
-  if(from==='salon'){pushNotif('💬','Il salone ti ha risposto in chat');toast('Inviato a '+(c?c.name.split(' ')[0]:'cliente')+' · apri ⇄ Cliente per la risposta','ok')}
-  else toast('Inviato al salone · apri ⇄ Salone per rispondere','ok');
-  save();renderAll();
+function totalUnreadChat(viewer){
+  if(viewer==='client')return unreadFor('client',DEMO_CLIENT);
+  return S.messages.filter(function(m){return m.from==='client'&&!m.readBySalon}).length;
 }
-function msgHtml(m,perspective){
-  var d=new Date(m.ts),me=m.from===perspective;
-  var side=me?'me'+(perspective==='salon'?' salon':''):'them',ticks='';
-  if(me){
-    var read=perspective==='salon'?m.readByClient:m.readBySalon;
-    ticks='<span class="ticks'+(read?' read':'')+'">'+(read?'✓✓':'✓')+'</span>';
+function sendChat(sender,clientId,text){
+  var t=String(text||'').trim();if(!t)return null;
+  var msg={id:uid(),clientId:clientId,from:sender,text:t,ts:Date.now(),readBySalon:sender==='salon',readByClient:sender==='client'};
+  S.messages.push(msg);
+  setTyping(sender,0);
+  if(sender==='client'){
+    var cl=getCl(clientId);
+    pushNotif('💬','Nuovo messaggio da '+(cl?cl.name:'Cliente')+': «'+t.slice(0,65)+'»');
   }
-  return '<div class="msg '+side+'"><span>'+esc(m.text)+'</span><span class="mt">'+pad(d.getHours())+':'+pad(d.getMinutes())+ticks+'</span></div>';
+  save();renderAll();return msg;
 }
-function emptyChatHtml(who){return '<div class="empty" style="margin:auto;padding:1.6rem 1.2rem"><span class="eic">💬</span><b style="font-size:1rem">Nessun messaggio</b><p style="margin:0">Scrivi a '+esc(who)+' per iniziare la conversazione.</p></div>'}
-var QUICK_SALON=['Confermato, ti aspettiamo!','A che ora preferisci?','Ti richiamiamo a breve ☎','Possiamo proporti un altro orario'];
-var QUICK_CLIENT=['Grazie!','Avete posto oggi?','Vorrei spostare l\u2019appuntamento','A che ora siete aperti?'];
-function quickHtml(list){return list.map(function(q){return '<button type="button" data-act="quick-send" data-text="'+esc(q)+'">'+esc(q)+'</button>'}).join('')}
-function renderThreadList(){
-  var q=($('#threadSearch').value||'').toLowerCase();
-  var list=S.clients.filter(function(c){return !q||c.name.toLowerCase().indexOf(q)>=0});
-  list.sort(function(a,b){
-    var la=lastMsg(a.id),lb=lastMsg(b.id),ta=la?la.ts:0,tb=lb?lb.ts:0;
-    if(ta!==tb)return tb-ta;
-    return a.name<b.name?-1:1;
-  });
-  $('#threadList').innerHTML=list.map(function(c){
-    var lm=lastMsg(c.id),un=unreadFor('salon',c.id);
-    var prev=lm?((lm.from==='salon'?'Tu: ':'')+lm.text):'Nessun messaggio — inizia tu';
-    if(prev.length>44)prev=prev.slice(0,44)+'…';
-    return '<button class="thread-item'+(c.id===chatSel?' on':'')+'" data-act="thread-select" data-id="'+c.id+'">'
-      +'<span class="avatar '+avClass(c.id)+'">'+initials(c.name)+'</span>'
-      +'<span class="tinfo"><b>'+esc(c.name)+(c.vip?'<span class="vipchip">VIP</span>':'')+'</b><span class="tprev">'+esc(prev)+'</span></span>'
-      +'<span class="tmeta2">'+(lm?'<span class="ttime">'+timeAgo(lm.ts)+'</span>':'')+(un?'<span class="thread-unread">'+un+'</span>':'')+'</span></button>';
-  }).join('')||'<div class="empty" style="padding:1.4rem"><p style="margin:0">Nessun cliente trovato.</p></div>';
+function fmtClockTs(ts){
+  var d=new Date(ts),diff=Date.now()-ts;
+  if(diff<86400e3&&d.getDate()===new Date().getDate())return pad(d.getHours())+':'+pad(d.getMinutes());
+  return d.getDate()+' '+MON[d.getMonth()]+' '+pad(d.getHours())+':'+pad(d.getMinutes());
 }
-function salonHeadHtml(c){
-  if(!c)return '<div class="grow"><b>Seleziona un cliente</b><span style="color:var(--dim)">Dalla lista a sinistra</span></div>';
-  var nextAp=S.appointments.filter(function(a){return a.clientId===c.id&&a.date>=todayStr()&&['pending','confirmed','inprogress'].indexOf(a.status)>=0}).sort(function(a,b){return a.date===b.date?s2m(a.time)-s2m(b.time):(a.date<b.date?-1:1)})[0];
-  var sub=esc(c.phone)+(nextAp?' · prossimo: '+relDay(nextAp.date)+' '+nextAp.time:'');
-  return '<div class="avatar '+avClass(c.id)+'" style="width:36px;height:36px;border-radius:10px;font-size:.72rem">'+initials(c.name)+'</div>'
-    +'<div class="grow"><b>'+esc(c.name)+(c.vip?'<span class="vipchip">VIP</span>':'')+'</b><span style="color:var(--mut)">'+sub+'</span></div>'
-    +'<span class="hacts"><button class="ibtn" data-act="cl-edit" data-id="'+c.id+'" aria-label="Scheda cliente">✎</button><button class="ibtn" data-act="new-appt-for" data-id="'+c.id+'" aria-label="Nuovo appuntamento">📅</button></span>';
+function ticksHtml(sender,m){
+  if(sender==='salon'){
+    var r=m.from==='salon'?m.readByClient:m.readBySalon;
+    return '<span class="ticks'+(r?' read':'')+'">'+(r?'✓✓':'✓')+'</span>';
+  }
+  if(m.from==='client')return '<span class="ticks'+(m.readBySalon?' read':'')+'">'+(m.readBySalon?'✓✓':'✓')+'</span>';
+  return '';
 }
-function renderSalonChat(){
-  var c=getCl(chatSel);
-  $('#salonChatHead').innerHTML=salonHeadHtml(c);
-  var log=$('#salonChatLog'),msgs=c?threadMsgs(c.id):[];
-  log.innerHTML=msgs.length?msgs.map(function(m){return msgHtml(m,'salon')}).join(''):emptyChatHtml(c?c.name.split(' ')[0]:'un cliente');
-  log.scrollTop=log.scrollHeight;
-  $('#salonQuick').innerHTML=quickHtml(QUICK_SALON);
-}
-function renderClientChat(){
-  $('#clientChatHead').innerHTML=salonAvatar(34,9,'.72rem')+'<div class="grow"><b>'+esc(S.salon.name)+'</b><span>Chat diretta · il salone risponde dalla Control Room</span></div>';
-  var log=$('#chatLog'),msgs=threadMsgs(DEMO_CLIENT);
-  log.innerHTML=msgs.length?msgs.map(function(m){return msgHtml(m,'client')}).join(''):emptyChatHtml(S.salon.name);
-  log.scrollTop=log.scrollHeight;
-  $('#clientQuick').innerHTML=quickHtml(QUICK_CLIENT);
-}
-function renderWin(){
-  var fab=$('#chatFab'),win=$('#chatWin');
-  fab.style.display=curView==='landing'?'none':'flex';
-  fab.classList.toggle('as-client',curView==='client');
-  var role=curView==='salon'?'salon':'client';
-  var un=unreadFor(role,role==='salon'?null:DEMO_CLIENT);
-  var fb=$('#fabBadge');fb.textContent=un;fb.hidden=!un;
-  win.hidden=!winOpen||curView==='landing';
-  win.classList.toggle('as-client',curView==='client');
-  if(win.hidden)return;
-  var head=$('#winHead'),log=$('#winLog');
-  $('#winSend').className='btn btn-sm '+(role==='salon'?'btn-brand':'btn-white');
-  if(role==='salon'){
-    var c=getCl(chatSel);
-    head.innerHTML=salonAvatar(32,9,'.66rem')
-      +'<div class="grow"><b style="font-size:.82rem">Scrivi come Salone</b><span style="color:var(--mut);font-size:.66rem">a</span></div>'
-      +'<select class="fsel" id="winThreadSel" aria-label="Cliente">'+S.clients.map(function(x){return '<option value="'+x.id+'"'+(x.id===chatSel?' selected':'')+'>'+esc(x.name)+'</option>'}).join('')+'</select>'
-      +'<button class="ibtn" data-act="chat-toggle" aria-label="Chiudi chat" style="width:28px;height:28px">✕</button>';
-    var sel=$('#winThreadSel');
-    sel.addEventListener('change',function(){chatSel=sel.value;markThreadRead('salon',chatSel);renderChatAll()});
-    var msgs=c?threadMsgs(c.id):[];
-    log.innerHTML=msgs.length?msgs.map(function(m){return msgHtml(m,'salon')}).join(''):emptyChatHtml(c?c.name.split(' ')[0]:'cliente');
-    $('#winQuick').innerHTML=quickHtml(QUICK_SALON);
-    $('#winQuick').classList.remove('w');
+function msgListHtml(viewer,clientId,otherName){
+  var list=S.messages.filter(function(m){return m.clientId===clientId});
+  var h='';
+  if(!list.length){
+    h='<div class="empty" style="padding:2rem 1rem"><span class="eic">💬</span><b>Nessun messaggio ancora</b><p>Scrivi il primo messaggio a '+esc(otherName)+'.</p></div>';
   }else{
-    head.innerHTML=salonAvatar(32,9,'.66rem')
-      +'<div class="grow"><b style="font-size:.82rem">'+esc(S.salon.name)+'</b><span>online · risponde dalla Control Room</span></div>'
-      +'<button class="ibtn" data-act="chat-toggle" aria-label="Chiudi chat" style="width:28px;height:28px">✕</button>';
-    var m2=threadMsgs(DEMO_CLIENT);
-    log.innerHTML=m2.length?m2.map(function(m){return msgHtml(m,'client')}).join(''):emptyChatHtml(S.salon.name);
-    $('#winQuick').innerHTML=quickHtml(QUICK_CLIENT);
-    $('#winQuick').classList.add('w');
+    h=list.map(function(m){
+      var mine=m.from===viewer;
+      return '<div class="msg '+(mine?'me'+(viewer==='salon'?' salon':''):'them')+'">'+esc(m.text)+'<div class="mt"><span>'+fmtClockTs(m.ts)+'</span>'+ticksHtml(viewer,m)+'</div></div>';
+    }).join('');
   }
-  log.scrollTop=log.scrollHeight;
+  var other=viewer==='salon'?'client':'salon';
+  if(isTyping(other))h+='<div class="typing" aria-label="'+esc(otherName)+' sta scrivendo"><i></i><i></i><i></i></div>';
+  return h;
 }
-function renderChatAll(){
-  renderThreadList();renderSalonChat();renderClientChat();renderWin();
-  var us=unreadFor('salon',null),bs=$('#badgeSalonChat');
-  bs.textContent=us;bs.style.display=us?'':'none';
-  var tot=S.notifications.filter(function(n){return !n.read}).length+unreadFor('client',DEMO_CLIENT);
-  var bn=$('#badgeNotif');bn.textContent=tot;bn.style.display=tot?'':'none';
-  syncTypingIndicators();
-}
-var lastTypingSave=0;
-function noteTyping(role){var now=Date.now();if(now-lastTypingSave>900){S.typing[role]=now;lastTypingSave=now;save()}}
-function syncTyping(logEl,otherRole,active){
-  if(!logEl)return;
-  var show=active&&(Date.now()-(S.typing[otherRole]||0)<2500);
-  var t=logEl.querySelector('.typing[data-live]');
-  if(show&&!t){t=document.createElement('div');t.className='typing';t.setAttribute('data-live','1');t.innerHTML='<i></i><i></i><i></i>';logEl.appendChild(t);logEl.scrollTop=logEl.scrollHeight}
-  else if(!show&&t)t.remove();
-}
-function syncTypingIndicators(){
-  syncTyping($('#salonChatLog'),'client',$('#sp-chat').classList.contains('active')&&curView==='salon');
-  syncTyping($('#chatLog'),'salon',$('#cp-notif').classList.contains('active')&&curView==='client');
-  syncTyping($('#winLog'),curView==='salon'?'client':'salon',winOpen&&curView!=='landing');
+var SALON_QUICK=['Ciao, confermato! Ti aspettiamo puntuale 😊','Possiamo anticipare di 15 minuti, ti va bene?','Ciao, nessun problema per il piccolo ritardo!','Ti invio la disponibilità per questa settimana.'];
+var CLIENT_QUICK=['Ciao! Confermo il mio appuntamento 😊','Riesco ad arrivare 10 minuti dopo, è un problema?','Avete posto questa settimana per un colore?','Grazie mille, a presto!'];
+function quickHtml(list,act){
+  return list.map(function(q){return '<button data-act="'+act+'" data-q="'+esc(q)+'">'+esc(q)+'</button>'}).join('');
 }
 
-/* ---------- renders ---------- */
-function renderKPIs(){
-  var t=todayStr(),c={pending:0,inprogress:0,completed:0,archived:0};
-  S.appointments.forEach(function(a){if(a.date===t&&c[a.status]!==undefined)c[a.status]++});
-  var defs=[['pending','k-p','🕐','Da confermare'],['inprogress','k-i','▶','In corso'],['completed','k-c','✓','Completati'],['archived','k-a','⬇','Archiviati']];
-  $('#kpiGrid').innerHTML=defs.map(function(d){
-    var st=d[0],bump=prevK&&prevK[st]!==c[st]?' bump':'';
-    return '<button class="kpi '+d[1]+(F.status===st?' sel':'')+'" data-act="kpi-filter" data-st="'+st+'"><span class="kic">'+d[2]+'</span><span><b class="'+bump+'">'+c[st]+'</b><span>'+d[3]+'</span></span></button>';
-  }).join('');
-  prevK=c;
-  $('#badgeAgenda').textContent=S.appointments.filter(function(a){return a.date===t&&(a.status==='pending'||a.status==='confirmed'||a.status==='inprogress')}).length;
+/* ---------- render ---------- */
+function renderAll(){
+  renderLanding();renderHeader();renderAgenda();renderTeam();renderHours();
+  renderClients();renderServices();renderQR();renderProfile();
+  renderBook();renderMine();renderNotif();renderChatAll();renderAI();renderWin();
+  save();
+}
+function renderLanding(){
+  var pva=$('#pvAvatar');if(pva)pva.innerHTML=salonAvatar(40,12,'.85rem');
+  var pvn=$('#pvSalonName');if(pvn)pvn.textContent=S.salon.name;
+}
+function renderHeader(){
+  var chip=$('#salonChip');
+  if(chip)chip.innerHTML=salonAvatar(26,8,'.62rem')+'<b>'+esc(S.salon.name)+'</b>';
+  var t=todayStr(),tod=S.appointments.filter(function(a){return a.date===t});
+  var ba=$('#badgeAgenda');if(ba)ba.textContent=tod.filter(function(a){return a.status==='pending'||a.status==='inprogress'}).length;
+  var bsc=$('#badgeSalonChat');if(bsc)bsc.textContent=totalUnreadChat('salon');
+  var bn=$('#badgeNotif');if(bn)bn.textContent=S.notifications.filter(function(n){return !n.read}).length+totalUnreadChat('client');
 }
 function renderClosureNotice(){
-  var el=$('#closureNotice'),nc=nextClosure();
-  if(!nc||(nc.days>60&&!nc.active)){el.innerHTML='';return}
-  var btn='<button class="btn btn-ghost btn-xs" data-act="tab" data-set="s" data-tab="hours">Gestisci →</button>';
-  el.innerHTML=nc.active
-    ?'<span class="nic">🏖</span><span class="grow"><b>Oggi il salone è chiuso</b> per «'+esc(nc.v.label||'Ferie')+'» · riapre il '+fmtDate(nextOpenDay(todayStr()))+'</span>'+btn
-    :'<span class="nic">🏖</span><span class="grow"><b>Prossima chiusura:</b> «'+esc(nc.v.label||'Ferie')+'» · '+fmtDate(nc.start)+' → '+fmtDate(nc.end)+(nc.v.yearly?' · ogni anno':'')+' · tra '+nc.days+' giorn'+(nc.days===1?'o':'i')+'</span>'+btn;
-}
-function agendaFiltered(){
-  var list=S.appointments.slice();
-  if(F.day==='today')list=list.filter(function(a){return a.date===todayStr()});
-  else if(F.day==='tomorrow')list=list.filter(function(a){return a.date===tomorrowStr()});
-  if(F.status)list=list.filter(function(a){return a.status===F.status});
-  if(F.op)list=list.filter(function(a){return a.operatorId===F.op});
-  if(F.q){var q=F.q.toLowerCase();list=list.filter(function(a){var c=getCl(a.clientId),s=getSv(a.serviceId);return(c&&c.name.toLowerCase().indexOf(q)>=0)||(s&&s.name.toLowerCase().indexOf(q)>=0)})}
-  list.sort(function(a,b){var d=a.date===b.date?s2m(a.time)-s2m(b.time):(a.date<b.date?-1:1);return F.sortAsc?d:-d});
-  return list;
-}
-function renderAgenda(){
-  var list=agendaFiltered();
-  var ids=new Set(list.map(function(a){return a.id}));
-  selected=new Set(Array.from(selected).filter(function(id){return ids.has(id)}));
-  $('#selAllLabel').textContent='Seleziona tutti · '+list.length+' turni';
-  $('#selAll').checked=list.length>0&&selected.size===list.length;
-  renderBulk();syncViewChips();
-  if(!list.length){
-    $('#agendaList').innerHTML='<div class="empty"><span class="eic">📅</span><b>Nessun appuntamento qui</b><p>Prova a cambiare i filtri, oppure scarica e condividi il tuo QR privato per ricevere nuove prenotazioni.</p><button class="btn btn-brand btn-sm" data-act="new-appt">＋ Nuovo Appuntamento</button></div>';
+  var el=$('#closureNotice');if(!el)return;
+  var t=todayStr(),c=salonClosureOf(t);
+  if(c){
+    el.innerHTML='<span class="nic">🏖</span><span class="grow"><b>Salone chiuso oggi</b> · '+esc(c.label)+' ('+esc(vacRangeLabel(c))+'). Gli slot cliente sono chiusi; gli appuntamenti già fissati restano visibili.</span><button class="btn btn-ghost btn-xs" data-act="tab" data-set="s" data-tab="hours">Gestisci chiusure</button>';
     return;
   }
-  $('#agendaList').innerHTML=list.map(function(a){
-    var c=getCl(a.clientId),s=getSv(a.serviceId),o=getOp(a.operatorId);
-    if(!c||!s||!o)return'';
-    var nx=NEXT[a.status],un=unreadFor('salon',c.id);
-    return '<div class="arow'+(a.status==='inprogress'?' ip':'')+((a.status==='completed'||a.status==='archived')?' done':'')+'" id="arow-'+a.id+'" data-act="appt-open" data-id="'+a.id+'">'
-      +'<span class="chk" data-stop><input type="checkbox" class="row-check" data-id="'+a.id+'"'+(selected.has(a.id)?' checked':'')+' aria-label="Seleziona '+esc(c.name)+'"></span>'
-      +'<span class="atime">'+a.time+'<small>'+relDay(a.date)+' · '+s.dur+'\u2032</small></span>'
-      +'<span class="awho"><b>'+esc(c.name)+(c.vip?'<span class="vipchip">VIP</span>':'')+'</b><span>'+esc(s.name)+' · <span class="price">'+eur(s.price)+'</span> · '+esc(o.name.split(' ')[0])+'</span></span>'
-      +'<span class="aop"><span class="avatar '+avClass(o.id)+'">'+initials(o.name)+'</span>'+esc(o.name.split(' ')[0])+'</span>'
-      +'<span class="pill st-'+a.status+'"><span class="dot"></span>'+STLBL[a.status]+'</span>'
-      +'<span class="aacts" data-stop>'
-      +(nx?'<button class="btn '+nx.cls+' btn-xs" data-act="appt-next" data-id="'+a.id+'">'+nx.lbl+'</button>':'')
-      +'<button class="ibtn w" data-act="appt-chat" data-id="'+a.id+'" aria-label="Chat con '+esc(c.name)+'" style="position:relative">💬'+(un?'<span class="nbadge" style="position:absolute;top:-7px;right:-7px;min-width:15px;height:15px;font-size:.58rem">'+un+'</span>':'')+'</button>'
-      +'<button class="ibtn danger" data-act="appt-del" data-id="'+a.id+'" aria-label="Elimina">🗑</button></span></div>';
-  }).join('');
+  var nc=nextClosure();
+  if(nc&&!nc.active&&nc.days<=14){
+    var when=nc.days===1?'domani':nc.start===nc.end?'il '+fmtDate(nc.start):'dal '+fmtDate(nc.start)+' al '+fmtDate(nc.end);
+    el.innerHTML='<span class="nic">📅</span><span class="grow"><b>Prossima chiusura:</b> '+esc(nc.v.label)+' ('+when+').</span><button class="btn btn-ghost btn-xs" data-act="tab" data-set="s" data-tab="hours">Dettagli</button>';
+    return;
+  }
+  el.innerHTML='';
 }
-function renderBulk(){
-  var bar=$('#bulkBar');
-  if(selected.size){bar.classList.add('show');$('#bulkCount').textContent=selected.size+' selezionat'+(selected.size===1?'o':'i')}
-  else bar.classList.remove('show');
+function renderAgenda(){
+  renderClosureNotice();
+  var t=todayStr(),tod=S.appointments.filter(function(a){return a.date===t});
+  var k={p:tod.filter(function(a){return a.status==='pending'}).length,i:tod.filter(function(a){return a.status==='inprogress'}).length,c:tod.filter(function(a){return a.status==='completed'}).length,a:tod.filter(function(a){return a.status==='archived'}).length};
+  var defs=[
+    {k:'p',st:'pending',cls:'k-p',lbl:'Da confermare · oggi',ic:'⏳'},
+    {k:'i',st:'inprogress',cls:'k-i',lbl:'In corso · oggi',ic:'▶'},
+    {k:'c',st:'completed',cls:'k-c',lbl:'Completati · oggi',ic:'✓'},
+    {k:'a',st:'archived',cls:'k-a',lbl:'Archiviati · oggi',ic:'⬇'}
+  ];
+  $('#kpiGrid').innerHTML=defs.map(function(d){
+    var on=F.day==='today'&&F.status===d.st;
+    var bump=(prevK&&prevK[d.k]!==k[d.k])?' bump':'';
+    return '<button class="kpi '+d.cls+(on?' sel':'')+'" data-act="kpi" data-st="'+d.st+'"><span class="kic">'+d.ic+'</span><div><b class="'+bump+'">'+k[d.k]+'</b><span>'+d.lbl+'</span></div></button>';
+  }).join('');
+  prevK=k;
+
+  var opSel=$('#fOperator'),curOp=opSel.value;
+  opSel.innerHTML='<option value="">Tutti gli operatori</option>'+S.operators.map(function(o){return '<option value="'+o.id+'">'+esc(o.name)+'</option>'}).join('');
+  opSel.value=S.operators.some(function(o){return o.id===curOp})?curOp:'';
+  syncFilterUI();syncViewChips();
+
+  var tm=tomorrowStr(),q=F.q.trim().toLowerCase();
+  var list=S.appointments.filter(function(a){
+    if(F.day==='today'&&a.date!==t)return false;
+    if(F.day==='tomorrow'&&a.date!==tm)return false;
+    if(F.status&&a.status!==F.status)return false;
+    if(F.op&&a.operatorId!==F.op)return false;
+    if(q){var cl=getCl(a.clientId),sv=getSv(a.serviceId);if(((cl&&cl.name)||'')+' '+((sv&&sv.name)||'')+' '+(a.notes||'') inString(q));}
+    return true;
+  });
+  function inString(hay){return hay.toLowerCase().indexOf(q)>=0}
+  list.sort(function(a,b){
+    var ka=a.date+' '+a.time,kb=b.date+' '+b.time;
+    return F.sortAsc?ka.localeCompare(kb):kb.localeCompare(ka);
+  });
+  $('#sortBtn').textContent=(F.sortAsc?'↑':'↓')+' Orario';
+
+  var visIds=list.map(function(a){return a.id});
+  selected.forEach(function(id){if(visIds.indexOf(id)<0)selected.delete(id)});
+  $('#bulkBar').classList.toggle('show',selected.size>0);
+  $('#bulkCount').textContent=selected.size+' selezionat'+(selected.size===1?'o':'i');
+  var selAll=$('#selAll');
+  selAll.checked=list.length>0&&selected.size===list.length;
+  $('#selAllLabel').textContent=selected.size?'Selezionati '+selected.size+' su '+list.length:'Seleziona tutti ('+list.length+')';
+
+  var box=$('#agendaList');
+  if(!list.length){
+    var hasF=F.status||F.op||F.q||F.day!=='today';
+    box.innerHTML='<div class="empty"><span class="eic">📅</span><b>Nessun appuntamento trovato</b><p>'+(hasF?'Prova a cambiare filtri o vista per vedere altri turni.':'Aggiungi una prenotazione per iniziare la giornata.')+'</p>'
+      +(hasF?'<button class="btn btn-ghost btn-sm" data-act="reset-f">Azzera filtri</button>':'<button class="btn btn-brand btn-sm" data-act="new-appt">＋ Nuovo Appuntamento</button>')+'</div>';
+    return;
+  }
+  box.innerHTML=list.map(function(a){
+    var cl=getCl(a.clientId),sv=getSv(a.serviceId),op=getOp(a.operatorId);
+    var nx=NEXT[a.status],chk=selected.has(a.id)?'checked':'';
+    var un=unreadFor('salon',a.clientId);
+    return '<div class="arow'+(a.status==='inprogress'?' ip':'')+(a.status==='completed'||a.status==='archived'?' done':'')+'" data-id="'+a.id+'">'
+      +'<span class="chk"><input type="checkbox" data-act="chk" data-id="'+a.id+'" '+chk+' aria-label="Seleziona"></span>'
+      +'<div class="atime">'+esc(a.time)+'<small>'+(F.day==='all'?esc(relDay(a.date)):esc(apDur(a)+'m'))+'</small></div>'
+      +'<div class="awho"><b>'+esc(cl?cl.name:'Cliente')+'</b><span>'+esc(sv?sv.name:'Servizio')+' · <span class="price">'+eur(sv?sv.price:0)+'</span>'+(a.notes?' · 📝':'')+'</span></div>'
+      +'<div class="aop">'+(op?avatarHtml(null,op.name,28,8,'.62rem')+'<span>'+esc(op.name.split(' ')[0])+'</span>':'')+'</div>'
+      +'<span class="pill st-'+a.status+'"><span class="dot"></span>'+STLBL[a.status]+'</span>'
+      +'<div class="aacts">'
+      +(nx?'<button class="btn '+nx.cls+' btn-xs" data-act="step" data-id="'+a.id+'" data-to="'+nx.to+'">'+nx.lbl+'</button>':'')
+      +'<button class="ibtn sky" data-act="chat-client" data-cid="'+a.clientId+'" aria-label="Chat con il cliente" style="position:relative">💬'+(un?'<span class="nbadge" style="position:absolute;top:-6px;right:-6px;min-width:16px;height:16px;font-size:.6rem">'+un+'</span>':'')+'</button>'
+      +'<button class="ibtn danger" data-act="del" data-id="'+a.id+'" aria-label="Elimina">🗑</button>'
+      +'</div></div>';
+  }).join('');
 }
 function renderTeam(){
   var t=todayStr();
   $('#teamGrid').innerHTML=S.operators.map(function(o){
-    var n=S.appointments.filter(function(a){return a.operatorId===o.id&&a.date===t&&a.status!=='cancelled'&&a.status!=='archived'}).length;
-    var vNow=vacOf(o,t);
-    var vNext=!vNow?(o.vacations||[]).filter(function(v){return !v.yearly&&v.from>t}).sort(function(a,b){return a.from<b.from?-1:1})[0]:null;
-    var statusLbl=vNow?'In ferie':(o.active?'Attivo':'In pausa'),statusCls=vNow?'vac':(o.active?'on':'off');
-    var vacLine=vNow?'<div class="vacline">🏖 In ferie · '+esc(vNow.label||'Ferie')+' · fino al '+(vNow.yearly?fmtMD(vNow.to):fmtDate(vNow.to))+'</div>'
-      :(vNext?'<div class="vacline">🏖 Ferie in programma: '+fmtDate(vNext.from)+' → '+fmtDate(vNext.to)+'</div>':'');
-    return '<div class="tcard"><div class="thead"><div class="avatar '+avClass(o.id)+'">'+initials(o.name)+'</div><div><b>'+esc(o.name)+'</b><span class="role">'+esc(o.role)+'</span></div></div>'
-      +'<div class="tmeta"><span>🕐 Turno '+pad(o.start)+':00 – '+pad(o.end)+':00</span><span>📅 '+n+' appuntamenti oggi</span></div>'+vacLine
-      +'<div class="tfoot"><span style="display:flex;align-items:center;gap:.55rem"><button class="switch'+(o.active&&!vNow?' on':'')+'" data-act="op-toggle" data-id="'+o.id+'"'+(vNow?' disabled':'')+' aria-label="Disponibilità '+esc(o.name)+'"></button><span class="statlabel '+statusCls+'">'+statusLbl+'</span></span>'
-      +'<span class="tacts"><button class="ibtn sky" data-act="vac-open" data-id="'+o.id+'" aria-label="Ferie di '+esc(o.name)+'">🏖</button><button class="ibtn" data-act="op-edit" data-id="'+o.id+'" aria-label="Modifica">✎</button><button class="ibtn danger" data-act="op-del" data-id="'+o.id+'" aria-label="Elimina">🗑</button></span></div></div>';
-  }).join('')||'<div class="empty"><span class="eic">👥</span><b>Nessun operatore</b><p>Aggiungi il primo membro del team.</p></div>';
-}
-function fillTimeSelects(){
-  var opts='';
-  for(var m=7*60;m<=21*60;m+=30)opts+='<option value="'+m2s(m)+'">'+m2s(m)+'</option>';
-  ['hmStart','hmEnd','haStart','haEnd'].forEach(function(id){$('#'+id).innerHTML=opts});
+    var vac=inVacation(o,t),vNow=vacOf(o,t);
+    var nVac=(o.vacations||[]).filter(function(v){return v.yearly||v.to>=t}).length;
+    var stCls=vac?'vac':(o.active?'on':'off');
+    var stTxt=vac?'In ferie':(o.active?'In turno':'In pausa');
+    return '<div class="tcard"><div class="thead">'+avatarHtml(null,o.name,48,14,'1rem')+'<div style="flex:1;min-width:0"><b>'+esc(o.name)+'</b><span class="role">'+esc(o.role)+'</span></div></div>'
+      +'<div class="tmeta"><span>🕐 Turno: '+pad(o.start)+':00 – '+pad(o.end)+':00</span><span>📅 Oggi: '+S.appointments.filter(function(a){return a.operatorId===o.id&&a.date===t&&a.status!=='archived'&&a.status!=='cancelled'}).length+' appuntamenti</span></div>'
+      +(vac?'<div class="vacline">🏖 <span>In ferie oggi · '+esc(vNow?vNow.label:'Ferie')+'</span></div>':'')
+      +'<div class="tfoot"><div style="display:flex;align-items:center;gap:.55rem"><button class="switch '+(o.active?'on':'')+'" data-act="toggle-op" data-id="'+o.id+'" aria-label="Disponibilità" '+(vac?'disabled':'')+'></button><span class="statlabel '+stCls+'">'+stTxt+'</span></div>'
+      +'<div class="tacts"><button class="btn btn-ghost btn-xs" data-act="op-vac" data-id="'+o.id+'">🏖 Ferie'+(nVac?' ('+nVac+')':'')+'</button><button class="ibtn" data-act="edit-op" data-id="'+o.id+'" aria-label="Modifica">✎</button><button class="ibtn danger" data-act="del-op" data-id="'+o.id+'" aria-label="Rimuovi">🗑</button></div></div></div>';
+  }).join('');
 }
 function renderHours(){
-  var h=S.salon.hours;
-  if(!hoursDirty){
-    $('#swMorning').classList.toggle('on',h.morning.on);
-    $('#swAfternoon').classList.toggle('on',h.afternoon.on);
-    $('#hmStart').value=h.morning.start;$('#hmEnd').value=h.morning.end;
-    $('#haStart').value=h.afternoon.start;$('#haEnd').value=h.afternoon.end;
-    $('#hmStart').disabled=$('#hmEnd').disabled=!h.morning.on;
-    $('#haStart').disabled=$('#haEnd').disabled=!h.afternoon.on;
-  }
-  $('#dayChips').innerHTML=[1,2,3,4,5,6,0].map(function(dow){
-    var closed=S.salon.closedDays.indexOf(dow)>=0;
-    return '<button class="dchip'+(closed?' closed':'')+'" data-act="day-toggle" data-dow="'+dow+'" title="'+DAYS_FULL[dow]+(closed?' · chiuso':' · aperto')+'">'+DAYS[dow]+'</button>';
+  var h=S.salon.hours,opts='';
+  for(var m=7*60;m<=21*60;m+=30){var s=m2s(m);opts+='<option value="'+s+'">'+s+'</option>'}
+  ['hmStart','hmEnd','haStart','haEnd'].forEach(function(id){$('#'+id).innerHTML=opts});
+  $('#hmStart').value=h.morning.start;$('#hmEnd').value=h.morning.end;
+  $('#haStart').value=h.afternoon.start;$('#haEnd').value=h.afternoon.end;
+  $('#hmStart').disabled=!h.morning.on;$('#hmEnd').disabled=!h.morning.on;
+  $('#haStart').disabled=!h.afternoon.on;$('#haEnd').disabled=!h.afternoon.on;
+  $('#swMorning').classList.toggle('on',h.morning.on);
+  $('#swAfternoon').classList.toggle('on',h.afternoon.on);
+  $('#dayChips').innerHTML=[1,2,3,4,5,6,0].map(function(d){
+    var cl=S.salon.closedDays.indexOf(d)>=0;
+    return '<button class="dchip'+(cl?' closed':'')+'" data-act="day-toggle" data-d="'+d+'">'+DAYS[d]+(cl?' · Chiuso':'')+'</button>';
   }).join('');
-  var b=salonBands(),pause=(h.morning.on&&h.afternoon.on)?'\nPausa: '+h.morning.end+'–'+h.afternoon.start:'';
-  var closedNames=S.salon.closedDays.slice().sort(function(a,c){return ((a+6)%7)-((c+6)%7)}).map(function(d){return DAYS_FULL[d]});
-  var nc=nextClosure();
-  $('#hoursPreview').textContent='Apertura: '+(b.length?b.map(function(x){return m2s(x[0])+'–'+m2s(x[1])}).join(' · '):'nessuna fascia attiva')+pause+'\nChiuso: '+(closedNames.length?closedNames.join(', '):'nessun giorno')
-    +(nc?'\nProssima chiusura: «'+(nc.v.label||'Ferie')+'» '+(nc.active?'in corso, riapre il '+fmtDate(nextOpenDay(todayStr())):fmtDate(nc.start)+' → '+fmtDate(nc.end)):'\nNessuna chiusura annuale in programma');
-  renderClosures();renderVacOverview();
-}
-function renderClosures(){
-  var cs=(S.salon.closures||[]).slice().sort(function(a,b){return a.from<b.from?-1:1});
-  $('#closureList').innerHTML=cs.length?cs.map(function(v){
-    var st=vacStatus(v);
-    return '<div class="vac-item"><div class="vinfo"><b>'+esc(v.label||'Chiusura')+'</b><span class="vdates">'+vacRangeLabel(v)+'</span></div>'
-      +(v.yearly?'<span class="pill yearly">↻ annuale</span>':'')+'<span class="pill '+st[1]+'">'+st[0]+'</span>'
-      +'<button class="ibtn danger" data-act="closure-del" data-id="'+v.id+'" aria-label="Rimuovi chiusura">🗑</button></div>';
-  }).join(''):'<p class="vac-none" style="padding-left:0">Nessuna chiusura programmata: usa i preset o il form qui sotto.</p>';
-}
-function vacItemHtml(op,v,withDel){
-  var st=vacStatus(v);
-  return '<div class="vac-item"><div class="vinfo"><b>'+esc(v.label||'Ferie')+'</b><span class="vdates">'+vacRangeLabel(v)+'</span></div>'
-    +(v.yearly?'<span class="pill yearly">↻ annuale</span>':'')+'<span class="pill '+st[1]+'">'+st[0]+'</span>'
-    +(withDel?'<button class="ibtn danger" data-act="vac-del" data-op="'+op.id+'" data-id="'+v.id+'" aria-label="Rimuovi periodo">🗑</button>':'')+'</div>';
-}
-function renderVacOverview(){
+  var b=salonBands(),bTxt=b.length?b.map(function(x){return m2s(x[0])+'–'+m2s(x[1])}).join('  e  '):'Nessuna fascia attiva';
+  var cNames=S.salon.closedDays.map(function(d){return DAYS_FULL[d]});
+  var cTxt=cNames.length?'Chiuso: '+cNames.join(', '):'Aperto tutti i giorni';
+  var t=todayStr();
+  $('#hoursPreview').textContent='Fasce: '+bTxt+'
+'+cTxt+'
+Oggi ('+fmtDate(t)+'): '+hoursSummary(t);
+
+  var cs=S.salon.closures||[];
+  $('#closureList').innerHTML=!cs.length?'<p class="vac-none" style="padding-left:0;margin-bottom:.6rem">Nessuna chiusura programmata.</p>':cs.map(function(v){
+    var st=vacStatus(v),conf=closureConflicts(v);
+    return '<div class="vac-item"><div class="vinfo"><b>'+esc(v.label||'Chiusura')+'</b><span class="vdates">'+esc(vacRangeLabel(v))+(conf?' · ⚠ '+conf+' appuntament'+(conf===1?'o':'i'):'')+'</span></div>'
+      +(v.yearly?'<span class="pill yearly">↻ ogni anno</span>':'')
+      +'<span class="pill '+st[1]+'"><span class="dot"></span>'+st[0]+'</span>'
+      +'<button class="ibtn danger" data-act="del-closure" data-id="'+v.id+'" aria-label="Elimina chiusura">🗑</button></div>';
+  }).join('');
+  var scFrom=$('#scFrom'),scTo=$('#scTo');
+  if(scFrom&&!scFrom.value)scFrom.value=plusDaysStr(14);
+  if(scTo&&!scTo.value)scTo.value=plusDaysStr(21);
+
   $('#vacOverview').innerHTML=S.operators.map(function(o){
-    var vs=(o.vacations||[]).slice().sort(function(a,b){return a.from<b.from?-1:1});
-    return '<div class="vac-op-head"><span class="avatar '+avClass(o.id)+'" style="width:30px;height:30px;border-radius:9px;font-size:.62rem">'+initials(o.name)+'</span><b>'+esc(o.name)+'</b><button class="btn btn-ghost btn-xs" data-act="vac-open" data-id="'+o.id+'">＋ Ferie</button></div>'
-      +(vs.length?vs.map(function(v){return vacItemHtml(o,v,true)}).join(''):'<p class="vac-none">Nessuna ferie pianificata</p>');
+    var list=(o.vacations||[]).slice().sort(function(a,b){return a.from.localeCompare(b.from)});
+    var items=!list.length?'<p class="vac-none">Nessun periodo di ferie registrato.</p>':list.map(function(v){
+      var st=vacStatus(v),conf=vacConflicts(o,v);
+      return '<div class="vac-item"><div class="vinfo"><b>'+esc(v.label||'Ferie')+'</b><span class="vdates">'+esc(vacRangeLabel(v))+(conf?' · ⚠ '+conf+' appuntament'+(conf===1?'o':'i'):'')+'</span></div>'
+        +(v.yearly?'<span class="pill yearly">↻ ogni anno</span>':'')
+        +'<span class="pill '+st[1]+'"><span class="dot"></span>'+st[0]+'</span>'
+        +'<button class="ibtn danger" data-act="del-vac" data-oid="'+o.id+'" data-vid="'+v.id+'" aria-label="Elimina">🗑</button></div>';
+    }).join('');
+    return '<div class="vac-op-head">'+avatarHtml(null,o.name,30,9,'.68rem')+'<b>'+esc(o.name)+'</b><button class="btn btn-ghost btn-xs" data-act="op-vac" data-id="'+o.id+'">＋ Aggiungi ferie</button></div>'+items;
   }).join('');
-}
-function clientStats(id){
-  var done=S.appointments.filter(function(a){return a.clientId===id&&(a.status==='completed'||a.status==='archived')});
-  return{n:done.length,spend:done.reduce(function(s,a){var sv=getSv(a.serviceId);return s+(sv?sv.price:0)},0)};
 }
 function renderClients(){
-  var q=($('#clSearch').value||'').toLowerCase();
-  var list=S.clients.filter(function(c){return !q||c.name.toLowerCase().indexOf(q)>=0||(c.phone||'').indexOf(q)>=0||(c.email||'').toLowerCase().indexOf(q)>=0});
+  var q=($('#clSearch').value||'').trim().toLowerCase();
+  var list=S.clients.filter(function(c){return !q||(c.name+' '+(c.phone||'')+' '+(c.email||'')).toLowerCase().indexOf(q)>=0});
   $('#clientList').innerHTML=list.map(function(c){
-    var st=clientStats(c.id),un=unreadFor('salon',c.id);
-    return '<div class="trow"><div class="avatar '+avClass(c.id)+'" style="width:38px;height:38px;border-radius:11px;font-size:.78rem">'+initials(c.name)+'</div>'
-      +'<div><b>'+esc(c.name)+(c.vip?'<span class="vipchip">VIP</span>':'')+'</b><span class="sub">'+esc(c.phone)+(c.email?' · '+esc(c.email):'')+'</span></div>'
-      +'<div class="num">'+st.n+'<small>visite · '+eur(st.spend)+'</small></div>'
-      +'<span class="aacts"><button class="ibtn w" data-act="client-chat" data-id="'+c.id+'" aria-label="Chat con '+esc(c.name)+'" style="position:relative">💬'+(un?'<span class="nbadge" style="position:absolute;top:-7px;right:-7px;min-width:15px;height:15px;font-size:.58rem">'+un+'</span>':'')+'</button><button class="ibtn" data-act="cl-vip" data-id="'+c.id+'" aria-label="Toggle VIP">★</button><button class="ibtn" data-act="cl-edit" data-id="'+c.id+'" aria-label="Modifica">✎</button><button class="ibtn danger" data-act="cl-del" data-id="'+c.id+'" aria-label="Elimina">🗑</button></span></div>';
-  }).join('')||'<div class="empty"><span class="eic">🗂</span><b>Nessun cliente trovato</b><p>Prova un\u2019altra ricerca o aggiungi un nuovo cliente.</p><button class="btn btn-brand btn-sm" data-act="new-cl">＋ Nuovo Cliente</button></div>';
+    var ap=S.appointments.filter(function(a){return a.clientId===c.id&&a.status!=='cancelled'});
+    var sp=ap.reduce(function(s,a){var sv=getSv(a.serviceId);return s+(sv?sv.price:0)},0);
+    var un=unreadFor('salon',c.id);
+    return '<div class="trow">'+avatarHtml(null,c.name,38,11,'.78rem')
+      +'<div><b>'+esc(c.name)+(c.vip?'<span class="vipchip">VIP</span>':'')+'</b><span class="sub">'+esc(c.phone||'—')+(c.email?' · '+esc(c.email):'')+'</span></div>'
+      +'<div class="num">'+eur(sp)+'<small>'+ap.length+' visit'+(ap.length===1?'a':'e')+'</small></div>'
+      +'<div class="aacts"><button class="ibtn sky" data-act="chat-client" data-cid="'+c.id+'" aria-label="Chat" style="position:relative">💬'+(un?'<span class="nbadge" style="position:absolute;top:-6px;right:-6px;min-width:16px;height:16px;font-size:.6rem">'+un+'</span>':'')+'</button><button class="ibtn danger" data-act="del-cl" data-id="'+c.id+'" aria-label="Elimina">🗑</button></div></div>';
+  }).join('');
 }
 function renderServices(){
   $('#serviceList').innerHTML=S.services.map(function(s,i){
+    var col=s.color||'#2FCB84';
     return '<div class="trow svc" draggable="true" data-id="'+s.id+'">'
-      +'<span class="drag" title="Trascina per riordinare">⠿</span>'
-      +'<span class="svc-dot" style="background:'+s.color+';color:'+s.color+'"></span>'
-      +'<div class="svcinfo"><b>'+esc(s.name)+'</b><span class="sub">'+s.dur+' minuti</span></div>'
-      +'<div class="num">'+eur(s.price)+'<small>a seduta</small></div>'
-      +'<span class="aacts">'
-      +'<button class="ibtn" data-act="sv-up" data-id="'+s.id+'" aria-label="Sposta su"'+(i===0?' disabled style="opacity:.3;pointer-events:none"':'')+'>↑</button>'
-      +'<button class="ibtn" data-act="sv-down" data-id="'+s.id+'" aria-label="Sposta giù"'+(i===S.services.length-1?' disabled style="opacity:.3;pointer-events:none"':'')+'>↓</button>'
-      +'<button class="ibtn" data-act="sv-edit" data-id="'+s.id+'" aria-label="Modifica">✎</button>'
-      +'<button class="ibtn danger" data-act="sv-del" data-id="'+s.id+'" aria-label="Elimina">🗑</button></span></div>';
+      +'<span class="drag" title="Trascina per riordinare" aria-hidden="true">⠿</span>'
+      +'<span class="svc-dot" style="background:'+esc(col)+';color:'+esc(col)+'"></span>'
+      +'<div class="svcinfo"><b>'+esc(s.name)+'</b><span class="sub">Durata: '+s.dur+' min</span></div>'
+      +'<div class="num">'+eur(s.price)+'<small>'+s.dur+' min</small></div>'
+      +'<div class="aacts">'
+      +(i>0?'<button class="ibtn" data-act="move-sv" data-id="'+s.id+'" data-dir="-1" aria-label="Sposta su">↑</button>':'')
+      +(i<S.services.length-1?'<button class="ibtn" data-act="move-sv" data-id="'+s.id+'" data-dir="1" aria-label="Sposta giù">↓</button>':'')
+      +'<button class="ibtn" data-act="edit-sv" data-id="'+s.id+'" aria-label="Modifica">✎</button>'
+      +'<button class="ibtn danger" data-act="del-sv" data-id="'+s.id+'" aria-label="Elimina">🗑</button></div></div>';
   }).join('');
 }
-function renderWaPreview(){
-  var next=S.appointments.filter(function(a){return a.date>=todayStr()&&a.status!=='cancelled'&&a.status!=='archived'}).sort(function(a,b){return a.date===b.date?s2m(a.time)-s2m(b.time):(a.date<b.date?-1:1)})[0];
-  var c=next?getCl(next.clientId):null,sv=next?getSv(next.serviceId):null;
-  var map={'{cliente}':c?c.name.split(' ')[0]:'Chiara','{salone}':S.salon.name,'{data}':next?relDay(next.date).toLowerCase():'oggi','{ora}':next?next.time:'11:30','{servizio}':sv?sv.name:'Taglio & Piega','{link}':salonUrl(S.salon.code)};
-  var txt=$('#waTemplate').value;
-  Object.keys(map).forEach(function(k){txt=txt.split(k).join(map[k])});
-  $('#waPreview').textContent=txt;
+function waText(){
+  var tpl=$('#waTemplate').value,cl=getCl(DEMO_CLIENT),ap=S.appointments.find(function(a){return a.clientId===DEMO_CLIENT})||S.appointments[0];
+  var sv=ap?getSv(ap.serviceId):null;
+  return tpl.replace(/\{cliente\}/g,cl?cl.name.split(' ')[0]:'Chiara').replace(/\{salone\}/g,S.salon.name)
+    .replace(/\{data\}/g,ap?relDay(ap.date):'oggi').replace(/\{ora\}/g,ap?ap.time:'11:30')
+    .replace(/\{servizio\}/g,sv?sv.name:'Taglio & Piega').replace(/\{link\}/g,salonUrl(S.salon.code));
 }
-function renderQueue(){
-  var el=$('#queueBanner'),closure=salonClosureOf(todayStr());
-  if(closure){
-    el.classList.add('closed');
-    el.innerHTML='<div class="qic">🏖</div><div class="qtxt"><div class="qkick"><span class="dot"></span>Chiusura programmata</div><h3>Oggi il salone è chiuso <span class="star">·</span></h3><p class="qsub">«'+esc(closure.label||'Ferie')+'» · '+vacRangeLabel(closure)+' · riapre il '+fmtDate(nextOpenDay(todayStr()))+'</p></div>';
-    return;
+function renderQR(){
+  $('#qrSalonName').textContent=S.salon.name;$('#qrSalonCode').textContent=S.salon.code;
+  $('#qrLinkText').textContent=salonUrl(S.salon.code);drawQR($('#qrCanvas'),240);
+  var wp=$('#waPreview');if(wp)wp.textContent=waText();
+}
+
+/* ---------- Profilo Attività ---------- */
+var pfDirty=false,pfDraftPhoto=null;
+function pfReadForm(){
+  var street=($('#pfStreet').value||'').trim(),city=($('#pfCity').value||'').trim(),zip=($('#pfZip').value||'').trim(),prov=($('#pfProv').value||'').trim().toUpperCase();
+  return{
+    name:($('#pfName').value||'').trim(),legal:($('#pfLegal').value||'').trim(),desc:($('#pfDesc').value||'').trim(),
+    street:street,city:city,zip:zip,prov:prov,
+    fixed:($('#pfFixed').value||'').trim(),mobile:($('#pfMobile').value||'').trim(),
+    email:($('#pfEmail').value||'').trim(),web:($('#pfWeb').value||'').trim(),insta:($('#pfInsta').value||'').trim(),
+    vat:($('#pfVat').value||'').trim().toUpperCase(),sdi:($('#pfSdi').value||'').trim(),
+    addr:salonAddrOf({street:street,city:city,zip:zip,prov:prov})
+  };
+}
+function pfSetErr(id,msg){
+  var el=$('#e_'+id),g=$('#g_'+id);
+  if(el)el.textContent=msg||'';
+  if(g)g.classList.toggle('bad',!!msg);
+}
+function pfValidate(d,show){
+  var errs={};
+  if(!d.name)errs.pfName='Inserisci il nome del salone.';
+  if(d.zip&&!/^\d{5}$/.test(d.zip))errs.pfZip='5 cifre (es. 20121).';
+  if(d.prov&&!/^[A-Z]{2}$/.test(d.prov))errs.pfProv='2 lettere (es. MI).';
+  if(d.email&&!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(d.email))errs.pfEmail='Email non valida.';
+  var digits=function(s){return s.replace(/[^\d]/g,'')};
+  if(d.fixed&&digits(d.fixed).length<6)errs.pfFixed='Numero troppo corto.';
+  if(d.mobile&&digits(d.mobile).length<8)errs.pfMobile='Numero troppo corto.';
+  if(d.vat){var v=d.vat.replace(/^IT/i,'');if(!/^\d{11}$/.test(v))errs.pfVat='La Partita IVA italiana ha 11 cifre.'}
+  if(show){
+    ['pfName','pfStreet','pfCity','pfZip','pfProv','pfFixed','pfMobile','pfEmail','pfVat'].forEach(function(k){pfSetErr(k,errs[k]||'')});
   }
-  el.classList.remove('closed');
-  var me=S.appointments.filter(function(a){return a.clientId===DEMO_CLIENT&&a.date===todayStr()&&(a.status==='confirmed'||a.status==='inprogress'||a.status==='pending')}).sort(function(a,b){return s2m(a.time)-s2m(b.time)})[0];
-  if(!me){el.innerHTML='<div class="qic">🕐</div><div class="qtxt"><div class="qkick"><span class="dot"></span>Avviso coda live</div><h3>Nessuna coda oggi</h3><p class="qsub">Prenota il tuo momento: gli slot si aggiornano in tempo reale.</p></div>';return}
-  var ahead=S.appointments.filter(function(a){return a.id!==me.id&&a.operatorId===me.operatorId&&a.date===me.date&&s2m(a.time)<s2m(me.time)&&(a.status==='confirmed'||a.status==='inprogress')}).length;
-  var sv=getSv(me.serviceId),op=getOp(me.operatorId),total=Math.max(ahead+1,2);
-  el.innerHTML='<div class="qic">🕐</div><div class="qtxt"><div class="qkick"><span class="dot"></span>Avviso coda live · in aggiornamento</div>'
-    +'<h3>'+(ahead===0?'Sei la prossima!':'Hai davanti '+(ahead===1?'solo <span class="star">1 persona</span>':'<span class="star">'+ahead+' persone</span>'))+'</h3>'
-    +'<p class="qsub">'+esc(sv?sv.name:'')+' · oggi alle '+me.time+' con '+esc(op?op.name:'')+' · '+esc(S.salon.name)+'</p></div>'
-    +'<div class="qprog"><div class="pv-bar"><i style="width:'+Math.round(100*(total-ahead)/total)+'%"></i></div><span>'+(total-ahead)+' di '+total+' in coda</span></div>';
+  return errs;
 }
-function renderLinkState(){
-  var row=$('#linkRow'),gate=$('#bookGate'),wrap=$('#bookFormWrap'),linked=isLinked();
-  gate.hidden=linked;wrap.hidden=!linked;
-  row.classList.toggle('off',!linked);
-  if(linked){
-    var d=new Date(S.link.ts||Date.now());
-    var via=S.link.method==='photo'?'foto del QR':S.link.method==='code'?'codice digitato':'scansione QR';
-    row.innerHTML=salonAvatar(40,12,'.85rem')
-      +'<div class="grow"><b>'+esc(S.salon.name)+'</b><span>Collegato via '+via+' · '+esc(S.link.code)+' · OTP ✓ '+pad(d.getHours())+':'+pad(d.getMinutes())+'</span></div>'
-      +'<span class="pill st-inprogress" style="font-size:.66rem"><span class="dot"></span>Privato</span>'
-      +'<span class="scancta"><button class="btn btn-ghost btn-xs w" data-act="scan-open">📷 Scansiona di nuovo</button><button class="btn btn-ghost btn-xs" data-act="unlink-salon">Scollega</button></span>';
+function pfCompleteness(d,photo){
+  var checks=[
+    {ok:!!d.name,lbl:'Nome',focus:'pfName'},
+    {ok:!!photo,lbl:'Foto',focus:'pfDrop'},
+    {ok:!!(d.street&&d.city),lbl:'Indirizzo',focus:'pfStreet'},
+    {ok:!!(d.mobile||d.fixed),lbl:'Telefono',focus:'pfMobile'},
+    {ok:!!d.email,lbl:'Email',focus:'pfEmail'},
+    {ok:!!d.vat,lbl:'P. IVA',focus:'pfVat'},
+    {ok:!!d.desc,lbl:'Descrizione',focus:'pfDesc'}
+  ];
+  var n=checks.filter(function(c){return c.ok}).length;
+  return{pct:Math.round(n/checks.length*100),n:n,tot:checks.length,missing:checks.filter(function(c){return !c.ok})};
+}
+function pfContactsHtml(d){
+  var out=[];
+  if(d.mobile)out.push('<a href="'+esc(telHref(d.mobile))+'">📱 '+esc(d.mobile)+'</a>');
+  if(d.fixed)out.push('<a href="'+esc(telHref(d.fixed))+'">☎ '+esc(d.fixed)+'</a>');
+  if(d.email)out.push('<a href="mailto:'+esc(d.email)+'">✉ '+esc(d.email)+'</a>');
+  var wh=webHref(d.web);if(wh)out.push('<a href="'+esc(wh)+'" target="_blank" rel="noopener">🌐 '+esc(d.web.replace(/^https?:\/\//i,''))+'</a>');
+  var ih=instaHref(d.insta);if(ih)out.push('<a href="'+esc(ih)+'" target="_blank" rel="noopener">📷 '+(d.insta[0]==='@'?esc(d.insta):'@'+esc(d.insta))+'</a>');
+  return out.join('')||'<span>Nessun contatto inserito</span>';
+}
+function pfSyncUI(){
+  var d=pfReadForm(),photo=pfDraftPhoto;
+  var cnt=$('#pfDescCount');if(cnt)cnt.textContent=d.desc.length+' / 240 caratteri';
+  var maps=$('#pfMaps');if(maps)maps.href=mapsUrl(d);
+  var pp=$('#pfPhotoPrev');if(pp)pp.innerHTML=avatarHtml(photo,d.name||S.salon.name,76,18,'1.4rem');
+  var t=todayStr();
+  $('#pfPreview').innerHTML='<div class="pv-mini"><div class="art">'+(photo?'<img src="'+photo+'" alt="">':SALON_ART)+'</div><div class="body">'
+    +'<h4>'+esc(d.name||'Nome salone')+'</h4>'
+    +'<div class="a">📍 '+esc(d.addr||'Indirizzo da compilare')+'</div>'
+    +'<div class="h">Oggi: '+esc(hoursSummary(t))+'</div>'
+    +(d.desc?'<p class="d">'+esc(d.desc)+'</p>':'')
+    +'<div class="contactchips">'+pfContactsHtml(d)+'</div>'
+    +(d.vat?'<div class="v">P.IVA '+esc(d.vat)+(d.sdi?' · SDI '+esc(d.sdi):'')+'</div>':'')+'</div></div>';
+  var c=pfCompleteness(d,photo);
+  var m=$('#pfMeter');if(m)m.style.width=c.pct+'%';
+  var mt=$('#pfMeterTxt');if(mt)mt.textContent='Completezza profilo: '+c.pct+'% ('+c.n+'/'+c.tot+' sezioni)';
+  var ms=$('#pfMissing');
+  if(ms)ms.innerHTML=c.missing.map(function(x){return '<button data-act="pf-focus" data-target="'+x.focus+'">+ '+esc(x.lbl)+'</button>'}).join('');
+  var dp=$('#pfDirtyPill');if(dp)dp.hidden=!pfDirty;
+  var bt=$('#pfBarTxt');if(bt)bt.textContent=pfDirty?'Hai modifiche non salvate nel profilo.':'Tutte le modifiche sono salvate.';
+}
+function renderProfile(){
+  var sa=S.salon;pfDraftPhoto=sa.photo||null;pfDirty=false;
+  $('#pfName').value=sa.name||'';$('#pfLegal').value=sa.legal||'';$('#pfDesc').value=sa.desc||'';
+  $('#pfCode').textContent=sa.code;
+  $('#pfStreet').value=sa.street||'';$('#pfCity').value=sa.city||'';$('#pfZip').value=sa.zip||'';$('#pfProv').value=sa.prov||'';
+  $('#pfFixed').value=sa.fixed||'';$('#pfMobile').value=sa.mobile||'';$('#pfEmail').value=sa.email||'';$('#pfWeb').value=sa.web||'';$('#pfInsta').value=sa.insta||'';
+  $('#pfVat').value=sa.vat||'';$('#pfSdi').value=sa.sdi||'';
+  ['pfName','pfStreet','pfCity','pfZip','pfProv','pfFixed','pfMobile','pfEmail','pfVat'].forEach(function(k){pfSetErr(k,'')});
+  pfSyncUI();
+}
+function pfSave(srcEl){
+  var d=pfReadForm(),errs=pfValidate(d,true);
+  if(Object.keys(errs).length){toast('Controlla i campi evidenziati','err');var first=Object.keys(errs)[0];var el=$('#'+first);if(el)el.focus();pfSyncUI();return}
+  var sa=S.salon;
+  sa.name=d.name;sa.legal=d.legal;sa.desc=d.desc;
+  sa.street=d.street;sa.city=d.city;sa.zip=d.zip;sa.prov=d.prov;sa.addr=d.addr;
+  sa.fixed=d.fixed;sa.mobile=d.mobile;sa.email=d.email;sa.web=d.web;sa.insta=d.insta;
+  sa.vat=d.vat;sa.sdi=d.sdi;sa.photo=pfDraftPhoto;
+  pfDirty=false;save();renderAll();
+  burstAt(srcEl);toast('Profilo attività salvato','ok');
+}
+function pfReadPhoto(file){
+  if(!file)return;
+  if(!/^image\//.test(file.type)){toast('Scegli un’immagine JPG o PNG','err');return}
+  if(file.size>4*1024*1024){toast('Immagine troppo grande (max 4 MB)','err');return}
+  var r=new FileReader();
+  r.onload=function(){
+    var img=new Image();
+    img.onload=function(){
+      var side=Math.min(img.width,img.height),sx=(img.width-side)/2,sy=(img.height-side)/2;
+      var out=Math.min(side,640),cv=document.createElement('canvas');cv.width=out;cv.height=out;
+      cv.getContext('2d').drawImage(img,sx,sy,side,side,0,0,out,out);
+      pfDraftPhoto=cv.toDataURL('image/jpeg',0.85);
+      pfDirty=true;pfSyncUI();toast('Foto caricata · premi «Salva profilo» per confermare','info');
+    };
+    img.onerror=function(){toast('Immagine non valida','err')};
+    img.src=r.result;
+  };
+  r.readAsDataURL(file);
+}
+
+/* ---------- client booking & mine ---------- */
+function renderBook(){
+  var t=todayStr(),linked=isLinked();
+  var tod=S.appointments.filter(function(a){return a.date===t&&a.status!=='archived'&&a.status!=='cancelled'});
+  var ahead=tod.filter(function(a){return a.status==='inprogress'||(a.status==='confirmed'&&a.time<='12:00')}).length;
+  var closed=isClosedDay(t),cl=salonClosureOf(t);
+  var qb=$('#queueBanner');
+  if(closed){
+    qb.className='queue-banner closed';
+    qb.innerHTML='<div class="qic">🏖</div><div class="qtxt"><div class="qkick"><span class="dot"></span>'+(cl?'CHIUSURA PROGRAMMATA':'GIORNO DI CHIUSURA')+'</div><h3>'+(cl?esc(cl.label):'Salone chiuso oggi')+' <span class="star">· '+esc(hoursSummary(t))+'</span></h3><p class="qsub">Prossimo giorno di apertura: '+esc(fmtDate(nextOpenDay(t)))+'.</p></div>'
+      +'<div class="qprog"><div class="pv-bar"><i style="width:0%"></i></div><span>Chiuso</span></div>';
   }else{
-    row.innerHTML='<span class="avatar av-white" style="width:40px;height:40px;border-radius:12px;font-size:1.1rem">📷</span>'
-      +'<div class="grow"><b>Nessun salone collegato</b><span>Scansiona il QR del salone per attivare prenotazioni, coda live e chat</span></div>'
-      +'<span class="pill st-pending" style="font-size:.66rem"><span class="dot"></span>Da collegare</span>'
-      +'<button class="btn btn-white btn-xs" data-act="scan-open">📷 Scansiona QR</button>';
+    qb.className='queue-banner';
+    var pct=Math.max(12,Math.min(92,100-ahead*22));
+    qb.innerHTML='<div class="qic">🕐</div><div class="qtxt"><div class="qkick"><span class="dot"></span>AVVISO CODA IN TEMPO REALE</div><h3>'+(ahead===0?'Nessuna attesa davanti a te':'Hai davanti solo <span class="star">'+ahead+' person'+(ahead===1?'a':'e')+'</span>')+'</h3><p class="qsub">Orari di oggi: '+esc(hoursSummary(t))+' · aggiornato live</p></div>'
+      +'<div class="qprog"><div class="pv-bar"><i style="width:'+pct+'%"></i></div><span>Stima: ~'+(ahead*20)+' min</span></div>';
   }
-}
-function buildBookingOperators(date){
-  var opSel=$('#bkOperator'),opVal=opSel.value;
-  var ops=S.operators.filter(function(o){return o.active});
-  if(!ops.length){opSel.innerHTML='<option value="">Nessun operatore attivo</option>';return}
-  opSel.innerHTML=ops.map(function(o){
-    var vac=inVacation(o,date);
-    return '<option value="'+o.id+'"'+(vac?' disabled':'')+'>'+esc(o.name)+' — '+esc(o.role)+(vac?' · 🏖 ferie':'')+'</option>';
+
+  var lr=$('#linkRow');
+  if(linked){
+    var mLbl=S.link.method==='qr'?'QR fotocamera':S.link.method==='photo'?'QR foto':'Codice';
+    lr.className='salon-link-row';
+    lr.innerHTML=salonAvatar(38,11,'.8rem')
+      +'<div class="grow"><b>'+esc(S.salon.name)+'</b><span>Collegato via '+mLbl+' · OTP verificato · 0% commissioni</span></div>'
+      +'<span class="pill st-inprogress"><span class="dot"></span>Attivo</span>'
+      +'<div class="scancta"><button class="btn btn-ghost btn-xs w" data-act="scan-open">📷 Cambia QR</button><button class="btn btn-ghost btn-xs" data-act="unlink">Scollega</button></div>';
+  }else{
+    lr.className='salon-link-row off';
+    lr.innerHTML='<span style="font-size:1.3rem">📷</span><div class="grow"><b>Nessun salone collegato</b><span>Scansiona il QR del salone con la fotocamera per sbloccare la prenotazione.</span></div>'
+      +'<div class="scancta"><button class="btn btn-white btn-xs" data-act="scan-open">📷 Scansiona QR</button><button class="btn btn-ghost btn-xs w" data-act="scan-code">⌨ Codice</button></div>';
+  }
+
+  var svSel=$('#bkService'),opSel=$('#bkOperator'),dtInp=$('#bkDate');
+  if(!dtInp.value)dtInp.value=t;
+  var curSv=svSel.value;
+  svSel.innerHTML=S.services.map(function(s){return '<option value="'+s.id+'">'+esc(s.name)+' ('+s.dur+'m · '+eur(s.price)+')</option>'}).join('');
+  svSel.value=S.services.some(function(s){return s.id===curSv})?curSv:(S.services[0]?S.services[0].id:'');
+
+  var date=dtInp.value||t,curOp=opSel.value;
+  opSel.innerHTML=S.operators.map(function(o){
+    var vac=inVacation(o,date),v=vacOf(o,date);
+    var tag=vac?' — In ferie ('+(v?v.label:'ferie')+')':(!o.active?' — In pausa':'');
+    return '<option value="'+o.id+'">'+esc(o.name)+' ('+esc(o.role)+')'+esc(tag)+'</option>';
   }).join('');
-  if(Array.prototype.some.call(opSel.options,function(o){return o.value===opVal&&!o.disabled})){opSel.value=opVal;return}
-  var first=Array.prototype.find.call(opSel.options,function(o){return !o.disabled&&o.value});
-  if(first)opSel.value=first.value;
-  else opSel.innerHTML='<option value="">Nessun operatore disponibile in questa data</option>';
-}
-function fillBookingSelects(){
-  var svSel=$('#bkService'),svVal=svSel.value;
-  svSel.innerHTML=S.services.map(function(s){return '<option value="'+s.id+'">'+esc(s.name)+' · '+s.dur+'\u2032 · '+eur(s.price)+'</option>'}).join('');
-  if(Array.prototype.some.call(svSel.options,function(o){return o.value===svVal}))svSel.value=svVal;
-  var d=$('#bkDate');d.min=todayStr();
-  var hadDate=!!d.value;
-  if(!hadDate)d.value=isClosedDay(todayStr())?nextOpenDay(todayStr()):todayStr();
-  buildBookingOperators(d.value);
-  if(!hadDate&&!slotsFor(d.value,$('#bkOperator').value,svSel.value,null,false).length){
-    d.value=nextOpenDay(d.value);buildBookingOperators(d.value);
-  }
-}
-function renderSlots(){
-  var sv=$('#bkService').value,op=$('#bkOperator').value,date=$('#bkDate').value||todayStr();
-  var slots=slotsFor(date,op,sv,null,false);
+  opSel.value=S.operators.some(function(o){return o.id===curOp})?curOp:(S.operators[0]?S.operators[0].id:'');
+
+  var slots=slotsFor(date,opSel.value,svSel.value);
   if(bookSel.slot&&slots.indexOf(bookSel.slot)<0)bookSel.slot=null;
-  $('#bkSlots').innerHTML=slots.length?slots.map(function(t){return '<button class="slot'+(bookSel.slot===t?' sel':'')+'" data-act="slot-pick" data-t="'+t+'">'+t+'</button>'}).join('')
-    :'<div class="empty" style="grid-column:1/-1;padding:1.4rem"><b style="font-size:.95rem">Nessuno slot libero</b><p style="margin:0 0 .8rem">'+esc(slotsReason(date,op))+'</p><button class="btn btn-ghost btn-xs w" data-act="slot-nextopen">Prossimo giorno aperto →</button></div>';
-  renderSummary();
-}
-function renderSummary(){
-  var el=$('#bkSummary'),btn=$('#bkConfirm');
-  var sv=getSv($('#bkService').value),op=getOp($('#bkOperator').value),date=$('#bkDate').value;
-  if(!bookSel.slot||!sv||!op||!isLinked()){el.classList.remove('show');btn.disabled=true;return}
-  el.innerHTML='<div class="bsrow"><span>Servizio</span><b>'+esc(sv.name)+'</b></div>'
-    +'<div class="bsrow"><span>Operatore</span><b>'+esc(op.name)+'</b></div>'
-    +'<div class="bsrow"><span>Quando</span><b>'+relDay(date)+' · '+bookSel.slot+' ('+sv.dur+'\u2032)</b></div>'
-    +'<div class="bsrow total"><span>Totale · 0% commissioni</span><b>'+eur(sv.price)+'</b></div>';
-  el.classList.add('show');btn.disabled=false;
+  var sb=$('#bkSlots');
+  if(!slots.length){
+    var reason=slotsReason(date,opSel.value);
+    var nextD=nextOpenDay(date);
+    sb.innerHTML='<div class="empty" style="grid-column:1/-1;padding:1.4rem"><span class="eic">🗓</span><b>Nessuno slot disponibile</b><p>'+esc(reason||'Tutti gli orari sono occupati per questa combinazione.')+'</p><button class="btn btn-ghost btn-xs w" data-act="next-day" data-d="'+nextD+'">Vai a '+esc(fmtDate(nextD))+' →</button></div>';
+  }else{
+    sb.innerHTML=slots.map(function(sl){return '<button type="button" class="slot'+(bookSel.slot===sl?' sel':'')+'" data-act="slot" data-t="'+sl+'">'+esc(sl)+'</button>'}).join('');
+  }
+
+  var sv=getSv(svSel.value),op=getOp(opSel.value),sum=$('#bkSummary');
+  if(linked&&bookSel.slot&&sv&&op){
+    sum.className='book-summary show';
+    sum.innerHTML='<div class="bsrow"><span>Salone</span><b>'+esc(S.salon.name)+'</b></div>'
+      +'<div class="bsrow"><span>Servizio</span><b>'+esc(sv.name)+' ('+sv.dur+'m)</b></div>'
+      +'<div class="bsrow"><span>Operatore</span><b>'+esc(op.name)+'</b></div>'
+      +'<div class="bsrow"><span>Quando</span><b>'+esc(relDay(date))+' · '+esc(bookSel.slot)+'</b></div>'
+      +'<div class="bsrow total"><span>Totale (0% commissioni)</span><b>'+eur(sv.price)+'</b></div>';
+  }else{sum.className='book-summary';sum.innerHTML=''}
+  $('#bkConfirm').disabled=!(linked&&bookSel.slot&&slots.length);
+
+  $('#bookGate').hidden=linked;
+  $('#bookFormWrap').hidden=!linked;
+  $('#salonArtWrap').innerHTML=S.salon.photo?'<img src="'+S.salon.photo+'" alt="">':SALON_ART;
+  $('#salonCardName').textContent=S.salon.name;
+  $('#salonCardAddr').textContent='📍 '+salonAddr();
+  var bhl=$('#bookHoursLine');if(bhl)bhl.textContent='Oggi ('+fmtDate(t)+'): '+hoursSummary(t);
+  $('#salonContacts').innerHTML=pfContactsHtml(S.salon);
+  var ml=$('#salonMapsLink');if(ml)ml.href=mapsUrl(S.salon);
 }
 function renderMine(){
   var mine=S.appointments.filter(function(a){return a.clientId===DEMO_CLIENT});
-  var active=mine.filter(function(a){return ['pending','confirmed','inprogress'].indexOf(a.status)>=0}).sort(function(a,b){return a.date===b.date?s2m(a.time)-s2m(b.time):(a.date<b.date?-1:1)});
-  var hist=mine.filter(function(a){return ['completed','archived','cancelled'].indexOf(a.status)>=0}).sort(function(a,b){return a.date>b.date?-1:1});
-  function card(a){
-    var sv=getSv(a.serviceId),op=getOp(a.operatorId),d=parseD(a.date);
-    if(!sv||!op)return'';
-    var isActive=['pending','confirmed','inprogress'].indexOf(a.status)>=0;
-    return '<div class="mine-card" id="mine-'+a.id+'"><div class="mine-date"><b>'+d.getDate()+'</b><span>'+relDay(a.date).split(' ')[0]+' · '+a.time+'</span></div>'
-      +'<div class="mine-info"><b>'+esc(sv.name)+' · '+eur(sv.price)+'</b><span>con '+esc(op.name)+' · '+sv.dur+' minuti · '+esc(S.salon.name)+'</span></div>'
-      +'<div class="mine-acts"><span class="pill st-'+a.status+'"><span class="dot"></span>'+STLBL[a.status]+'</span>'
-      +(isActive?'<button class="btn btn-danger btn-xs" data-act="mine-cancel" data-id="'+a.id+'">Disdici</button>':'<button class="btn btn-ghost btn-xs w" data-act="mine-rebook" data-id="'+a.id+'">Prenota di nuovo</button>')+'</div></div>';
+  var act=mine.filter(function(a){return a.status!=='completed'&&a.status!=='archived'&&a.status!=='cancelled'}).sort(function(a,b){return (a.date+' '+a.time).localeCompare(b.date+' '+b.time)});
+  var hist=mine.filter(function(a){return a.status==='completed'||a.status==='archived'||a.status==='cancelled'}).sort(function(a,b){return (b.date+' '+b.time).localeCompare(a.date+' '+a.time)});
+  var box=$('#mineList');
+  if(!act.length){
+    box.innerHTML='<div class="empty"><span class="eic">🗓</span><b>Nessun appuntamento in programma</b><p>Prenota il tuo prossimo trattamento in un tocco.</p><button class="btn btn-white btn-sm" data-act="tab" data-set="c" data-tab="book">Prenota ora</button></div>';
+  }else{
+    box.innerHTML=act.map(function(a){
+      var d=parseD(a.date),sv=getSv(a.serviceId),op=getOp(a.operatorId);
+      var canMod=a.status==='pending'||a.status==='confirmed';
+      return '<div class="mine-card" data-mid="'+a.id+'"><div class="mine-date"><b>'+d.getDate()+'</b><span>'+MON[d.getMonth()]+' · '+esc(a.time)+'</span></div>'
+        +'<div class="mine-info"><b>'+esc(sv?sv.name:'Servizio')+' · '+eur(sv?sv.price:0)+'</b><span>'+esc(S.salon.name)+' · con '+esc(op?op.name:'Operatore')+' ('+apDur(a)+'m)</span></div>'
+        +'<div class="mine-acts"><span class="pill st-'+a.status+'"><span class="dot"></span>'+STLBL[a.status]+'</span>'
+        +(canMod?'<button class="btn btn-ghost btn-xs w" data-act="reschedule" data-id="'+a.id+'">Sposta</button><button class="btn btn-danger btn-xs" data-act="cancel-ap" data-id="'+a.id+'">Disdici</button>':'')+'</div></div>';
+    }).join('');
   }
-  $('#mineList').innerHTML=active.length?active.map(card).join(''):'<div class="empty"><span class="eic">🗓</span><b>Nessun appuntamento in programma</b><p>Collega il salone con il QR e prenota il tuo prossimo trattamento in meno di un minuto.</p><div style="display:flex;gap:.6rem;justify-content:center;flex-wrap:wrap"><button class="btn btn-white btn-sm" data-act="scan-open">📷 Scansiona QR</button><button class="btn btn-ghost btn-sm w" data-act="tab" data-set="c" data-tab="book">＋ Nuova Prenotazione</button></div></div>';
-  $('#histList').innerHTML=hist.length?hist.map(card).join(''):'<div class="empty" style="padding:1.6rem"><p style="margin:0">Lo storico è vuoto.</p></div>';
+  var hb=$('#histList');
+  hb.innerHTML=!hist.length?'<p style="color:var(--dim);font-size:.84rem;padding:.5rem">Nessun appuntamento nello storico.</p>':hist.map(function(a){
+    var sv=getSv(a.serviceId),op=getOp(a.operatorId);
+    return '<div class="mine-card" style="opacity:.72"><div class="mine-date"><b>'+esc(fmtMD(a.date).split(' ')[0])+'</b><span>'+esc(a.time)+'</span></div>'
+      +'<div class="mine-info"><b>'+esc(sv?sv.name:'Servizio')+'</b><span>'+esc(op?op.name:'')+' · '+eur(sv?sv.price:0)+'</span></div>'
+      +'<span class="pill st-'+a.status+'"><span class="dot"></span>'+STLBL[a.status]+'</span></div>';
+  }).join('');
+  $('#histToggle').classList.toggle('open',histOpen);$('#histWrap').classList.toggle('open',histOpen);
 }
-function timeAgo(ts){
-  var m=Math.max(1,Math.round((Date.now()-ts)/60000));
-  if(m<60)return m+' min fa';
-  var h=Math.round(m/60);if(h<24)return h+' h fa';
-  return Math.round(h/24)+' g fa';
+function renderNotif(){
+  $('#prefPush').classList.toggle('on',!!S.prefs.push);
+  $('#prefEmail').classList.toggle('on',!!S.prefs.email);
+  var nl=$('#notifList');
+  if(!S.notifications.length){nl.innerHTML='<div class="empty"><span class="eic">🔔</span><b>Nessuna notifica</b></div>';return}
+  nl.innerHTML=S.notifications.map(function(n){
+    return '<div class="notif'+(n.read?'':' unread')+'"><span class="nic">'+n.icon+'</span><div style="flex:1"><p>'+esc(n.text)+'</p><span class="nt">'+fmtClockTs(n.ts)+'</span></div>'+(n.read?'':'<span class="udot"></span>')+'</div>';
+  }).join('');
 }
-function renderNotifs(){
-  var list=S.notifications.slice().sort(function(a,b){return b.ts-a.ts});
-  $('#notifList').innerHTML=list.map(function(n){return '<div class="notif'+(n.read?'':' unread')+'"><span class="nic">'+n.icon+'</span><div style="flex:1"><p>'+esc(n.text)+'</p><span class="nt">'+timeAgo(n.ts)+'</span></div>'+(n.read?'':'<span class="udot"></span>')+'</div>'}).join('')
-    ||'<div class="empty"><span class="eic">🔔</span><b>Nessuna notifica</b><p>Tutto tranquillo: le novità appariranno qui.</p></div>';
-  $('#prefPush').classList.toggle('on',S.prefs.push);
-  $('#prefEmail').classList.toggle('on',S.prefs.email);
+function renderChatAll(){
+  var q=($('#threadSearch')?$('#threadSearch').value:'').trim().toLowerCase();
+  var order=S.clients.slice().sort(function(a,b){
+    var ua=unreadFor('salon',a.id),ub=unreadFor('salon',b.id);
+    if(ua!==ub)return ub-ua;
+    var la=S.messages.filter(function(m){return m.clientId===a.id}).pop();
+    var lb=S.messages.filter(function(m){return m.clientId===b.id}).pop();
+    return ((lb&&lb.ts)||0)-((la&&la.ts)||0);
+  }).filter(function(c){return !q||c.name.toLowerCase().indexOf(q)>=0});
+
+  var tl=$('#threadList');
+  if(tl)tl.innerHTML=order.map(function(c){
+    var last=S.messages.filter(function(m){return m.clientId===c.id}).pop();
+    var un=unreadFor('salon',c.id);
+    return '<button type="button" class="thread-item'+(c.id===chatSel?' on':'')+'" data-act="pick-thread" data-cid="'+c.id+'">'
+      +avatarHtml(null,c.name,36,10,'.72rem')
+      +'<div class="tinfo"><b>'+esc(c.name)+'</b><span class="tprev">'+(last?esc((last.from==='salon'?'Tu: ':'')+last.text):'Nessun messaggio')+'</span></div>'
+      +'<div class="tmeta2"><span class="ttime">'+(last?fmtClockTs(last.ts):'')+'</span>'+(un?'<span class="thread-unread">'+un+'</span>':'')+'</div></button>';
+  }).join('');
+
+  var selCl=getCl(chatSel)||S.clients[0];
+  var sh=$('#salonChatHead');
+  if(sh&&selCl){
+    var ty=isTyping('client');
+    sh.innerHTML=avatarHtml(null,selCl.name,36,10,'.72rem')
+      +'<div class="grow"><b>'+esc(selCl.name)+'</b><span>'+(ty?'sta scrivendo…':esc(selCl.phone||'Cliente collegato'))+'</span></div>'
+      +'<div class="hacts"><button class="btn btn-ghost btn-xs" data-act="clear-thread" data-cid="'+selCl.id+'">Svuota</button></div>';
+  }
+  var sl=$('#salonChatLog');
+  if(sl&&selCl){sl.innerHTML=msgListHtml('salon',selCl.id,selCl.name);sl.scrollTop=sl.scrollHeight}
+  var sq=$('#salonQuick');if(sq)sq.innerHTML=quickHtml(SALON_QUICK,'s-quick');
+
+  var ch=$('#clientChatHead');
+  if(ch){
+    var tys=isTyping('salon');
+    ch.innerHTML=salonAvatar(36,10,'.72rem')+'<div class="grow"><b>'+esc(S.salon.name)+'</b><span>'+(tys?'il salone sta scrivendo…':'Risponde dalla Control Room')+'</span></div>'
+      +'<div class="hacts"><button class="btn btn-ghost btn-xs w" data-act="clear-thread" data-cid="'+DEMO_CLIENT+'">Svuota</button></div>';
+  }
+  var cl=$('#chatLog');
+  if(cl){cl.innerHTML=msgListHtml('client',DEMO_CLIENT,S.salon.name);cl.scrollTop=cl.scrollHeight}
+  var cq=$('#clientQuick');if(cq)cq.innerHTML=quickHtml(CLIENT_QUICK,'c-quick');
 }
-function renderAiSelects(){
-  var sel=$('#aiClientSel'),v=sel.value;
-  sel.innerHTML=S.clients.map(function(c){return '<option value="'+c.id+'">Sintesi: '+esc(c.name)+'</option>'}).join('');
-  if(Array.prototype.some.call(sel.options,function(o){return o.value===v}))sel.value=v;
-  else if(getCl(DEMO_CLIENT))sel.value=DEMO_CLIENT;
-}
-function renderOperatorFilter(){
-  var sel=$('#fOperator'),v=sel.value;
-  sel.innerHTML='<option value="">Tutti gli operatori</option>'+S.operators.map(function(o){return '<option value="'+o.id+'">'+esc(o.name)+'</option>'}).join('');
-  if(Array.prototype.some.call(sel.options,function(o){return o.value===v}))sel.value=v;else F.op='';
-}
-function renderSalonIdentity(){
-  $('#salonChip').innerHTML=salonAvatar(26,8,'.6rem')+'<b>'+esc(S.salon.name)+'</b>';
-  $('#pvAvatar').innerHTML=salonAvatar(40,12,'.85rem');
-  $('#pvSalonName').textContent=S.salon.name;
-  $('#salonArtWrap').innerHTML=S.salon.photo?'<img src="'+S.salon.photo+'" alt="Foto di '+esc(S.salon.name)+'">':SALON_ART;
-  $('#salonCardName').textContent=S.salon.name;
-  $('#salonCardAddr').textContent=(salonAddr()||'Indirizzo da completare')+' · 0% commissioni';
-  $('#salonContacts').innerHTML=contactChipsOf(S.salon);
-  $('#salonMapsLink').href=mapsUrl(S.salon);
-  $('#bookHoursLine').textContent='Oggi: '+hoursSummary(todayStr());
-  $('#qrSalonName').textContent=S.salon.name;
-  $('#qrSalonCode').textContent=S.salon.code;
-  $('#qrLinkText').textContent=salonUrl(S.salon.code).replace(/^https?:\/\//,'');
-  $('#aiSHead').innerHTML=logoSvg(34)+'<div class="grow"><b>olloos-agent · salon</b><span>Pronto all\u2019uso · dati live</span></div>';
-  $('#aiCHead').innerHTML=logoSvg(34)+'<div class="grow"><b>olloos-agent · client</b><span>Pronto all\u2019uso · gratuito</span></div>';
-}
-function renderAll(){
-  renderKPIs();renderClosureNotice();renderAgenda();renderTeam();renderHours();renderClients();renderServices();
-  renderOperatorFilter();renderAiSelects();renderWaPreview();
-  renderLinkState();renderQueue();fillBookingSelects();renderSlots();renderMine();renderNotifs();renderChatAll();
-  renderSalonIdentity();renderProfile();
-  if(curView==='salon'&&$('#sp-qr').classList.contains('active'))drawQR($('#qrCanvas'),240);
-  if(vacOpId){var vo=getOp(vacOpId);if(vo&&$('#vacList'))renderVacList(vo);else vacOpId=null}
+function renderWin(){
+  var win=$('#chatWin'),fab=$('#chatFab'),badge=$('#fabBadge');
+  var inApp=curView==='salon'||curView==='client';
+  fab.style.display=inApp?'flex':'none';
+  var isCl=curView==='client';
+  fab.classList.toggle('as-client',isCl);
+  win.classList.toggle('as-client',isCl);
+  var un=totalUnreadChat(isCl?'client':'salon');
+  badge.hidden=!un;badge.textContent=un;
+  win.hidden=!winOpen||!inApp;
+  if(!winOpen||!inApp)return;
+
+  var wh=$('#winHead'),wq=$('#winQuick'),ws=$('#winSend'),wi=$('#winInput');
+  if(isCl){
+    var tys=isTyping('salon');
+    wh.innerHTML=salonAvatar(34,10,'.7rem')
+      +'<div class="grow"><b>'+esc(S.salon.name)+'</b><span>'+(tys?'sta scrivendo…':'Chat diretta')+'</span></div>'
+      +'<div class="hacts"><button class="ibtn w" data-act="chat-to-tab" aria-label="Apri a schermo intero">⤢</button><button class="ibtn w" data-act="chat-toggle" aria-label="Chiudi">✕</button></div>';
+    wq.className='quickchips w';wq.innerHTML=quickHtml(CLIENT_QUICK,'c-quick');
+    ws.className='btn btn-white btn-sm';wi.placeholder='Scrivi a '+S.salon.name+'…';
+  }else{
+    var selCl=getCl(chatSel)||S.clients[0];
+    var tyc=isTyping('client');
+    wh.innerHTML=avatarHtml(null,selCl.name,34,10,'.7rem')
+      +'<select class="fsel" id="winClientSel" aria-label="Scegli cliente">'
+      +S.clients.map(function(c){var u=unreadFor('salon',c.id);return'<option value="'+c.id+'">'+esc(c.name)+(u?' ('+u+')':'')+'</option>'}).join('')+'</select>'
+      +'<span style="font-size:.68rem;color:var(--br2)">'+(tyc?'scrive…':'')+'</span>'
+      +'<div class="hacts"><button class="ibtn" data-act="chat-to-tab" aria-label="Apri a schermo intero">⤢</button><button class="ibtn" data-act="chat-toggle" aria-label="Chiudi">✕</button></div>';
+    $('#winClientSel').value=selCl.id;
+    wq.className='quickchips';wq.innerHTML=quickHtml(SALON_QUICK,'s-quick');
+    ws.className='btn btn-brand btn-sm';wi.placeholder='Scrivi a '+selCl.name.split(' ')[0]+' come salone…';
+  }
+  var wl=$('#winLog');
+  wl.innerHTML=isCl?msgListHtml('client',DEMO_CLIENT,S.salon.name):msgListHtml('salon',chatSel,(getCl(chatSel)||{}).name||'Cliente');
+  wl.scrollTop=wl.scrollHeight;
 }
 
-/* ---------- mutations ---------- */
-function pushNotif(icon,text){
-  S.notifications.unshift({id:uid(),icon:icon,text:text,ts:Date.now(),read:false});
-  if(S.notifications.length>40)S.notifications.length=40;
+/* ---------- AI AGENTS ---------- */
+var aiS=[{from:'ai',text:'Ciao! Sono l’AI Agent di '+S.salon.name+'. Posso analizzare i turni di oggi, ferie e chiusure, preparare bozze WhatsApp o sintetizzare un cliente.'}];
+var aiC=[{from:'ai',text:'Ciao Chiara! Posso consigliarti un trattamento, cercare orari liberi o dirti come collegare il salone con il QR.'}];
+var lastAiS=aiS[0].text;
+function renderAI(){
+  var sel=$('#aiClientSel'),cur=sel.value;
+  sel.innerHTML=S.clients.map(function(c){return '<option value="'+c.id+'">'+esc(c.name)+'</option>'}).join('');
+  sel.value=S.clients.some(function(c){return c.id===cur})?cur:DEMO_CLIENT;
+
+  $('#aiSHead').innerHTML=salonAvatar(36,10,'.72rem')+'<div class="grow"><b>AI Agent Operativo</b><span>Connesso all’agenda live</span></div>';
+  $('#aiSLog').innerHTML=aiS.map(function(m){return '<div class="msg '+(m.from==='me'?'me salon':'ai')+'">'+esc(m.text)+'</div>'}).join('');
+  $('#aiSLog').scrollTop=$('#aiSLog').scrollHeight;
+
+  $('#aiCHead').innerHTML='<span class="avatar av-white" style="width:36px;height:36px;border-radius:10px;font-size:.85rem">✦</span><div class="grow"><b>AI Agent Cliente</b><span>Assistente personale · '+esc(S.salon.name)+'</span></div>';
+  $('#aiCLog').innerHTML=aiC.map(function(m){return '<div class="msg '+(m.from==='me'?'me':'ai')+'">'+esc(m.text)+'</div>'}).join('');
+  $('#aiCLog').scrollTop=$('#aiCLog').scrollHeight;
 }
-function snapshotUndo(label){
-  var snap=clone(S);
-  toast(label,'ok',function(){S=snap;profileDirty=false;save();renderAll();pfSyncInputs();renderProfile();toast('Azione annullata','info')});
-}
-function flashRow(id){setTimeout(function(){var el=$('#arow-'+id);if(el)el.classList.add('flash')},60)}
-function advanceAppt(id,srcEl){
-  var a=getAp(id);if(!a)return;
-  var nx=NEXT[a.status];if(!nx)return;
-  a.status=nx.to;
-  var c=getCl(a.clientId),sv=getSv(a.serviceId);
-  if(nx.to==='confirmed')pushNotif('✅','Il tuo appuntamento di '+relDay(a.date).toLowerCase()+' alle '+a.time+' ('+(sv?sv.name:'')+') è confermato');
-  if(nx.to==='completed'){pushNotif('💇‍♀️','Servizio completato: '+(sv?sv.name:'')+' · grazie '+(c?c.name.split(' ')[0]:'')+'!');burstAt(srcEl)}
-  save();renderAll();flashRow(id);
-  toast((c?c.name:'Appuntamento')+' → '+STLBL[nx.to],'ok');
-}
-function deleteAppt(id){
-  var a=getAp(id);if(!a)return;
-  var c=getCl(a.clientId);
-  snapshotUndo('Appuntamento di '+(c?c.name:'cliente')+' eliminato');
-  S.appointments=S.appointments.filter(function(x){return x.id!==id});
-  selected.delete(id);save();renderAll();
-}
-function exportCSV(){
-  var rows=[['Data','Ora','Cliente','Servizio','Operatore','Durata (min)','Prezzo (EUR)','Stato']];
-  agendaFiltered().forEach(function(a){
-    var c=getCl(a.clientId),s=getSv(a.serviceId),o=getOp(a.operatorId);
-    rows.push([a.date,a.time,c?c.name:'',s?s.name:'',o?o.name:'',s?s.dur:'',s?s.price:'',STLBL[a.status]]);
+function replySalonAI(q){
+  var l=q.toLowerCase(),t=todayStr(),tod=S.appointments.filter(function(a){return a.date===t&&a.status!=='cancelled'&&a.status!=='archived'});
+  if(l.indexOf('incass')>=0||l.indexOf('euro')>=0){
+    var tot=tod.reduce(function(s,a){var sv=getSv(a.serviceId);return s+(sv?sv.price:0)},0);
+    var done=tod.filter(function(a){return a.status==='completed'}).reduce(function(s,a){var sv=getSv(a.serviceId);return s+(sv?sv.price:0)},0);
+    return 'Oggi hai '+tod.length+' appuntamenti per un totale previsto di '+eur(tot)+' (0% commissioni), di cui '+eur(done)+' già completati.';
+  }
+  if(l.indexOf('ferie')>=0||l.indexOf('chius')>=0){
+    var lines=['Orari oggi ('+fmtDate(t)+'): '+hoursSummary(t)];
+    var nc=nextClosure();
+    if(nc)lines.push('Prossima chiusura salone: '+nc.v.label+' ('+fmtDate(nc.start)+' → '+fmtDate(nc.end)+')');
+    S.operators.forEach(function(o){
+      var v=vacOf(o,t);
+      if(v)lines.push('• '+o.name+': in ferie oggi ('+v.label+')');
+      else if((o.vacations||[]).length)lines.push('• '+o.name+': '+o.vacations.map(function(x){return x.label+' ('+vacRangeLabel(x)+')'}).join(', '));
+    });
+    return lines.join('
+');
+  }
+  if(l.indexOf('sintesi')>=0||l.indexOf('cliente')>=0){
+    var cl=getCl($('#aiClientSel').value)||S.clients[0];
+    var vis=S.appointments.filter(function(a){return a.clientId===cl.id&&a.status!=='cancelled'});
+    var sp=vis.reduce(function(s,a){var sv=getSv(a.serviceId);return s+(sv?sv.price:0)},0);
+    return 'Sintesi '+cl.name+': '+vis.length+' appuntamenti, spesa totale '+eur(sp)+'. Telefono: '+(cl.phone||'n/d')+'.';
+  }
+  if(l.indexOf('bozza')>=0||l.indexOf('whatsapp')>=0){
+    var cl2=getCl($('#aiClientSel').value)||S.clients[0],ap=S.appointments.find(function(a){return a.clientId===cl2.id})||tod[0];
+    var sv=ap?getSv(ap.serviceId):null;
+    return 'Bozza pronta:
+"Ciao '+cl2.name.split(' ')[0]+', ti confermiamo '+(sv?sv.name:'il trattamento')+' '+(ap?relDay(ap.date)+' alle '+ap.time:'questa settimana')+' da '+S.salon.name+'. A presto!"';
+  }
+  var holes=[];
+  S.operators.filter(function(o){return o.active&&!inVacation(o,t)}).forEach(function(o){
+    var sl=slotsFor(t,o.id,S.services[0].id);
+    if(sl.length)holes.push(o.name.split(' ')[0]+': '+sl.slice(0,4).join(', '));
   });
-  var csv='\uFEFF'+rows.map(function(r){return r.map(function(v){return '"'+String(v).replace(/"/g,'""')+'"'}).join(';')}).join('\r\n');
-  download('olloos-agenda-'+todayStr()+'.csv',new Blob([csv],{type:'text/csv;charset=utf-8'}));
-  toast('CSV scaricato: '+(rows.length-1)+' righe','ok');
+  return 'Oggi ('+fmtDate(t)+') hai '+tod.length+' appuntamenti ('+tod.filter(function(a){return a.status==='pending'}).length+' da confermare). Primi slot liberi:
+'+(holes.join('
+')||'Nessuno slot libero oggi.');
 }
-function copyText(txt,msg){
-  var done=function(){toast(msg||'Copiato negli appunti','ok')};
-  if(navigator.clipboard&&navigator.clipboard.writeText)navigator.clipboard.writeText(txt).then(done).catch(function(){fallbackCopy(txt,done)});
-  else fallbackCopy(txt,done);
-}
-function fallbackCopy(txt,done){
-  var ta=document.createElement('textarea');ta.value=txt;ta.style.position='fixed';ta.style.opacity='0';
-  document.body.appendChild(ta);ta.select();
-  try{document.execCommand('copy');done()}catch(e){toast('Copia non riuscita: seleziona il testo manualmente','err')}
-  ta.remove();
+function replyClientAI(q){
+  var l=q.toLowerCase(),t=todayStr();
+  if(l.indexOf('qr')>=0||l.indexOf('colleg')>=0||l.indexOf('scans')>=0)return 'Premi «📷 Scansiona QR» nella tua dashboard, inquadra il QR del salone con la fotocamera (oppure carica una foto del QR o inserisci il codice) e verifica l’OTP a 6 cifre.';
+  if(l.indexOf('disdett')>=0||l.indexOf('spost')>=0)return 'Puoi spostare o disdire gratuitamente fino a 2 ore prima dalla sezione «I miei Appuntamenti», oppure scriverci direttamente in chat.';
+  if(l.indexOf('contatt')>=0||l.indexOf('indirizz')>=0||l.indexOf('dov')>=0)return S.salon.name+' · '+salonAddr()+(S.salon.mobile?' · Tel: '+S.salon.mobile:'')+'. Orari oggi: '+hoursSummary(t)+'.';
+  if(l.indexOf('orari')>=0||l.indexOf('liber')>=0){
+    var op=S.operators.find(function(o){return o.active&&!inVacation(o,t)})||S.operators[0];
+    var d=isClosedDay(t)?nextOpenDay(t):t;
+    var sl=slotsFor(d,op.id,S.services[0].id);
+    return 'Con '+op.name+' ('+relDay(d)+'): '+(sl.length?sl.slice(0,5).join(', '):'nessuno slot, prova un altro giorno o operatore')+'.';
+  }
+  return 'Per un cambio look veloce ti consiglio Taglio & Piega (45m · €38) o Piega Express (30m · €25); per schiariture naturali c’è Balayage (120m · €95).';
 }
 
-/* ---------- forms ---------- */
-function apptForm(existing,preClient){
-  var defClient=preClient||(getCl(DEMO_CLIENT)?DEMO_CLIENT:(S.clients[0]?S.clients[0].id:''));
-  var a=existing||{clientId:defClient,serviceId:S.services[0]?S.services[0].id:'',operatorId:S.operators[0]?S.operators[0].id:'',date:todayStr(),time:'',status:'confirmed',notes:''};
-  var clOpts=S.clients.map(function(c){return '<option value="'+c.id+'"'+(c.id===a.clientId?' selected':'')+'>'+esc(c.name)+'</option>'}).join('');
-  var svOpts=S.services.map(function(s){return '<option value="'+s.id+'"'+(s.id===a.serviceId?' selected':'')+'>'+esc(s.name)+' · '+s.dur+'\u2032 · '+eur(s.price)+'</option>'}).join('');
-  var opOpts=S.operators.map(function(o){return '<option value="'+o.id+'"'+(o.id===a.operatorId?' selected':'')+'>'+esc(o.name)+(o.active?'':' (in pausa)')+'</option>'}).join('');
-  var stOpts=Object.keys(STLBL).map(function(k){return '<option value="'+k+'"'+(k===a.status?' selected':'')+'>'+STLBL[k]+'</option>'}).join('');
-  return '<div class="fgroup"><label>Cliente</label><select id="fmClient">'+clOpts+'</select></div>'
-    +'<div class="fgroup"><label>Servizio</label><select id="fmService">'+svOpts+'</select></div>'
-    +'<div class="fgroup"><label>Operatore</label><select id="fmOperator">'+opOpts+'</select></div>'
-    +'<div class="frow2"><div class="fgroup"><label>Data</label><input type="date" id="fmDate" required value="'+a.date+'"'+(existing?'':' min="'+todayStr()+'"')+'></div>'
-    +'<div class="fgroup"><label>Orario libero</label><select id="fmTime"></select></div></div>'
-    +'<div class="fgroup"><label>Stato</label><select id="fmStatus">'+stOpts+'</select></div>'
-    +'<div class="fgroup"><label>Note</label><textarea id="fmNotes">'+esc(a.notes||'')+'</textarea></div>';
+/* ---------- modals & drawers ---------- */
+function confirmBox(title,body,okLbl,danger,fn){
+  openModal('<div class="modal-head"><h3>'+esc(title)+'</h3><button class="ibtn" data-act="overlay-close" aria-label="Chiudi">✕</button></div>'
+    +'<div class="modal-body"><p style="color:var(--mut);font-size:.9rem;margin-bottom:1.2rem">'+esc(body)+'</p>'
+    +'<div class="modal-foot"><button class="btn btn-ghost btn-sm" data-act="overlay-close">Annulla</button><button class="btn '+(danger?'btn-danger':'btn-brand')+' btn-sm" id="cOk">'+esc(okLbl||'Conferma')+'</button></div></div>');
+  $('#cOk').addEventListener('click',function(){closeOverlays();fn()});
 }
-function bindApptForm(existing){
-  function refresh(){
-    var date=$('#fmDate').value||todayStr(),op=$('#fmOperator').value,sv=$('#fmService').value;
-    var slots=slotsFor(date,op,sv,existing?existing.id:null,true),sel=$('#fmTime');
-    sel.innerHTML=slots.length?slots.map(function(t){return '<option value="'+t+'">'+t+'</option>'}).join(''):'<option value="">'+esc(slotsReason(date,op))+'</option>';
-    if(existing&&slots.indexOf(existing.time)>=0)sel.value=existing.time;
-  }
-  ['fmDate','fmOperator','fmService'].forEach(function(id){$('#'+id).addEventListener('change',refresh)});
-  refresh();
-}
-function openNewAppt(preClient){
-  if(!S.clients.length||!S.services.length||!S.operators.length){toast('Servono almeno un cliente, un servizio e un operatore','err');return}
-  openModal('<div class="modal-head"><h3>Nuovo Appuntamento</h3><button class="ibtn" data-act="overlay-close" aria-label="Chiudi">✕</button></div><div class="modal-body"><form id="apptForm">'+apptForm(null,preClient)+'<div class="modal-foot"><button type="button" class="btn btn-ghost btn-sm" data-act="overlay-close">Annulla</button><button type="submit" class="btn btn-brand btn-sm">Crea Appuntamento</button></div></form></div>');
-  bindApptForm(null);
-  $('#apptForm').addEventListener('submit',function(e){
+function openApptModal(presetDate){
+  var d0=presetDate||(F.day==='tomorrow'?tomorrowStr():todayStr());
+  openModal('<div class="modal-head"><h3>Nuovo Appuntamento</h3><button class="ibtn" data-act="overlay-close" aria-label="Chiudi">✕</button></div>'
+    +'<form class="modal-body" id="apForm">'
+    +'<div class="fgroup"><label>Cliente</label><select id="apCl">'+S.clients.map(function(c){return '<option value="'+c.id+'">'+esc(c.name)+'</option>'}).join('')+'</select></div>'
+    +'<div class="frow2"><div class="fgroup"><label>Servizio</label><select id="apSv">'+S.services.map(function(s){return '<option value="'+s.id+'">'+esc(s.name)+' ('+s.dur+'m)</option>'}).join('')+'</select></div>'
+    +'<div class="fgroup"><label>Operatore</label><select id="apOp">'+S.operators.map(function(o){return '<option value="'+o.id+'">'+esc(o.name)+'</option>'}).join('')+'</select></div></div>'
+    +'<div class="frow2"><div class="fgroup"><label>Data</label><input type="date" id="apDt" value="'+d0+'" required></div>'
+    +'<div class="fgroup"><label>Orario</label><select id="apTm"></select></div></div>'
+    +'<div class="fgroup"><label>Note</label><textarea id="apNt" placeholder="Preferenze, colore, note…"></textarea></div>'
+    +'<div class="modal-foot"><button type="button" class="btn btn-ghost btn-sm" data-act="overlay-close">Annulla</button><button type="submit" class="btn btn-brand btn-sm">Salva</button></div></form>');
+  var fill=function(){
+    var sl=slotsFor($('#apDt').value,$('#apOp').value,$('#apSv').value,null,true);
+    $('#apTm').innerHTML=sl.length?sl.map(function(x){return '<option value="'+x+'">'+x+'</option>'}).join(''):'<option value="10:00">10:00 (fuori slot)</option>';
+  };
+  fill();['apDt','apOp','apSv'].forEach(function(id){$('#'+id).addEventListener('change',fill)});
+  $('#apForm').addEventListener('submit',function(e){
     e.preventDefault();
-    var time=$('#fmTime').value;
-    if(!time){toast('Nessuno slot libero per questa combinazione','err');return}
-    var a={id:uid(),clientId:$('#fmClient').value,serviceId:$('#fmService').value,operatorId:$('#fmOperator').value,date:$('#fmDate').value,time:time,status:$('#fmStatus').value,notes:$('#fmNotes').value.trim()};
-    S.appointments.push(a);
-    var c=getCl(a.clientId),sv=getSv(a.serviceId);
-    pushNotif('📅','Nuovo appuntamento: '+(c?c.name:'')+' · '+(sv?sv.name:'')+' '+relDay(a.date).toLowerCase()+' alle '+a.time);
-    save();closeOverlays();renderAll();flashRow(a.id);
-    toast('Appuntamento creato per '+(c?c.name:'cliente'),'ok');
+    var id=uid();
+    S.appointments.push({id:id,clientId:$('#apCl').value,serviceId:$('#apSv').value,operatorId:$('#apOp').value,date:$('#apDt').value,time:$('#apTm').value,status:'confirmed',notes:$('#apNt').value.trim()});
+    save();closeOverlays();renderAll();
+    var row=$('.arow[data-id="'+id+'"]');if(row){row.classList.add('flash');row.scrollIntoView({behavior:'smooth',block:'center'})}
+    toast('Appuntamento aggiunto','ok');
   });
 }
 function openApptDrawer(id){
   var a=getAp(id);if(!a)return;
-  var c=getCl(a.clientId),sv=getSv(a.serviceId);
-  openDrawer('<div class="drawer-head"><div><h3>'+esc(c?c.name:'Cliente')+'</h3><span class="sub">'+relDay(a.date)+' · '+a.time+' · '+(sv?sv.dur:'')+'\u2032</span></div><button class="ibtn" data-act="overlay-close" aria-label="Chiudi">✕</button></div>'
-    +'<div class="dsec" style="display:flex;justify-content:space-between;align-items:center"><span class="pill st-'+a.status+'"><span class="dot"></span>'+STLBL[a.status]+'</span><b style="color:var(--br2);font-family:var(--disp);font-size:1.3rem">'+eur(sv?sv.price:0)+'</b></div>'
-    +'<form id="editApptForm">'+apptForm(a)
-    +'<div class="modal-foot"><button type="button" class="btn btn-ghost btn-sm" data-act="appt-chat" data-id="'+a.id+'">💬 Chat</button><button type="button" class="btn btn-danger btn-sm" data-act="appt-del" data-id="'+a.id+'">🗑 Elimina</button><button type="submit" class="btn btn-brand btn-sm">Salva modifiche</button></div></form>');
-  bindApptForm(a);
-  $('#editApptForm').addEventListener('submit',function(e){
+  var cl=getCl(a.clientId),sv=getSv(a.serviceId),op=getOp(a.operatorId);
+  openDrawer('<div class="drawer-head"><div><h3>'+esc(cl?cl.name:'Cliente')+'</h3><div class="sub">'+esc(relDay(a.date))+' · '+esc(a.time)+' · '+apDur(a)+' min</div></div><button class="ibtn" data-act="overlay-close" aria-label="Chiudi">✕</button></div>'
+    +'<div class="dsec"><div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:.6rem"><span class="pill st-'+a.status+'"><span class="dot"></span>'+STLBL[a.status]+'</span><b style="color:var(--br2);font-size:1.1rem">'+eur(sv?sv.price:0)+'</b></div>'
+    +'<div style="font-size:.84rem;color:var(--mut)">Servizio: <b style="color:var(--ink)">'+esc(sv?sv.name:'')+'</b><br>Telefono: '+(cl?esc(cl.phone||'—'):'—')+'</div></div>'
+    +'<form id="drForm"><div class="dsec"><div class="fgroup"><label>Stato</label><select id="drSt">'+Object.keys(STLBL).map(function(k){return '<option value="'+k+'"'+(a.status===k?' selected':'')+'>'+STLBL[k]+'</option>'}).join('')+'</select></div>'
+    +'<div class="fgroup"><label>Operatore</label><select id="drOp">'+S.operators.map(function(o){return '<option value="'+o.id+'"'+(a.operatorId===o.id?' selected':'')+'>'+esc(o.name)+'</option>'}).join('')+'</select></div>'
+    +'<div class="frow2"><div class="fgroup"><label>Data</label><input type="date" id="drDt" value="'+a.date+'"></div><div class="fgroup"><label>Orario</label><select id="drTm"></select></div></div>'
+    +'<div class="fgroup" style="margin-bottom:0"><label>Note interne</label><textarea id="drNt">'+esc(a.notes||'')+'</textarea></div></div>'
+    +'<div style="display:flex;gap:.5rem;flex-wrap:wrap"><button type="submit" class="btn btn-brand btn-sm" style="flex:1">Salva modifiche</button>'
+    +'<button type="button" class="btn btn-soft btn-sm" data-act="chat-client" data-cid="'+a.clientId+'">💬 Chat</button>'
+    +'<button type="button" class="btn btn-danger btn-sm" id="drDel">Elimina</button></div></form>');
+  var fill=function(){
+    var sl=slotsFor($('#drDt').value,$('#drOp').value,a.serviceId,a.id,true),tm=$('#drTm');
+    tm.innerHTML=(sl.indexOf(a.time)<0?'<option value="'+a.time+'">'+a.time+' (attuale)</option>':'')+sl.map(function(x){return '<option value="'+x+'">'+x+'</option>'}).join('');
+    tm.value=a.time;
+  };
+  fill();['drDt','drOp'].forEach(function(x){$('#'+x).addEventListener('change',fill)});
+  $('#drForm').addEventListener('submit',function(e){
     e.preventDefault();
-    var time=$('#fmTime').value;
-    if(!time){toast('Nessuno slot libero per questa combinazione','err');return}
-    a.clientId=$('#fmClient').value;a.serviceId=$('#fmService').value;a.operatorId=$('#fmOperator').value;
-    a.date=$('#fmDate').value;a.time=time;a.status=$('#fmStatus').value;a.notes=$('#fmNotes').value.trim();
-    save();closeOverlays();renderAll();flashRow(a.id);toast('Appuntamento aggiornato','ok');
+    a.status=$('#drSt').value;a.operatorId=$('#drOp').value;a.date=$('#drDt').value;a.time=$('#drTm').value;a.notes=$('#drNt').value.trim();
+    save();closeOverlays();renderAll();toast('Appuntamento aggiornato','ok');
+  });
+  $('#drDel').addEventListener('click',function(){
+    var snap=clone(a),idx=S.appointments.indexOf(a);
+    S.appointments.splice(idx,1);save();closeOverlays();renderAll();
+    toast('Appuntamento eliminato','info',function(){S.appointments.splice(idx,0,snap);save();renderAll()});
   });
 }
-function personForm(title,fields,onSubmit,submitLbl){
-  openModal('<div class="modal-head"><h3>'+title+'</h3><button class="ibtn" data-act="overlay-close" aria-label="Chiudi">✕</button></div><div class="modal-body"><form id="pForm">'+fields+'<div class="modal-foot"><button type="button" class="btn btn-ghost btn-sm" data-act="overlay-close">Annulla</button><button type="submit" class="btn btn-brand btn-sm">'+submitLbl+'</button></div></form></div>');
-  $('#pForm').addEventListener('submit',function(e){e.preventDefault();onSubmit()});
+function openOpModal(id){
+  var o=id?getOp(id):null,hrs='';
+  for(var h=7;h<=21;h++)hrs+='<option value="'+h+'">'+pad(h)+':00</option>';
+  openModal('<div class="modal-head"><h3>'+(o?'Modifica Operatore':'Nuovo Operatore')+'</h3><button class="ibtn" data-act="overlay-close" aria-label="Chiudi">✕</button></div>'
+    +'<form class="modal-body" id="opForm"><div class="fgroup"><label>Nome e cognome</label><input id="opN" required value="'+esc(o?o.name:'')+'"></div>'
+    +'<div class="fgroup"><label>Ruolo / Specialità</label><input id="opR" required value="'+esc(o?o.role:'Stylist')+'"></div>'
+    +'<div class="frow2"><div class="fgroup"><label>Inizio turno</label><select id="opS">'+hrs+'</select></div><div class="fgroup"><label>Fine turno</label><select id="opE">'+hrs+'</select></div></div>'
+    +'<div class="modal-foot"><button type="button" class="btn btn-ghost btn-sm" data-act="overlay-close">Annulla</button><button type="submit" class="btn btn-brand btn-sm">Salva</button></div></form>');
+  $('#opS').value=o?o.start:9;$('#opE').value=o?o.end:18;
+  $('#opForm').addEventListener('submit',function(e){
+    e.preventDefault();
+    var s=+$('#opS').value,en=+$('#opE').value;
+    if(en<=s){toast('La fine turno deve essere dopo l’inizio','err');return}
+    if(o){o.name=$('#opN').value.trim();o.role=$('#opR').value.trim();o.start=s;o.end=en}
+    else S.operators.push({id:uid(),name:$('#opN').value.trim(),role:$('#opR').value.trim(),start:s,end:en,active:true,vacations:[]});
+    save();closeOverlays();renderAll();toast(o?'Operatore aggiornato':'Operatore aggiunto','ok');
+  });
 }
-function openOpForm(existing){
-  var o=existing||{name:'',role:'',start:9,end:18,active:true,vacations:[]};
-  function hrs(v){var out='';for(var h=7;h<=21;h++)out+='<option value="'+h+'"'+(h===v?' selected':'')+'>'+pad(h)+':00</option>';return out}
-  var vacBtn=existing?'<div style="margin-bottom:1rem"><button type="button" class="btn btn-ghost btn-sm" data-act="vac-open" data-id="'+existing.id+'">🏖 Gestisci ferie annuali ('+(existing.vacations||[]).length+' periodi)</button></div>':'';
-  personForm(existing?'Modifica Operatore':'Nuovo Operatore',
-    '<div class="fgroup"><label>Nome e cognome</label><input id="fmName" required value="'+esc(o.name)+'"></div>'
-    +'<div class="fgroup"><label>Ruolo / specializzazione</label><input id="fmRole" required value="'+esc(o.role)+'"></div>'
-    +'<div class="frow2"><div class="fgroup"><label>Inizio turno</label><select id="fmStart">'+hrs(o.start)+'</select></div><div class="fgroup"><label>Fine turno</label><select id="fmEnd">'+hrs(o.end)+'</select></div></div>'+vacBtn,
-    function(){
-      var name=$('#fmName').value.trim(),role=$('#fmRole').value.trim(),start=+$('#fmStart').value,end=+$('#fmEnd').value;
-      if(!name||!role){toast('Compila nome e ruolo','err');return}
-      if(end<=start){toast('Il turno deve finire dopo l\u2019inizio','err');return}
-      if(existing){existing.name=name;existing.role=role;existing.start=start;existing.end=end}
-      else S.operators.push({id:uid(),name:name,role:role,start:start,end:end,active:true,vacations:[]});
-      save();closeOverlays();renderAll();toast(existing?'Operatore aggiornato':'Operatore aggiunto al team','ok');
-    },existing?'Salva':'＋ Aggiungi');
-}
-function renderVacList(op){
-  var el=$('#vacList');if(!el)return;
-  var vs=(op.vacations||[]).slice().sort(function(a,b){return a.from<b.from?-1:1});
-  el.innerHTML=vs.length?vs.map(function(v){return vacItemHtml(op,v,true)}).join(''):'<p class="vac-none" style="padding-left:0">Nessun periodo di ferie: aggiungine uno qui sotto.</p>';
+function renderOpVacModal(op){
+  var list=(op.vacations||[]).slice().sort(function(a,b){return a.from.localeCompare(b.from)});
+  var rows=!list.length?'<p class="vac-none" style="padding-left:0">Nessun periodo di ferie per '+esc(op.name)+'.</p>':list.map(function(v){
+    var st=vacStatus(v),conf=vacConflicts(op,v);
+    return '<div class="vac-item"><div class="vinfo"><b>'+esc(v.label||'Ferie')+'</b><span class="vdates">'+esc(vacRangeLabel(v))+(conf?' · ⚠ '+conf+' appuntament'+(conf===1?'o':'i'):'')+'</span></div>'
+      +(v.yearly?'<span class="pill yearly">↻ ogni anno</span>':'')
+      +'<span class="pill '+st[1]+'"><span class="dot"></span>'+st[0]+'</span>'
+      +'<button type="button" class="ibtn danger" data-act="del-vac" data-oid="'+op.id+'" data-vid="'+v.id+'" aria-label="Elimina">🗑</button></div>';
+  }).join('');
+  $('#opVacList').innerHTML=rows;
 }
 function openVacModal(opId){
   var op=getOp(opId);if(!op)return;
   vacOpId=opId;
-  openModal('<div class="modal-head"><h3>🏖 Ferie · '+esc(op.name)+'</h3><button class="ibtn" data-act="overlay-close" aria-label="Chiudi">✕</button></div><div class="modal-body">'
-    +'<div class="otphint">Nei giorni di ferie l\u2019operatore non riceve prenotazioni. Spunta «Ripeti ogni anno» per le ferie annuali ricorrenti.</div>'
-    +'<div id="vacList"></div>'
-    +'<form id="vacForm" style="margin-top:1rem">'
-    +'<div class="fgroup"><label>Etichetta del periodo</label><input id="vacLabel" maxlength="40" value="Ferie"></div>'
-    +'<div class="frow2"><div class="fgroup"><label>Dal giorno</label><input type="date" id="vacFrom" required value="'+todayStr()+'"></div>'
-    +'<div class="fgroup"><label>Al giorno</label><input type="date" id="vacTo" required value="'+plusDaysStr(6)+'"></div></div>'
-    +'<label class="ckrow"><input type="checkbox" id="vacYearly"> ↻ Ripeti ogni anno</label>'
-    +'<div class="modal-foot"><button type="button" class="btn btn-ghost btn-sm" data-act="overlay-close">Chiudi</button><button type="submit" class="btn btn-brand btn-sm">＋ Aggiungi periodo</button></div></form></div>');
-  renderVacList(op);
+  openModal('<div class="modal-head"><div><h3>Ferie · '+esc(op.name)+'</h3><p style="font-size:.76rem;color:var(--dim)">'+esc(op.role)+'</p></div><button class="ibtn" data-act="overlay-close" aria-label="Chiudi">✕</button></div>'
+    +'<div class="modal-body"><div id="opVacList" style="margin-bottom:1.1rem"></div>'
+    +'<form id="vacForm" style="border-top:1px solid var(--line2);padding-top:1rem">'
+    +'<div class="fgroup"><label>Motivo / Etichetta</label><input id="vcLbl" maxlength="40" value="Ferie"></div>'
+    +'<div class="frow2"><div class="fgroup"><label>Dal giorno</label><input type="date" id="vcFrom" value="'+plusDaysStr(1)+'" required></div>'
+    +'<div class="fgroup"><label>Al giorno</label><input type="date" id="vcTo" value="'+plusDaysStr(7)+'" required></div></div>'
+    +'<label class="ckrow"><input type="checkbox" id="vcYearly"> ↻ Ripeti ogni anno (ferie annuali)</label>'
+    +'<div class="modal-foot"><button type="button" class="btn btn-ghost btn-sm" data-act="overlay-close">Chiudi</button><button type="submit" class="btn btn-brand btn-sm">＋ Aggiungi ferie</button></div></form></div>');
+  renderOpVacModal(op);
   $('#vacForm').addEventListener('submit',function(e){
     e.preventDefault();
-    var o=getOp(vacOpId);if(!o)return;
-    var label=$('#vacLabel').value.trim()||'Ferie',from=$('#vacFrom').value,to=$('#vacTo').value,yearly=$('#vacYearly').checked;
-    if(!from||!to){toast('Indica inizio e fine del periodo','err');return}
-    if(!yearly&&to<from){toast('La data di fine deve essere successiva all\u2019inizio','err');return}
-    var v={id:uid(),label:label,from:from,to:to,yearly:yearly};
-    o.vacations.push(v);
-    var conflicts=vacConflicts(o,v);
-    save();renderAll();
-    toast('Ferie aggiunte: '+label+' · '+vacRangeLabel(v)+(yearly?' · ogni anno':''),'ok');
-    if(conflicts)setTimeout(function(){toast('⚠ '+conflicts+' appuntament'+(conflicts===1?'o esistente ricade':'i esistenti ricadono')+' nel periodo','info')},450);
-    $('#vacLabel').value='Ferie';$('#vacYearly').checked=false;
+    var f=$('#vcFrom').value,to=$('#vcTo').value,yr=$('#vcYearly').checked;
+    if(!f||!to)return;
+    if(!yr&&to<f){toast('La data di fine deve essere uguale o successiva all’inizio','err');return}
+    var v={id:uid(),label:($('#vcLbl').value||'Ferie').trim(),from:f,to:to,yearly:yr};
+    op.vacations.push(v);save();renderAll();renderOpVacModal(op);
+    var conf=vacConflicts(op,v);
+    toast(conf?'Ferie aggiunte · attenzione: '+conf+' appuntament'+(conf===1?'o':'i')+' nel periodo':'Ferie aggiunte per '+op.name,conf?'err':'ok');
   });
 }
-function openClForm(existing){
-  var c=existing||{name:'',phone:'',email:''};
-  personForm(existing?'Modifica Cliente':'Nuovo Cliente',
-    '<div class="fgroup"><label>Nome e cognome</label><input id="fmName" required value="'+esc(c.name)+'"></div>'
-    +'<div class="fgroup"><label>Telefono</label><input id="fmPhone" required value="'+esc(c.phone)+'"></div>'
-    +'<div class="fgroup"><label>Email (facoltativa)</label><input id="fmEmail" type="email" value="'+esc(c.email||'')+'"></div>',
-    function(){
-      var name=$('#fmName').value.trim(),phone=$('#fmPhone').value.trim(),email=$('#fmEmail').value.trim();
-      if(!name||!phone){toast('Nome e telefono sono obbligatori','err');return}
-      if(existing){existing.name=name;existing.phone=phone;existing.email=email}
-      else S.clients.push({id:uid(),name:name,phone:phone,email:email,vip:false});
-      save();closeOverlays();renderAll();toast(existing?'Cliente aggiornato':'Cliente collegato al salone','ok');
-    },existing?'Salva':'Collega Cliente');
+function openSvModal(id){
+  var s=id?getSv(id):null,cols=['#2FCB84','#5FE3A1','#8BF0BE','#38BDF8','#FFFFFF','#FFB454','#1F9C68'];
+  openModal('<div class="modal-head"><h3>'+(s?'Modifica Servizio':'Nuovo Servizio')+'</h3><button class="ibtn" data-act="overlay-close" aria-label="Chiudi">✕</button></div>'
+    +'<form class="modal-body" id="svForm"><div class="fgroup"><label>Nome servizio</label><input id="svN" required value="'+esc(s?s.name:'')+'"></div>'
+    +'<div class="frow2"><div class="fgroup"><label>Durata (minuti)</label><input type="number" id="svD" min="15" max="240" step="15" required value="'+(s?s.dur:45)+'"></div>'
+    +'<div class="fgroup"><label>Prezzo (€)</label><input type="number" id="svP" min="0" max="999" step="1" required value="'+(s?s.price:35)+'"></div></div>'
+    +'<div class="fgroup"><label>Colore</label><div style="display:flex;gap:.5rem">'
+    +cols.map(function(c){return '<button type="button" data-col="'+c+'" style="width:28px;height:28px;border-radius:8px;background:'+c+';border:2px solid '+(s&&s.color===c?'#fff':'transparent')+'"></button>'}).join('')+'</div></div>'
+    +'<div class="modal-foot"><button type="button" class="btn btn-ghost btn-sm" data-act="overlay-close">Annulla</button><button type="submit" class="btn btn-brand btn-sm">Salva</button></div></form>');
+  var picked=(s&&s.color)||'#2FCB84';
+  $$('#svForm [data-col]').forEach(function(b){b.addEventListener('click',function(){$$('#svForm [data-col]').forEach(function(x){x.style.borderColor='transparent'});b.style.borderColor='#fff';picked=b.getAttribute('data-col')})});
+  $('#svForm').addEventListener('submit',function(e){
+    e.preventDefault();
+    var dur=+$('#svD').value,pr=+$('#svP').value;
+    if(s){s.name=$('#svN').value.trim();s.dur=dur;s.price=pr;s.color=picked}
+    else S.services.push({id:uid(),name:$('#svN').value.trim(),dur:dur,price:pr,color:picked});
+    save();closeOverlays();renderAll();toast(s?'Servizio aggiornato':'Servizio aggiunto','ok');
+  });
 }
-var SVC_COLORS=[['#2FCB84','Verde OLLOOS'],['#5FE3A1','Verde chiaro'],['#8BF0BE','Menta'],['#1F9C68','Verde profondo'],['#FFFFFF','Bianco'],['#38BDF8','Azzurro'],['#FFB454','Ambra'],['#7FD9AE','Salvia']];
-function openSvForm(existing){
-  var s=existing||{name:'',dur:30,price:25,color:'#2FCB84'};
-  personForm(existing?'Modifica Servizio':'Nuovo Servizio',
-    '<div class="fgroup"><label>Nome servizio</label><input id="fmName" required value="'+esc(s.name)+'"></div>'
-    +'<div class="frow2"><div class="fgroup"><label>Durata (minuti)</label><input id="fmDur" type="number" min="10" max="240" step="5" required value="'+s.dur+'"></div>'
-    +'<div class="fgroup"><label>Prezzo (€)</label><input id="fmPrice" type="number" min="1" max="999" required value="'+s.price+'"></div></div>'
-    +'<div class="fgroup"><label>Colore in agenda</label><select id="fmColor">'+SVC_COLORS.map(function(c){return '<option value="'+c[0]+'"'+(c[0]===s.color?' selected':'')+'>'+c[1]+'</option>'}).join('')+'</select></div>',
-    function(){
-      var name=$('#fmName').value.trim(),dur=+$('#fmDur').value,price=+$('#fmPrice').value,color=$('#fmColor').value;
-      if(!name||dur<10||price<1){toast('Controlla i valori inseriti','err');return}
-      if(existing){existing.name=name;existing.dur=dur;existing.price=price;existing.color=color}
-      else S.services.push({id:uid(),name:name,dur:dur,price:price,color:color});
-      save();closeOverlays();renderAll();toast(existing?'Servizio aggiornato':'Servizio aggiunto al catalogo','ok');
-    },existing?'Salva':'＋ Aggiungi');
+function openClModal(){
+  openModal('<div class="modal-head"><h3>Nuovo Cliente</h3><button class="ibtn" data-act="overlay-close" aria-label="Chiudi">✕</button></div>'
+    +'<form class="modal-body" id="clForm"><div class="fgroup"><label>Nome e cognome</label><input id="clN" required></div>'
+    +'<div class="frow2"><div class="fgroup"><label>Telefono</label><input id="clP" placeholder="+39 333 …"></div><div class="fgroup"><label>Email</label><input id="clE" type="email"></div></div>'
+    +'<label class="ckrow"><input type="checkbox" id="clV"> Cliente VIP</label>'
+    +'<div class="modal-foot"><button type="button" class="btn btn-ghost btn-sm" data-act="overlay-close">Annulla</button><button type="submit" class="btn btn-brand btn-sm">Salva</button></div></form>');
+  $('#clForm').addEventListener('submit',function(e){
+    e.preventDefault();
+    S.clients.push({id:uid(),name:$('#clN').value.trim(),phone:$('#clP').value.trim(),email:$('#clE').value.trim(),vip:$('#clV').checked});
+    save();closeOverlays();renderAll();toast('Cliente aggiunto','ok');
+  });
 }
-
-/* ---------- AI ---------- */
-function typingIn(log){
-  var t=document.createElement('div');t.className='typing';t.innerHTML='<i></i><i></i><i></i>';
-  log.appendChild(t);log.scrollTop=log.scrollHeight;return t;
+function openReschedule(id){
+  var a=getAp(id);if(!a)return;
+  var sv=getSv(a.serviceId);
+  openModal('<div class="modal-head"><h3>Sposta Appuntamento</h3><button class="ibtn" data-act="overlay-close" aria-label="Chiudi">✕</button></div>'
+    +'<form class="modal-body" id="rsForm"><p style="color:var(--mut);font-size:.86rem;margin-bottom:1rem">'+esc(sv?sv.name:'Servizio')+' · '+apDur(a)+' min</p>'
+    +'<div class="frow2"><div class="fgroup"><label>Nuova data</label><input type="date" id="rsDt" min="'+todayStr()+'" value="'+a.date+'"></div>'
+    +'<div class="fgroup"><label>Operatore</label><select id="rsOp">'+S.operators.map(function(o){return '<option value="'+o.id+'"'+(a.operatorId===o.id?' selected':'')+'>'+esc(o.name)+'</option>'}).join('')+'</select></div></div>'
+    +'<div class="fgroup"><label>Nuovo orario</label><div class="slotgrid" id="rsSlots"></div></div>'
+    +'<div class="modal-foot"><button type="button" class="btn btn-ghost btn-sm" data-act="overlay-close">Annulla</button><button type="submit" class="btn btn-white btn-sm" id="rsOk" disabled>Conferma spostamento</button></div></form>');
+  var chosen=null;
+  var drawS=function(){
+    chosen=null;$('#rsOk').disabled=true;
+    var sl=slotsFor($('#rsDt').value,$('#rsOp').value,a.serviceId,a.id);
+    $('#rsSlots').innerHTML=sl.length?sl.map(function(x){return '<button type="button" class="slot" data-rs="'+x+'">'+x+'</button>'}).join(''):'<p style="color:var(--dim);font-size:.84rem;grid-column:1/-1">'+esc(slotsReason($('#rsDt').value,$('#rsOp').value)||'Nessuno slot disponibile.')+'</p>';
+    $$('#rsSlots .slot').forEach(function(b){b.addEventListener('click',function(){$$('#rsSlots .slot').forEach(function(y){y.classList.remove('sel')});b.classList.add('sel');chosen=b.getAttribute('data-rs');$('#rsOk').disabled=false})});
+  };
+  drawS();$('#rsDt').addEventListener('change',drawS);$('#rsOp').addEventListener('change',drawS);
+  $('#rsForm').addEventListener('submit',function(e){
+    e.preventDefault();if(!chosen)return;
+    a.date=$('#rsDt').value;a.operatorId=$('#rsOp').value;a.time=chosen;a.status='pending';
+    pushNotif('🔄','Richiesta spostamento per '+(sv?sv.name:'appuntamento')+' a '+relDay(a.date)+' alle '+a.time);
+    save();closeOverlays();renderAll();toast('Appuntamento spostato','ok');
+  });
 }
-function aiSalon(q){
-  var t=todayStr();
-  var today=S.appointments.filter(function(a){return a.date===t&&a.status!=='cancelled'});
-  function cnt(st){return today.filter(function(a){return a.status===st}).length}
-  var done=today.filter(function(a){return a.status==='completed'||a.status==='archived'});
-  var inc=done.reduce(function(s,a){var sv=getSv(a.serviceId);return s+(sv?sv.price:0)},0);
-  var pot=today.reduce(function(s,a){var sv=getSv(a.serviceId);return s+(sv?sv.price:0)},0);
-  var ql=q.toLowerCase();
-  if(ql.indexOf('qr')>=0||ql.indexOf('scansi')>=0||ql.indexOf('codice')>=0||ql.indexOf('scaric')>=0||ql.indexOf('stamp')>=0){
-    return'QR & canale privato\n\n• Codice: '+S.salon.code+'\n• Contenuto del QR: '+salonUrl(S.salon.code)+'\n• Cliente collegato: '+(isLinked()?'sì, via '+S.link.method:'non ancora')+'\n\nPer scaricarlo: «QR & Link» → Scarica QR. Hai PNG 512/1024/2048 px (2048 ≈ 17 cm a 300 DPI), SVG vettoriale per insegne e vetrofanie, poster da banco con nome e indirizzo, e stampa A4 diretta. Il logo al centro si può togliere per la massima leggibilità.';
-  }
-  if(ql.indexOf('profilo')>=0||ql.indexOf('partita')>=0||ql.indexOf('indirizzo')>=0||ql.indexOf('foto')>=0||ql.indexOf('attiv')>=0){
-    var p=pfCompleteness();
-    return'Profilo attività\n\n• '+S.salon.name+(S.salon.legal?' ('+S.salon.legal+')':'')+'\n• Indirizzo: '+(salonAddr()||'da completare')+'\n• Fisso: '+(S.salon.fixed||'—')+' · Cellulare: '+(S.salon.mobile||'—')+'\n• Email: '+(S.salon.email||'—')+' · Sito: '+(S.salon.web||'—')+'\n• P.IVA: '+(S.salon.vat||'—')+'\n• Foto: '+(S.salon.photo?'caricata ✓':'mancante')+'\n• Completezza: '+p.pct+'%'+(p.missing.length?'\n\nDa aggiungere: '+p.missing.map(function(m){return m[0]}).join(', '):'')+'\n\nIndirizzo e telefoni compaiono anche sul poster QR scaricabile.';
-  }
-  if(ql.indexOf('incasso')>=0||ql.indexOf('guadagn')>=0){
-    return'Incasso di oggi\n\n• Completati: '+done.length+' servizi → '+eur(inc)+' incassati\n• Potenziale giornata: '+eur(pot)+' ('+today.length+' turni)\n• Da confermare: '+cnt('pending');
-  }
-  if(ql.indexOf('ferie')>=0||ql.indexOf('vacanz')>=0||ql.indexOf('chius')>=0||ql.indexOf('natale')>=0||ql.indexOf('agosto')>=0){
-    var cl=(S.salon.closures||[]).map(function(v){return'• '+(v.label||'Chiusura')+': '+vacRangeLabel(v)+(v.yearly?' (ogni anno)':'')});
-    var lines=[],off=[];
-    S.operators.forEach(function(o){
-      var vs=o.vacations||[];if(!vs.length)return;
-      if(inVacation(o,t))off.push(o.name);
-      vs.forEach(function(v){lines.push('• '+o.name+' — '+(v.label||'Ferie')+': '+vacRangeLabel(v)+(v.yearly?' (ogni anno)':''))});
-    });
-    var nc=nextClosure();
-    return'Ferie & chiusure\n\nCHIUSURE SALONE:\n'+(cl.length?cl.join('\n'):'• nessuna')+'\n\nFERIE TEAM:\n'+(lines.length?lines.join('\n'):'• nessuna')+'\n\nOggi in ferie: '+(off.length?off.join(', '):'nessuno')+'\nProssima chiusura: '+(nc?'«'+(nc.v.label||'Ferie')+'» '+(nc.active?'in corso':fmtDate(nc.start)+' → '+fmtDate(nc.end)):'nessuna');
-  }
-  if(ql.indexOf('sintesi')>=0||ql.indexOf('scheda')>=0||ql.indexOf('cliente')>=0){
-    var c=getCl($('#aiClientSel').value)||getCl(DEMO_CLIENT)||S.clients[0];
-    if(!c)return'Nessun cliente in anagrafica.';
-    var st=clientStats(c.id);
-    var last=S.appointments.filter(function(a){return a.clientId===c.id&&(a.status==='completed'||a.status==='archived')}).sort(function(a,b){return a.date>b.date?-1:1})[0];
-    var next=S.appointments.filter(function(a){return a.clientId===c.id&&['pending','confirmed','inprogress'].indexOf(a.status)>=0}).sort(function(a,b){return a.date<b.date?-1:1})[0];
-    var lsv=last?getSv(last.serviceId):null,nsv=next?getSv(next.serviceId):null;
-    return'Sintesi · '+c.name+(c.vip?' ⭐ VIP':'')+'\n\n• Storico: '+st.n+' visite · '+eur(st.spend)+' spesi\n• Ultimo: '+(lsv?lsv.name+' ('+relDay(last.date)+')':'nessuno')+'\n• Prossimo: '+(nsv?nsv.name+' · '+relDay(next.date)+' alle '+next.time:'da pianificare')+'\n• Contatto: '+c.phone;
-  }
-  if(ql.indexOf('bozza')>=0||ql.indexOf('whatsapp')>=0||ql.indexOf('sms')>=0||ql.indexOf('messaggio')>=0){
-    var nx=S.appointments.filter(function(a){return a.date>=t&&['pending','confirmed'].indexOf(a.status)>=0}).sort(function(a,b){return a.date===b.date?s2m(a.time)-s2m(b.time):(a.date<b.date?-1:1)})[0];
-    if(!nx)return'Nessun appuntamento da confermare.';
-    var cc=getCl(nx.clientId),ss=getSv(nx.serviceId),oo=getOp(nx.operatorId);
-    if(!cc||!ss||!oo)return'Dati appuntamento incompleti.';
-    return'Bozza per '+cc.name+':\n\n«Ciao '+cc.name.split(' ')[0]+', ti aspettiamo da '+S.salon.name+' '+relDay(nx.date).toLowerCase()+' alle '+nx.time+' per '+ss.name+' con '+oo.name.split(' ')[0]+'. Inquadra il QR in reception o apri '+salonUrl(S.salon.code)+'»';
-  }
-  var short=S.services.slice().sort(function(a,b){return a.dur-b.dur})[0];
-  var gaps=short?S.operators.filter(function(o){return o.active}).map(function(o){
-    var free=slotsFor(t,o.id,short.id,null,false)[0];
-    return free?o.name.split(' ')[0]+' dalle '+free:null;
-  }).filter(Boolean):[];
-  var un=unreadFor('salon',null),pf=pfCompleteness();
-  return'Riepilogo turni di oggi\n\n• '+today.length+' appuntamenti: '+cnt('pending')+' da confermare, '+cnt('confirmed')+' confermati, '+cnt('inprogress')+' in corso, '+cnt('completed')+' completati\n• Buchi recuperabili: '+(gaps.length?gaps.join(' · '):'agenda piena!')+'\n• Potenziale incasso: '+eur(pot)+'\n• Chat: '+un+' messaggi da leggere\n• Profilo: '+pf.pct+'% completo\n• Cliente demo collegato via QR: '+(isLinked()?'sì':'no')+'\n\nAzione consigliata: '+(un>0?'rispondi in «Chat Clienti»':cnt('pending')>0?'conferma i turni in attesa':'invia un promemoria');
-}
-function aiClient(q){
-  var ql=q.toLowerCase();
-  if(ql.indexOf('qr')>=0||ql.indexOf('scansi')>=0||ql.indexOf('colleg')>=0){
-    return'Collegare il salone\n\n1. Premi «📷 Scansiona QR» in alto nella tua dashboard\n2. Inquadra il QR che vedi in reception o sullo schermo del salone\n3. Conferma il codice OTP a 6 cifre: sei collegata\n\nSenza fotocamera? Usa «Foto» e carica l\u2019immagine del QR, oppure «Codice» e digita '+S.salon.code+'.\nStato attuale: '+(isLinked()?'collegata a '+S.salon.name:'non collegata');
-  }
-  if(!S.services.length)return'Il catalogo servizi è vuoto.';
-  if(ql.indexOf('dove')>=0||ql.indexOf('indirizzo')>=0||ql.indexOf('telefon')>=0||ql.indexOf('contatt')>=0||ql.indexOf('orari')>=0){
-    return S.salon.name+'\n\n• Indirizzo: '+(salonAddr()||'da definire')+'\n• Fisso: '+(S.salon.fixed||'—')+'\n• Cellulare: '+(S.salon.mobile||'—')+'\n• Email: '+(S.salon.email||'—')+'\n• Orari di oggi: '+hoursSummary(todayStr())+'\n\nPulsanti «chiama» e mappa sono nella scheda del salone.';
-  }
-  if(ql.indexOf('consiglia')>=0||ql.indexOf('consiglio')>=0||ql.indexOf('servizio')>=0){
-    var st=clientStats(DEMO_CLIENT);
-    return'Il mio consiglio, Chiara\n\nCon '+st.n+' visite all\u2019attivo:\n\n• Colore Radici (60\u2032 · €55) con Sofia\n• Balayage (120\u2032 · €95) per un cambiamento luminoso\n\nVuoi che cerchi un orario libero?';
-  }
-  if(ql.indexOf('orario')>=0||ql.indexOf('libero')>=0||ql.indexOf('quando')>=0||ql.indexOf('slot')>=0){
-    var sv=S.services[0],found=null;
-    for(var i=0;i<14&&!found;i++){
-      var d=plusDaysStr(i),ops=S.operators.filter(function(x){return x.active});
-      for(var j=0;j<ops.length;j++){
-        var s=slotsFor(d,ops[j].id,sv.id,null,false)[0];
-        if(s){found={d:d,o:ops[j],s:s};break}
-      }
-    }
-    if(!found)return'Nei prossimi 14 giorni è tutto pieno o chiuso.';
-    return'Primo orario libero per '+sv.name+':\n\n'+relDay(found.d)+' alle '+found.s+' con '+found.o.name+(isLinked()?'\n\nVai su «Prenota & Salone» e clicca lo slot.':'\n\nCollega prima il salone con «📷 Scansiona QR».');
-  }
-  if(ql.indexOf('disd')>=0||ql.indexOf('regol')>=0||ql.indexOf('annull')>=0){
-    return'Regole di disdetta · '+S.salon.name+'\n\n• Gratuita fino a 24 ore prima\n• Entro le 24 ore: avvisa in chat\n• Disdici da «I miei Appuntamenti» → Disdici, con annulla immediato.';
-  }
-  return'Come prenotare\n\n1. Collega il salone: «📷 Scansiona QR» dalla dashboard\n2. Scegli servizio, operatore e data: gli slot rispettano orari ('+hoursSummary(todayStr())+'), chiusure e ferie\n3. Clicca lo slot e «Conferma Prenotazione»\n\nPer parlare con il salone usa la chat 💬 in basso a destra.';
-}
-function aiAppend(logId,text,me){
-  var log=$('#'+logId);
-  if(me){log.insertAdjacentHTML('beforeend','<div class="msg me'+(logId==='aiSLog'?' salon':'')+'"><span>'+esc(text)+'</span></div>');log.scrollTop=log.scrollHeight;return}
-  var t=typingIn(log);
-  setTimeout(function(){
-    t.remove();
-    log.insertAdjacentHTML('beforeend','<div class="msg them ai" data-raw="'+esc(text)+'"><span>'+esc(text).replace(/\n/g,'<br>')+'</span></div>');
-    log.scrollTop=log.scrollHeight;
-  },700);
-}
-
-/* ---------- reception ---------- */
 function openReception(){
-  scanStopAll();
-  var size=Math.min(380,window.innerWidth-120);
-  root.innerHTML='<div class="reception"><button class="ibtn" data-act="overlay-close" aria-label="Chiudi">✕</button>'
-    +'<span class="pill livepill"><span class="dot"></span>Canale privato OLLOOS</span>'
-    +logoSvg(72)
+  openModal('<div class="reception"><button class="ibtn" data-act="overlay-close" aria-label="Chiudi">✕</button>'
+    +salonAvatar(84,24,'1.8rem')
     +'<h2>'+esc(S.salon.name)+'</h2>'
-    +'<p style="margin-top:-.6rem">'+esc(salonAddr())+(S.salon.fixed?' · ☎ '+esc(S.salon.fixed):'')+'</p>'
-    +'<div class="qr-frame"><canvas id="qrBig" width="'+size+'" height="'+size+'"></canvas></div>'
+    +'<div class="qr-frame"><canvas id="recCanvas" width="260" height="260" aria-label="QR Reception"></canvas></div>'
     +'<div class="rcode">'+esc(S.salon.code)+'</div>'
-    +'<p>Il cliente apre la sua dashboard → «📷 Scansiona QR» → inquadra questo codice</p>'
-    +'<button class="btn btn-brand btn-sm" data-act="qr-download">⬇ Scarica questo QR</button></div>';
-  drawQR($('#qrBig'),size);
+    +'<p>Apri la dashboard OLLOOS → «📷 Scansiona QR» → inquadra questo schermo.<br>0% commissioni · nessuna vetrina pubblica.</p>'
+    +'<div style="display:flex;gap:.6rem;flex-wrap:wrap;justify-content:center">'
+    +'<button class="btn btn-brand btn-sm" data-act="qr-download">⬇ Scarica / Stampa QR</button>'
+    +'<button class="btn btn-white btn-sm" data-act="try-scanner">📷 Prova scanner ora</button>'
+    +'<button class="btn btn-ghost btn-sm" data-act="overlay-close">Chiudi schermo</button></div></div>');
+  drawQR($('#recCanvas'),260);
 }
-
-/* ---------- legal ---------- */
 var LEGAL={
-  privacy:{t:'Privacy Policy (GDPR)',h:'<h4>Titolare del trattamento</h4><p>OLLOOS S.r.l., Via Solferino 18, 20121 Milano · P.IVA 12345678901 · privacy@olloos.app</p><h4>Dati trattati</h4><p>Nella demo tutti i dati (profilo, foto, agenda, chat, collegamenti QR) restano nel tuo browser (localStorage). I file QR e poster sono generati sul dispositivo e scaricati localmente. La fotocamera è usata solo localmente per leggere il QR: nessun fotogramma viene inviato o salvato.</p><h4>Base giuridica e finalità</h4><p>Esecuzione del contratto (art. 6.1.b GDPR) per prenotazioni e account; consenso per comunicazioni promozionali. Nessuna profilazione, nessuna vendita di dati.</p><h4>I tuoi diritti</h4><p>Accesso, rettifica, cancellazione, limitazione, portabilità e opposizione (artt. 15–21 GDPR): privacy@olloos.app, risposta entro 30 giorni.</p><h4>Conservazione</h4><p>Dati account: durata del rapporto + 12 mesi. Storico appuntamenti e chat: 24 mesi per obblighi fiscali.</p>'},
-  terms:{t:'Termini di Servizio',h:'<h4>Il servizio</h4><p>OLLOOS fornisce software di gestione prenotazioni per saloni (SaaS). Nessuna commissione sulle prenotazioni: il salone paga solo l\u2019abbonamento.</p><h4>Abbonamento Salone</h4><p>30 giorni di prova gratuita senza carta. Poi €29/mese o €24/mese fatturato annualmente. Disdetta in qualsiasi momento.</p><h4>Portale Cliente</h4><p>Gratuito per sempre. Il cliente collega il salone scansionando il QR privato, prenota e chatta.</p><h4>Responsabilità</h4><p>OLLOOS non è parte del contratto di servizio tra salone e cliente. Disponibilità target 99,5% mensile.</p><h4>Foro competente</h4><p>Legge italiana. Foro di Milano, salvo foro inderogabile del consumatore.</p>'},
-  cookie:{t:'Cookie Policy',h:'<h4>Cookie tecnici</h4><p>Nessun cookie di profilazione o tracciamento. Solo localStorage per salvare profilo, agenda, chat e collegamento al salone: strettamente necessario.</p><h4>Fotocamera e download</h4><p>L\u2019accesso alla fotocamera avviene solo dopo il tuo consenso esplicito, per leggere il QR. I fotogrammi sono elaborati sul dispositivo e mai trasmessi. QR e poster sono generati e scaricati localmente.</p><h4>Terze parti</h4><p>Il lettore QR di riserva è caricato da jsDelivr solo se il browser non ha un lettore nativo. I font sono su Google Fonts; in produzione saranno self-hosted.</p><h4>Gestione</h4><p>Cancella tutto con «↺ Ripristina dati demo» nel footer o svuotando i dati del sito dal browser.</p>'}
+  privacy:'<h4>Titolare e finalità</h4><p>OLLOOS S.r.l. tratta i dati di prenotazione e anagrafica esclusivamente per erogare l’agenda diretta tra il salone e i suoi clienti, senza rivendita o profilazione pubblicitaria.</p><h4>Base giuridica e conservazione</h4><p>Esecuzione del servizio e legittimo interesse (art. 6 GDPR). In questa demo i dati restano in locale nel browser (localStorage) fino a reset o pulizia dati del sito.</p>',
+  terms:'<h4>Zero commissioni</h4><p>OLLOOS non trattiene percentuali sulle prestazioni prenotate tramite il link o il QR del salone. L’abbonamento include 30 giorni di prova gratuita senza vincoli.</p>',
+  cookie:'<h4>Storage locale</h4><p>OLLOOS utilizza esclusivamente localStorage per salvare stato, preferenze, messaggi e profilo della demo senza cookie di tracciamento pubblicitario.</p>'
 };
 function openLegal(doc){
-  var L=LEGAL[doc];if(!L)return;
-  openModal('<div class="modal-head"><h3>'+L.t+'</h3><button class="ibtn" data-act="overlay-close" aria-label="Chiudi">✕</button></div><div class="modal-body"><div class="legal-body">'+L.h+'</div><div class="modal-foot"><button class="btn btn-brand btn-sm" data-act="overlay-close">Ho capito</button></div></div>',true);
+  var titles={privacy:'Privacy Policy (GDPR)',terms:'Termini di Servizio',cookie:'Cookie Policy'};
+  openModal('<div class="modal-head"><h3>'+esc(titles[doc]||'Informativa')+'</h3><button class="ibtn" data-act="overlay-close" aria-label="Chiudi">✕</button></div><div class="modal-body legal-body">'+(LEGAL[doc]||'')+'</div>');
 }
 
-/* ---------- services drag ---------- */
-var dragSvc=null,sl=$('#serviceList');
-sl.addEventListener('dragstart',function(e){
-  var r=e.target.closest('.trow');if(!r)return;
-  dragSvc=r.getAttribute('data-id');r.classList.add('dragging');
-  e.dataTransfer.effectAllowed='move';
-  try{e.dataTransfer.setData('text/plain',dragSvc)}catch(_){}
-});
-sl.addEventListener('dragend',function(){
-  dragSvc=null;
-  $$('#serviceList .dragging').forEach(function(x){x.classList.remove('dragging')});
-  $$('#serviceList .drop-hint').forEach(function(x){x.classList.remove('drop-hint')});
-});
-sl.addEventListener('dragover',function(e){
-  if(!dragSvc)return;e.preventDefault();
-  var r=e.target.closest('.trow');
-  $$('#serviceList .drop-hint').forEach(function(x){x.classList.remove('drop-hint')});
-  if(r&&r.getAttribute('data-id')!==dragSvc)r.classList.add('drop-hint');
-});
-sl.addEventListener('drop',function(e){
-  e.preventDefault();
-  var r=e.target.closest('.trow');
-  if(!r||!dragSvc||r.getAttribute('data-id')===dragSvc)return;
-  var from=S.services.findIndex(function(s){return s.id===dragSvc}),to=S.services.findIndex(function(s){return s.id===r.getAttribute('data-id')});
-  if(from<0||to<0)return;
-  S.services.splice(to,0,S.services.splice(from,1)[0]);
-  dragSvc=null;save();renderAll();toast('Catalogo riordinato','ok');
-});
-function moveSvc(id,dir){
-  var i=S.services.findIndex(function(s){return s.id===id}),j=i+dir;
-  if(i<0||j<0||j>=S.services.length)return;
-  var tmp=S.services[i];S.services[i]=S.services[j];S.services[j]=tmp;
+/* ---------- actions ---------- */
+function stepAppt(id,to){
+  var a=getAp(id);if(!a)return;
+  var prev=a.status;a.status=to;
+  var cl=getCl(a.clientId),sv=getSv(a.serviceId);
+  if(a.clientId===DEMO_CLIENT)pushNotif(to==='confirmed'?'✅':to==='inprogress'?'▶':'✓','Stato: '+(sv?sv.name:'Appuntamento')+' delle '+a.time+' → '+STLBL[to]);
   save();renderAll();
+  toast((cl?cl.name:'Appuntamento')+' · '+STLBL[to],'ok',function(){a.status=prev;save();renderAll()});
+}
+function closeDay(){
+  var t=todayStr(),n=0;
+  S.appointments.forEach(function(a){if(a.date===t&&a.status==='completed'){a.status='archived';n++}});
+  save();renderAll();toast(n?'Archiviati '+n+' appuntamenti completati di oggi':'Nessun appuntamento completato da archiviare','info');
+}
+function exportCSV(){
+  var rows=[['Data','Ora','Durata_min','Cliente','Telefono','Servizio','Prezzo_EUR','Operatore','Stato','Note']];
+  S.appointments.forEach(function(a){
+    var cl=getCl(a.clientId),sv=getSv(a.serviceId),op=getOp(a.operatorId);
+    rows.push([a.date,a.time,apDur(a),cl?cl.name:'',cl?cl.phone:'',sv?sv.name:'',sv?sv.price:0,op?op.name:'',STLBL[a.status],a.notes||'']);
+  });
+  var csv=rows.map(function(r){return r.map(function(c){return '"'+String(c).replace(/"/g,'""')+'"'}).join(';')}).join('
+');
+  download('olloos-agenda-'+todayStr()+'.csv',new Blob(['﻿'+csv],{type:'text/csv;charset=utf-8'}));
+  toast('CSV esportato','ok');
+}
+function copyText(txt,okMsg){
+  if(navigator.clipboard&&navigator.clipboard.writeText){
+    navigator.clipboard.writeText(txt).then(function(){toast(okMsg||'Copiato','ok')}).catch(function(){fbCopy(txt,okMsg)});
+  }else fbCopy(txt,okMsg);
+}
+function fbCopy(txt,okMsg){
+  var ta=document.createElement('textarea');ta.value=txt;ta.style.cssText='position:fixed;opacity:0';
+  document.body.appendChild(ta);ta.select();
+  try{document.execCommand('copy');toast(okMsg||'Copiato','ok')}catch(e){toast('Copia non riuscita','err')}
+  ta.remove();
+}
+function jumpToSalonChat(cid){
+  if(cid)chatSel=cid;
+  closeOverlays();
+  if(curView!=='salon')showView('salon');
+  showTab('s','chat');
+  var inp=$('#salonChatInput');if(inp)inp.focus();
 }
 
-/* ---------- router ---------- */
 document.addEventListener('click',function(e){
-  var el=e.target.closest('[data-act]');
-  if(!el)return;
-  var act=el.getAttribute('data-act'),id=el.getAttribute('data-id');
-  switch(act){
-    case 'nav-view':e.preventDefault();showView(el.getAttribute('data-view'));break;
-    case 'tab':showTab(el.getAttribute('data-set'),el.getAttribute('data-tab'));break;
-    case 'overlay-close':closeOverlays();break;
-    case 'faq':el.closest('.faq-item').classList.toggle('open');break;
-    case 'hero-scan':showView('client');showTab('c','book');openScanner('cam');break;
-    case 'scan-open':openScanner('cam');break;
-    case 'scan-photo':openScanner('photo');break;
-    case 'scan-code':openScanner('code');break;
-    case 'try-scanner':showView('client');showTab('c','book');openScanner('cam');break;
-    case 'qr-download':openDownload();break;
-    case 'dl-size':dlSize=+el.getAttribute('data-px');renderDlPreview();break;
-    case 'dl-logo':dlLogo=!dlLogo;renderDlPreview();break;
-    case 'dl-png':dlPng();break;
-    case 'dl-svg':dlSvg();break;
-    case 'dl-poster-png':dlPosterPng(el);break;
-    case 'dl-poster-svg':dlPosterSvg(el);break;
-    case 'dl-print':doPrint(el);break;
-    case 'scan-tab':{
-      var t=el.getAttribute('data-t');
-      if(!scanState.open){openScanner(t);break}
-      scanState.tab=t;renderScanPane();break}
-    case 'scan-retry':{var tabs=$('#scanTabs');if(tabs)tabs.hidden=false;scanState.tab='cam';renderScanPane();break}
-    case 'scan-pick':{var f=$('#scanFile');if(f)f.click();break}
-    case 'scan-manual-go':scanManualGo();break;
-    case 'scan-link-go':scanLinkGo();break;
-    case 'scan-torch':{
-      if(!scanState.stream)break;
-      var tr=scanState.stream.getVideoTracks()[0];
+  var el=e.target.closest('[data-act]');if(!el)return;
+  var act=el.getAttribute('data-act');
+  if(act==='nav-view'){var v=el.getAttribute('data-view');if(v)showView(v)}
+  else if(act==='hero-scan'){showView('client');showTab('c','book');openScanner('cam')}
+  else if(act==='price-toggle'){
+    var y=el.getAttribute('data-mode')==='y';
+    $$('#view-landing .ptoggle button').forEach(function(b){b.classList.toggle('on',b===el)});
+    $('#priceVal').textContent=y?'24':'29';
+    $('#priceNote').textContent=y?'€288/anno · risparmi €60 · disdici quando vuoi':'Fatturazione mensile · disdici quando vuoi';
+  }
+  else if(act==='faq'){el.parentElement.classList.toggle('open')}
+  else if(act==='legal'){openLegal(el.getAttribute('data-doc'))}
+  else if(act==='reset-demo'){confirmBox('Ripristina demo','Vuoi ripristinare tutti i dati iniziali della demo?', 'Ripristina',true,function(){localStorage.removeItem(KEY);memStore=null;S=seed();pfDirty=false;save();renderAll();toast('Dati demo ripristinati','ok')})}
+  else if(act==='tab'){showTab(el.getAttribute('data-set'),el.getAttribute('data-tab'))}
+  else if(act==='overlay-close'){closeOverlays()}
+  else if(act==='kpi'){var st=el.getAttribute('data-st');F.day='today';F.status=(F.status===st?'':st);renderAgenda()}
+  else if(act==='view-preset'){var p=PRESETS[el.getAttribute('data-p')];F.day=p.day;F.status=p.status;F.op='';F.q='';renderAgenda()}
+  else if(act==='sort'){F.sortAsc=!F.sortAsc;renderAgenda()}
+  else if(act==='reset-f'){F={day:'today',status:'',op:'',q:'',sortAsc:true};renderAgenda()}
+  else if(act==='new-appt'){openApptModal()}
+  else if(act==='close-day'){closeDay()}
+  else if(act==='csv'){exportCSV()}
+  else if(act==='step'){e.stopPropagation();stepAppt(el.getAttribute('data-id'),el.getAttribute('data-to'))}
+  else if(act==='chat-client'){e.stopPropagation();jumpToSalonChat(el.getAttribute('data-cid'))}
+  else if(act==='del'){
+    e.stopPropagation();
+    var id=el.getAttribute('data-id'),ap=getAp(id);if(!ap)return;
+    var snap=clone(ap),idx=S.appointments.indexOf(ap);
+    selected.delete(id);S.appointments.splice(idx,1);save();renderAll();
+    toast('Appuntamento rimosso','info',function(){S.appointments.splice(idx,0,snap);save();renderAll()});
+  }
+  else if(act==='bulk-confirm'){S.appointments.forEach(function(a){if(selected.has(a.id)&&a.status==='pending')a.status='confirmed'});selected.clear();save();renderAll();toast('Selezionati confermati','ok')}
+  else if(act==='bulk-archive'){S.appointments.forEach(function(a){if(selected.has(a.id))a.status='archived'});selected.clear();save();renderAll();toast('Selezionati archiviati','info')}
+  else if(act==='bulk-delete'){
+    var snaps=S.appointments.filter(function(a){return selected.has(a.id)});
+    S.appointments=S.appointments.filter(function(a){return !selected.has(a.id)});selected.clear();save();renderAll();
+    toast('Rimossi '+snaps.length+' appuntamenti','info',function(){S.appointments=S.appointments.concat(snaps);save();renderAll()});
+  }
+  else if(act==='bulk-clear'){selected.clear();renderAgenda()}
+  else if(act==='new-op'){openOpModal()}
+  else if(act==='edit-op'){openOpModal(el.getAttribute('data-id'))}
+  else if(act==='op-vac'){openVacModal(el.getAttribute('data-id'))}
+  else if(act==='del-vac'){
+    var oid=el.getAttribute('data-oid'),vid=el.getAttribute('data-vid'),op=getOp(oid);
+    if(op){op.vacations=(op.vacations||[]).filter(function(v){return v.id!==vid});save();renderAll();if(vacOpId===oid)renderOpVacModal(op);toast('Periodo di ferie rimosso','info')}
+  }
+  else if(act==='del-closure'){
+    var cid=el.getAttribute('data-id');
+    S.salon.closures=(S.salon.closures||[]).filter(function(v){return v.id!==cid});
+    save();renderAll();toast('Chiusura rimossa','info');
+  }
+  else if(act==='closure-preset'){
+    var pr=closurePresets()[el.getAttribute('data-p')];
+    if(pr){
+      var v={id:uid(),label:pr.label,from:pr.from,to:pr.to,yearly:pr.yearly};
+      S.salon.closures.push(v);save();renderAll();
+      var conf=closureConflicts(v);
+      toast(conf?'Chiusura aggiunta · '+conf+' appuntament'+(conf===1?'o':'i')+' nel periodo':'Chiusura «'+pr.label+'» programmata',conf?'err':'ok');
+    }
+  }
+  else if(act==='toggle-op'){var op=getOp(el.getAttribute('data-id'));if(op&&!inVacation(op,todayStr())){op.active=!op.active;save();renderAll();toast(op.name+' · '+(op.active?'in turno':'in pausa'),'info')}}
+  else if(act==='del-op'){var id=el.getAttribute('data-id');if(S.operators.length<=1){toast('Serve almeno un operatore','err');return}S.operators=S.operators.filter(function(x){return x.id!==id});save();renderAll();toast('Operatore rimosso','info')}
+  else if(act==='band-toggle'){
+    var b=el.getAttribute('data-band');S.salon.hours[b].on=!S.salon.hours[b].on;
+    S.salon.hours.morning.start=$('#hmStart').value;S.salon.hours.morning.end=$('#hmEnd').value;
+    S.salon.hours.afternoon.start=$('#haStart').value;S.salon.hours.afternoon.end=$('#haEnd').value;
+    hoursDirty=true;renderHours();
+  }
+  else if(act==='day-toggle'){
+    var d=+el.getAttribute('data-d'),idx=S.salon.closedDays.indexOf(d);
+    if(idx>=0)S.salon.closedDays.splice(idx,1);else S.salon.closedDays.push(d);
+    hoursDirty=true;renderHours();
+  }
+  else if(act==='hours-save'){
+    var h=S.salon.hours;
+    h.morning.start=$('#hmStart').value;h.morning.end=$('#hmEnd').value;
+    h.afternoon.start=$('#haStart').value;h.afternoon.end=$('#haEnd').value;
+    if(h.morning.on&&s2m(h.morning.end)<=s2m(h.morning.start)){toast('La fine mattina deve essere dopo l’inizio','err');return}
+    if(h.afternoon.on&&s2m(h.afternoon.end)<=s2m(h.afternoon.start)){toast('La fine pomeriggio deve essere dopo l’inizio','err');return}
+    if(h.morning.on&&h.afternoon.on&&s2m(h.afternoon.start)<s2m(h.morning.end)){toast('Il pomeriggio non può iniziare prima della fine mattina','err');return}
+    hoursDirty=false;save();renderAll();burstAt(el);toast('Orari del salone salvati · slot aggiornati','ok');
+  }
+  else if(act==='new-sv'){openSvModal()}
+  else if(act==='edit-sv'){openSvModal(el.getAttribute('data-id'))}
+  else if(act==='move-sv'){
+    var id=el.getAttribute('data-id'),dir=+el.getAttribute('data-dir'),i=S.services.findIndex(function(x){return x.id===id});
+    if(i>=0&&i+dir>=0&&i+dir<S.services.length){var tmp=S.services[i];S.services[i]=S.services[i+dir];S.services[i+dir]=tmp;save();renderServices()}
+  }
+  else if(act==='del-sv'){var id=el.getAttribute('data-id');if(S.services.length<=1){toast('Serve almeno un servizio','err');return}S.services=S.services.filter(function(x){return x.id!==id});save();renderAll();toast('Servizio rimosso','info')}
+  else if(act==='new-cl'){openClModal()}
+  else if(act==='del-cl'){var id=el.getAttribute('data-id');if(id===DEMO_CLIENT){toast('Cliente demo principale non rimovibile','err');return}S.clients=S.clients.filter(function(x){return x.id!==id});save();renderAll();toast('Cliente rimosso','info')}
+  else if(act==='copy-link'){copyText(salonUrl(S.salon.code),'Link privato copiato')}
+  else if(act==='copy-wa'){copyText(waText(),'Messaggio copiato negli appunti')}
+  else if(act==='wa-var'){var ta=$('#waTemplate'),v=el.getAttribute('data-var');ta.value=(ta.value?ta.value+' ':'')+v;ta.focus();renderQR()}
+  else if(act==='qr-download'){openDownload()}
+  else if(act==='dl-size'){dlSize=+el.getAttribute('data-px');renderDlPreview()}
+  else if(act==='dl-logo'){dlLogo=!dlLogo;renderDlPreview()}
+  else if(act==='dl-png'){dlPng()}
+  else if(act==='dl-svg'){dlSvg()}
+  else if(act==='dl-poster-png'){dlPosterPng(el)}
+  else if(act==='dl-poster-svg'){dlPosterSvg(el)}
+  else if(act==='dl-print'){doPrint(el)}
+  else if(act==='reception'){openReception()}
+  else if(act==='try-scanner'){showView('client');showTab('c','book');openScanner('cam')}
+  else if(act==='pf-photo-pick'){$('#pfPhotoInput').click()}
+  else if(act==='pf-photo-del'){pfDraftPhoto=null;pfDirty=true;pfSyncUI()}
+  else if(act==='pf-save'){pfSave(el)}
+  else if(act==='pf-revert'){renderProfile();toast('Modifiche ripristinate','info')}
+  else if(act==='pf-focus'){var tg=$('#'+el.getAttribute('data-target'));if(tg){tg.scrollIntoView({behavior:'smooth',block:'center'});if(tg.focus)tg.focus()}}
+  else if(act==='copy-vat'){var sa=S.salon;copyText([sa.legal||sa.name,salonAddr(),sa.vat?'P.IVA '+sa.vat:'',sa.sdi?'SDI/PEC '+sa.sdi:''].filter(Boolean).join(' · '),'Dati fiscali copiati')}
+  else if(act==='scan-open'){openScanner('cam')}
+  else if(act==='scan-photo'){openScanner('photo')}
+  else if(act==='scan-code'){openScanner('code')}
+  else if(act==='scan-tab'){scanState.tab=el.getAttribute('data-t');renderScanPane()}
+  else if(act==='scan-retry'){var tabs=$('#scanTabs');if(tabs)tabs.hidden=false;scanState.tab='cam';renderScanPane()}
+  else if(act==='scan-pick'){var fi=$('#scanFile');if(fi)fi.click()}
+  else if(act==='scan-manual-go'){scanManualGo()}
+  else if(act==='scan-link-go'){scanLinkGo()}
+  else if(act==='scan-flip'){scanState.facing=scanState.facing==='environment'?'user':'environment';scanStartCam()}
+  else if(act==='scan-torch'){
+    if(!scanState.stream)return;
+    var tr=scanState.stream.getVideoTracks()[0];
+    if(tr&&tr.applyConstraints){
       scanState.torchOn=!scanState.torchOn;
-      try{
-        tr.applyConstraints({advanced:[{torch:scanState.torchOn}]}).then(function(){
-          el.textContent=scanState.torchOn?'🔦 Torcia accesa':'🔦 Torcia';
-        }).catch(function(){scanState.torchOn=false;toast('Torcia non supportata su questa fotocamera','info')});
-      }catch(_){toast('Torcia non supportata su questa fotocamera','info')}
-      break}
-    case 'scan-flip':scanState.facing=scanState.facing==='environment'?'user':'environment';scanStartCam();break;
-    case 'unlink-salon':{
-      snapshotUndo('Salone scollegato');
-      S.link=null;bookSel.slot=null;save();renderAll();
-      toast('Scollegato · scansiona di nuovo il QR per prenotare','info');break}
-    case 'price-toggle':{
-      $$('.ptoggle button').forEach(function(b){b.classList.toggle('on',b===el)});
-      var y=el.getAttribute('data-mode')==='y';
-      $('#priceVal').textContent=y?'24':'29';
-      $('#priceNote').textContent=y?'Fatturato annualmente (€288/anno) · risparmi €60':'Fatturazione mensile · disdici quando vuoi';
-      break}
-    case 'legal':openLegal(el.getAttribute('data-doc'));break;
-    case 'reset-demo':
-      openModal('<div class="modal-head"><h3>Ripristina dati demo</h3><button class="ibtn" data-act="overlay-close" aria-label="Chiudi">✕</button></div><div class="modal-body"><p style="color:var(--mut);font-size:.9rem;margin-bottom:1rem">Tutti i dati modificati (profilo, foto, appuntamenti, clienti, servizi, orari, ferie, chiusure, chat, collegamento QR) verranno sostituiti con i dati demo originali.</p><div class="modal-foot"><button class="btn btn-ghost btn-sm" data-act="overlay-close">Annulla</button><button class="btn btn-danger btn-sm" id="resetGo">↺ Ripristina tutto</button></div></div>');
-      $('#resetGo').addEventListener('click',function(){S=seed();save();selected.clear();bookSel.slot=null;prevK=null;hoursDirty=false;chatSel=DEMO_CLIENT;closeOverlays();$('#scLabel').value='Chiusura estiva';$('#scYearly').checked=true;pfInit();renderAll();toast('Dati demo ripristinati','info')});
-      break;
-    case 'kpi-filter':{
-      var st=el.getAttribute('data-st');
-      F.status=F.status===st?'':st;F.day='today';
-      syncFilterUI();renderKPIs();renderAgenda();break}
-    case 'view-preset':{
-      var p=PRESETS[el.getAttribute('data-p')];if(!p)break;
-      F.day=p.day;F.status=p.status;F.op='';F.q='';
-      syncFilterUI();renderKPIs();renderAgenda();break}
-    case 'sort':F.sortAsc=!F.sortAsc;$('#sortBtn').textContent=F.sortAsc?'↑ Orario':'↓ Orario';renderAgenda();break;
-    case 'appt-open':if(!e.target.closest('[data-stop]'))openApptDrawer(id);break;
-    case 'appt-next':advanceAppt(id,el);break;
-    case 'appt-del':deleteAppt(id);closeOverlays();break;
-    case 'appt-chat':{var a=getAp(id);if(!a)break;chatSel=a.clientId;closeOverlays();showTab('s','chat');break}
-    case 'client-chat':chatSel=id;showTab('s','chat');break;
-    case 'new-appt-for':openNewAppt(id);break;
-    case 'chat-toggle':{
-      winOpen=!winOpen;
-      if(winOpen&&curView!=='landing')markThreadRead(curView==='salon'?'salon':'client',curView==='salon'?chatSel:DEMO_CLIENT);
-      renderChatAll();
-      if(winOpen)setTimeout(function(){var i=$('#winInput');if(i)i.focus()},80);
-      break}
-    case 'chat-open':{
-      winOpen=true;
-      markThreadRead(curView==='salon'?'salon':'client',curView==='salon'?chatSel:DEMO_CLIENT);
-      renderChatAll();
-      setTimeout(function(){var i=$('#winInput');if(i)i.focus()},80);
-      break}
-    case 'thread-select':chatSel=id;markThreadRead('salon',chatSel);renderChatAll();setTimeout(function(){var i=$('#salonChatInput');if(i)i.focus()},60);break;
-    case 'quick-send':{
-      var txt=el.getAttribute('data-text'),inWin=!!el.closest('#winQuick');
-      var role=(el.closest('#salonQuick')||(inWin&&curView==='salon'))?'salon':'client';
-      sendChat(role,role==='salon'?chatSel:DEMO_CLIENT,txt);break}
-    case 'bulk-clear':selected.clear();renderAgenda();break;
-    case 'bulk-confirm':{
-      var n=0;selected.forEach(function(i){var a=getAp(i);if(a&&a.status==='pending'){a.status='confirmed';n++}});
-      if(n){pushNotif('✅',n+' appuntamenti confermati');save();selected.clear();renderAll();toast(n+' appuntamenti confermati','ok')}
-      else toast('Nessuno stato «Da confermare» nella selezione','info');
-      break}
-    case 'bulk-archive':{
-      var ids=Array.from(selected);if(!ids.length)break;
-      snapshotUndo(ids.length+' appuntamenti archiviati');
-      ids.forEach(function(i){var a=getAp(i);if(a)a.status='archived'});
-      selected.clear();save();renderAll();break}
-    case 'bulk-delete':{
-      var n2=selected.size;if(!n2)break;
-      snapshotUndo(n2+' appuntamenti eliminati');
-      S.appointments=S.appointments.filter(function(a){return !selected.has(a.id)});
-      selected.clear();save();renderAll();break}
-    case 'close-day':{
-      var t=todayStr(),done=S.appointments.filter(function(a){return a.date===t&&a.status==='completed'});
-      if(!done.length){toast('Nessun appuntamento completato da archiviare oggi','info');break}
-      snapshotUndo('Giornata chiusa: '+done.length+' turni archiviati');
-      done.forEach(function(a){a.status='archived'});
-      pushNotif('🌙','Giornata chiusa: '+done.length+' appuntamenti archiviati. A domani!');
-      save();renderAll();break}
-    case 'csv':exportCSV();break;
-    case 'new-appt':openNewAppt();break;
-    case 'op-toggle':{var o=getOp(id);if(o){if(inVacation(o,todayStr())){toast(o.name+' è in ferie oggi: gestisci i periodi dal profilo 🏖','info');break}o.active=!o.active;save();renderAll();toast(o.name+' → '+(o.active?'Attivo':'In pausa'),'info')}break}
-    case 'op-edit':openOpForm(getOp(id));break;
-    case 'op-del':{
-      var o2=getOp(id);if(!o2)break;
-      if(S.appointments.some(function(a){return a.operatorId===id})){toast(o2.name+' ha appuntamenti collegati: mettilo in pausa o in ferie','err');break}
-      snapshotUndo('Operatore '+o2.name+' rimosso');
-      S.operators=S.operators.filter(function(x){return x.id!==id});save();renderAll();break}
-    case 'new-op':openOpForm(null);break;
-    case 'vac-open':openVacModal(id);break;
-    case 'vac-del':{
-      var vop=getOp(el.getAttribute('data-op'));if(!vop)break;
-      var vv=(vop.vacations||[]).find(function(x){return x.id===id});if(!vv)break;
-      snapshotUndo('Ferie «'+(vv.label||'Ferie')+'» rimosse');
-      vop.vacations=vop.vacations.filter(function(x){return x.id!==id});save();renderAll();break}
-    case 'closure-del':{
-      var cv=(S.salon.closures||[]).find(function(x){return x.id===id});if(!cv)break;
-      snapshotUndo('Chiusura «'+(cv.label||'Chiusura')+'» rimossa');
-      S.salon.closures=S.salon.closures.filter(function(x){return x.id!==id});save();renderAll();break}
-    case 'closure-preset':{
-      var cp=closurePresets()[el.getAttribute('data-p')];if(!cp)break;
-      $('#scLabel').value=cp.label;$('#scFrom').value=cp.from;$('#scTo').value=cp.to;$('#scYearly').checked=cp.yearly;
-      toast('Preset caricato: premi «Programma chiusura»','info');break}
-    case 'band-toggle':{
-      el.classList.toggle('on');
-      var band=el.getAttribute('data-band'),on=el.classList.contains('on');
-      if(band==='morning'){$('#hmStart').disabled=$('#hmEnd').disabled=!on}
-      else{$('#haStart').disabled=$('#haEnd').disabled=!on}
-      hoursDirty=true;break}
-    case 'hours-save':{
-      var m={on:$('#swMorning').classList.contains('on'),start:$('#hmStart').value,end:$('#hmEnd').value};
-      var af={on:$('#swAfternoon').classList.contains('on'),start:$('#haStart').value,end:$('#haEnd').value};
-      if(!m.on&&!af.on){toast('Attiva almeno una fascia oraria','err');break}
-      if(m.on&&s2m(m.end)<=s2m(m.start)){toast('Mattina: fine dopo l\u2019inizio','err');break}
-      if(af.on&&s2m(af.end)<=s2m(af.start)){toast('Pomeriggio: fine dopo l\u2019inizio','err');break}
-      if(m.on&&af.on&&s2m(af.start)<s2m(m.end)){toast('Il pomeriggio deve iniziare dopo la fine del mattino','err');break}
-      S.salon.hours={morning:m,afternoon:af};
-      hoursDirty=false;save();renderAll();toast('Orari del salone aggiornati','ok');break}
-    case 'day-toggle':{
-      var dow=+el.getAttribute('data-dow'),ix=S.salon.closedDays.indexOf(dow);
-      if(ix>=0)S.salon.closedDays.splice(ix,1);
-      else{
-        if(S.salon.closedDays.length>=6){toast('Il salone deve restare aperto almeno un giorno','err');break}
-        S.salon.closedDays.push(dow);
-      }
-      save();renderAll();
-      toast(DAYS_FULL[dow]+' → '+(S.salon.closedDays.indexOf(dow)>=0?'Chiuso':'Aperto'),'info');break}
-    case 'pf-photo-pick':$('#pfPhotoInput').click();break;
-    case 'pf-photo-del':{
-      if(!PF.photo){toast('Nessuna foto da rimuovere','info');break}
-      PF.photo=null;profileDirty=true;renderProfile();
-      toast('Foto rimossa: salva il profilo per confermare','info');break}
-    case 'pf-save':saveProfile(el);break;
-    case 'pf-revert':pfInit();toast('Modifiche annullate','info');break;
-    case 'pf-focus':{
-      var f=el.getAttribute('data-f'),target=$('#'+f);
-      if(f==='pfPhotoPrev'){$('#pfDrop').scrollIntoView({behavior:'smooth',block:'center'});$('#pfPhotoInput').click();break}
-      if(target){target.focus();target.scrollIntoView({behavior:'smooth',block:'center'})}
-      break}
-    case 'copy-vat':{
-      var fisc=[S.salon.legal||S.salon.name,'P.IVA '+(S.salon.vat||'—'),S.salon.sdi?'SDI/PEC '+S.salon.sdi:'',salonAddr()].filter(Boolean).join(' · ');
-      copyText(fisc,'Dati fiscali copiati');break}
-    case 'cl-vip':{var c=getCl(id);if(c){c.vip=!c.vip;save();renderAll();toast(c.name+(c.vip?' → VIP ⭐':' → standard'),'info')}break}
-    case 'cl-edit':openClForm(getCl(id));break;
-    case 'cl-del':{
-      var c2=getCl(id);if(!c2)break;
-      if(id===DEMO_CLIENT){toast('Non puoi eliminare il cliente demo del portale','err');break}
-      var nap=S.appointments.filter(function(a){return a.clientId===id}).length;
-      snapshotUndo('Cliente '+c2.name+' eliminato'+(nap?' con '+nap+' appuntamenti':''));
-      S.appointments=S.appointments.filter(function(a){return a.clientId!==id});
-      S.messages=S.messages.filter(function(m){return m.clientId!==id});
-      S.clients=S.clients.filter(function(x){return x.id!==id});
-      if(chatSel===id)chatSel=DEMO_CLIENT;
-      save();renderAll();break}
-    case 'new-cl':openClForm(null);break;
-    case 'sv-up':moveSvc(id,-1);break;
-    case 'sv-down':moveSvc(id,1);break;
-    case 'sv-edit':openSvForm(getSv(id));break;
-    case 'sv-del':{
-      var s=getSv(id);if(!s)break;
-      if(S.appointments.some(function(a){return a.serviceId===id})){toast('«'+s.name+'» è presente negli appuntamenti: mantienilo per lo storico','err');break}
-      snapshotUndo('Servizio «'+s.name+'» eliminato');
-      S.services=S.services.filter(function(x){return x.id!==id});save();renderAll();break}
-    case 'new-sv':openSvForm(null);break;
-    case 'copy-link':copyText(salonUrl(S.salon.code),'Link privato copiato');break;
-    case 'reception':openReception();break;
-    case 'wa-var':{var ta=$('#waTemplate'),v=el.getAttribute('data-var'),sPos=ta.selectionStart||ta.value.length;ta.value=ta.value.slice(0,sPos)+v+ta.value.slice(sPos);ta.focus();renderWaPreview();break}
-    case 'copy-wa':copyText($('#waPreview').textContent,'Messaggio copiato');break;
-    case 'ai-s-chip':aiAppend('aiSLog',el.textContent.trim(),true);aiAppend('aiSLog',aiSalon(el.getAttribute('data-q')));break;
-    case 'ai-s-copy':{
-      var msgs=$$('#aiSLog .msg.ai'),last=msgs[msgs.length-1];
-      if(last)copyText(last.getAttribute('data-raw')||last.textContent,'Risposta AI copiata');
-      else toast('Nessuna risposta da copiare','info');
-      break}
-    case 'ai-c-chip':aiAppend('aiCLog',el.textContent.trim(),true);aiAppend('aiCLog',aiClient(el.getAttribute('data-q')));break;
-    case 'mark-read':S.notifications.forEach(function(n){n.read=true});markThreadRead('client',DEMO_CLIENT);save();renderAll();toast('Notifiche segnate come lette','ok');break;
-    case 'pref':{var k=el.getAttribute('data-key');S.prefs[k]=!S.prefs[k];save();renderNotifs();toast('Preferenza '+(k==='push'?'Push':'Email')+' '+(S.prefs[k]?'attivata':'disattivata'),'info');break}
-    case 'slot-pick':bookSel.slot=el.getAttribute('data-t');renderSlots();break;
-    case 'slot-nextopen':{
-      var d=$('#bkDate');d.value=nextOpenDay(d.value||todayStr());
-      fillBookingSelects();bookSel.slot=null;renderSlots();break}
-    case 'book-confirm':{
-      if(!isLinked()){toast('Collega prima il salone: premi «📷 Scansiona QR»','err');openScanner('cam');break}
-      if(!bookSel.slot)break;
-      var sv=getSv($('#bkService').value),op=getOp($('#bkOperator').value),date=$('#bkDate').value;
-      if(!sv||!op){toast('Seleziona servizio e operatore','err');break}
-      if(slotsFor(date,op.id,sv.id,null,false).indexOf(bookSel.slot)<0){toast('Slot non più disponibile: scegline un altro','err');renderSlots();break}
-      var na={id:uid(),clientId:DEMO_CLIENT,serviceId:sv.id,operatorId:op.id,date:date,time:bookSel.slot,status:'confirmed',notes:''};
-      S.appointments.push(na);
-      pushNotif('📅','Prenotazione confermata: '+sv.name+' '+relDay(date).toLowerCase()+' alle '+na.time+' con '+op.name);
-      S.messages.push({id:uid(),clientId:DEMO_CLIENT,from:'salon',text:'Ciao Chiara, confermato '+sv.name+' '+relDay(date).toLowerCase()+' alle '+na.time+' con '+op.name.split(' ')[0]+'. Ti aspettiamo!',ts:Date.now(),readBySalon:true,readByClient:false});
-      var slot=bookSel.slot;bookSel.slot=null;
-      save();renderAll();showTab('c','mine');burstAt(el);
-      toast('Prenotazione confermata: '+sv.name+' alle '+slot,'ok');
-      setTimeout(function(){var m2=$('#mine-'+na.id);if(m2){m2.classList.add('flash');m2.scrollIntoView({behavior:'smooth',block:'center'})}},80);
-      break}
-    case 'mine-cancel':{
-      var ma=getAp(id);if(!ma)break;
-      snapshotUndo('Appuntamento disdetto');
-      ma.status='cancelled';
-      pushNotif('↩','Hai disdetto l\u2019appuntamento di '+relDay(ma.date).toLowerCase()+' alle '+ma.time);
-      save();renderAll();break}
-    case 'mine-rebook':{
-      var ra=getAp(id);if(!ra)break;
-      showTab('c','book');
-      if(!isLinked()){openScanner('cam');break}
-      var svSel=$('#bkService');
-      if(Array.prototype.some.call(svSel.options,function(o){return o.value===ra.serviceId}))svSel.value=ra.serviceId;
-      var opSel=$('#bkOperator');
-      if(Array.prototype.some.call(opSel.options,function(o){return o.value===ra.operatorId&&!o.disabled}))opSel.value=ra.operatorId;
-      bookSel.slot=null;renderSlots();
-      toast('Servizio preselezionato: scegli data e orario','info');break}
-    case 'hist-toggle':histOpen=!histOpen;$('#histToggle').classList.toggle('open',histOpen);$('#histWrap').classList.toggle('open',histOpen);break;
+      tr.applyConstraints({advanced:[{torch:scanState.torchOn}]}).then(function(){
+        var tb=$('#scanTorch');if(tb)tb.textContent=scanState.torchOn?'🔦 Torcia ON':'🔦 Torcia';
+      }).catch(function(){scanState.torchOn=false;toast('Torcia non supportata su questo dispositivo','info')});
+    }
   }
-});
-document.addEventListener('change',function(e){
-  if(e.target.classList.contains('row-check')){
-    var id=e.target.getAttribute('data-id');
-    if(e.target.checked)selected.add(id);else selected.delete(id);
-    renderBulk();
-    var list=agendaFiltered();
-    $('#selAll').checked=list.length>0&&selected.size===list.length;
+  else if(act==='unlink'){confirmBox('Scollega salone','Vuoi scollegare '+S.salon.name+'? Potrai ricollegarlo scansionando il QR.', 'Scollega',false,function(){S.link=null;bookSel.slot=null;save();renderAll();toast('Salone scollegato','info')})}
+  else if(act==='next-day'){$('#bkDate').value=el.getAttribute('data-d');bookSel.slot=null;renderBook()}
+  else if(act==='slot'){bookSel.slot=el.getAttribute('data-t');renderBook()}
+  else if(act==='book-confirm'){
+    if(!isLinked()||!bookSel.slot)return;
+    var id=uid(),sv=getSv($('#bkService').value),op=getOp($('#bkOperator').value),dt=$('#bkDate').value;
+    S.appointments.push({id:id,clientId:DEMO_CLIENT,serviceId:sv.id,operatorId:op.id,date:dt,time:bookSel.slot,status:'pending',notes:''});
+    pushNotif('📅','Prenotazione inviata: '+sv.name+' · '+relDay(dt)+' alle '+bookSel.slot+' con '+op.name);
+    bookSel.slot=null;save();renderAll();showTab('c','mine');
+    var mc=$('.mine-card[data-mid="'+id+'"]');if(mc){mc.classList.add('flash');mc.scrollIntoView({behavior:'smooth',block:'center'})}
+    burstAt(el);toast('Prenotazione inviata a '+S.salon.name,'ok');
   }
-  if(e.target.id==='selAll'){
-    var l=agendaFiltered();
-    if(e.target.checked)l.forEach(function(a){selected.add(a.id)});else selected.clear();
-    renderAgenda();
+  else if(act==='cancel-ap'){
+    var a=getAp(el.getAttribute('data-id'));if(!a)return;
+    var prev=a.status;
+    confirmBox('Disdici appuntamento','Confermi la disdetta di questo appuntamento?', 'Disdici',true,function(){
+      a.status='cancelled';pushNotif('❌','Appuntamento delle '+a.time+' disdetto');save();renderAll();
+      toast('Appuntamento disdetto','info',function(){a.status=prev;save();renderAll()});
+    });
   }
-  if(e.target.id==='pfPhotoInput'){handlePhotoFile(e.target.files&&e.target.files[0]);e.target.value=''}
-  if(e.target.id==='scanFile'){scanReadPhoto(e.target.files&&e.target.files[0]);e.target.value=''}
-});
-document.addEventListener('visibilitychange',function(){
-  if(document.hidden&&scanState.open&&scanState.tab==='cam')scanStopCam();
+  else if(act==='reschedule'){openReschedule(el.getAttribute('data-id'))}
+  else if(act==='hist-toggle'){histOpen=!histOpen;renderMine()}
+  else if(act==='mark-read'){S.notifications.forEach(function(n){n.read=true});save();renderNotif();renderHeader();toast('Notifiche segnate come lette','ok')}
+  else if(act==='pref'){var k=el.getAttribute('data-key');S.prefs[k]=!S.prefs[k];save();renderNotif();toast((k==='push'?'Push':'Email')+' '+(S.prefs[k]?'attivate':'disattivate'),'info')}
+  else if(act==='pick-thread'){chatSel=el.getAttribute('data-cid');markThreadRead('salon',chatSel);renderChatAll();renderWin()}
+  else if(act==='clear-thread'){
+    var cid=el.getAttribute('data-cid');
+    S.messages=S.messages.filter(function(m){return m.clientId!==cid});save();renderChatAll();renderWin();toast('Conversazione svuotata','info');
+  }
+  else if(act==='chat-toggle'){winOpen=!winOpen;if(winOpen)markThreadRead(curView==='client'?'client':'salon',curView==='client'?DEMO_CLIENT:chatSel);renderWin();renderHeader()}
+  else if(act==='chat-open'){winOpen=true;markThreadRead(curView==='client'?'client':'salon',curView==='client'?DEMO_CLIENT:chatSel);renderWin();renderHeader()}
+  else if(act==='chat-to-tab'){winOpen=false;renderWin();if(curView==='client')showTab('c','notif');else{markThreadRead('salon',chatSel);showTab('s','chat')}}
+  else if(act==='c-quick'){if(sendChat('client',DEMO_CLIENT,el.getAttribute('data-q')))buzz(15)}
+  else if(act==='s-quick'){if(sendChat('salon',chatSel,el.getAttribute('data-q')))buzz(15)}
+  else if(act==='ai-s-chip'){var r=replySalonAI(el.getAttribute('data-q'));aiS.push({from:'me',text:el.textContent.trim()},{from:'ai',text:r});lastAiS=r;renderAI()}
+  else if(act==='ai-s-copy'){copyText(lastAiS,'Ultima risposta copiata')}
+  else if(act==='ai-c-chip'){var r=replyClientAI(el.getAttribute('data-q'));aiC.push({from:'me',text:el.textContent.trim()},{from:'ai',text:r});renderAI()}
 });
 
-/* filtri */
-$('#fStatus').addEventListener('change',function(e){F.status=e.target.value;renderKPIs();renderAgenda()});
+$('#agendaList').addEventListener('click',function(e){
+  if(e.target.closest('button,input'))return;
+  var row=e.target.closest('.arow');if(row)openApptDrawer(row.getAttribute('data-id'));
+});
+$('#agendaList').addEventListener('change',function(e){
+  if(e.target.getAttribute('data-act')!=='chk')return;
+  var id=e.target.getAttribute('data-id');
+  if(e.target.checked)selected.add(id);else selected.delete(id);
+  renderAgenda();
+});
+$('#selAll').addEventListener('change',function(e){
+  var rows=$$('#agendaList .arow');
+  if(e.target.checked)rows.forEach(function(r){selected.add(r.getAttribute('data-id'))});
+  else selected.clear();
+  renderAgenda();
+});
+$$('#daySeg button').forEach(function(b){b.addEventListener('click',function(){F.day=b.getAttribute('data-day');renderAgenda()})});
+$('#fStatus').addEventListener('change',function(e){F.status=e.target.value;renderAgenda()});
 $('#fOperator').addEventListener('change',function(e){F.op=e.target.value;renderAgenda()});
 $('#fSearch').addEventListener('input',function(e){F.q=e.target.value;renderAgenda()});
-$$('#daySeg button').forEach(function(b){b.addEventListener('click',function(){F.day=b.getAttribute('data-day');$$('#daySeg button').forEach(function(x){x.classList.toggle('on',x===b)});renderAgenda()})});
 $('#clSearch').addEventListener('input',renderClients);
-$('#threadSearch').addEventListener('input',renderThreadList);
-$('#waTemplate').addEventListener('input',renderWaPreview);
-['hmStart','hmEnd','haStart','haEnd'].forEach(function(id){$('#'+id).addEventListener('change',function(){hoursDirty=true})});
-$('#bkService').addEventListener('change',function(){bookSel.slot=null;renderSlots()});
-$('#bkOperator').addEventListener('change',function(){bookSel.slot=null;renderSlots()});
-$('#bkDate').addEventListener('change',function(){fillBookingSelects();bookSel.slot=null;renderSlots()});
+$('#threadSearch').addEventListener('input',renderChatAll);
+$('#waTemplate').addEventListener('input',renderQR);
 
-/* profilo */
-PF_FIELDS.forEach(function(k){var el=$('#pf'+k.charAt(0).toUpperCase()+k.slice(1));if(el)el.addEventListener('input',pfTouch)});
-var drop=$('#pfDrop');
-['dragenter','dragover'].forEach(function(ev){drop.addEventListener(ev,function(e){e.preventDefault();drop.classList.add('over')})});
-['dragleave','drop'].forEach(function(ev){drop.addEventListener(ev,function(e){e.preventDefault();drop.classList.remove('over')})});
-drop.addEventListener('drop',function(e){handlePhotoFile(e.dataTransfer&&e.dataTransfer.files&&e.dataTransfer.files[0])});
+['pfName','pfLegal','pfDesc','pfStreet','pfCity','pfZip','pfProv','pfFixed','pfMobile','pfEmail','pfWeb','pfInsta','pfVat','pfSdi'].forEach(function(id){
+  var el=$('#'+id);if(!el)return;
+  el.addEventListener('input',function(){pfDirty=true;pfValidate(pfReadForm(),true);pfSyncUI()});
+});
+$('#pfPhotoInput').addEventListener('change',function(e){pfReadPhoto(e.target.files&&e.target.files[0]);e.target.value=''});
+var pfDrop=$('#pfDrop');
+['dragenter','dragover'].forEach(function(ev){pfDrop.addEventListener(ev,function(e){e.preventDefault();pfDrop.classList.add('over')})});
+['dragleave','drop'].forEach(function(ev){pfDrop.addEventListener(ev,function(e){e.preventDefault();pfDrop.classList.remove('over')})});
+pfDrop.addEventListener('drop',function(e){pfReadPhoto(e.dataTransfer&&e.dataTransfer.files&&e.dataTransfer.files[0])});
 
-/* chiusure */
-$('#scFrom').value=plusDaysStr(30);
-$('#scTo').value=plusDaysStr(36);
 $('#scForm').addEventListener('submit',function(e){
   e.preventDefault();
-  var label=$('#scLabel').value.trim()||'Chiusura',from=$('#scFrom').value,to=$('#scTo').value,yearly=$('#scYearly').checked;
-  if(!from||!to){toast('Indica inizio e fine della chiusura','err');return}
-  if(!yearly&&to<from){toast('La data di fine deve essere successiva all\u2019inizio','err');return}
-  var v={id:uid(),label:label,from:from,to:to,yearly:yearly};
-  S.salon.closures.push(v);
-  var conflicts=closureConflicts(v);
-  pushNotif('🏖','Chiusura programmata: «'+label+'» '+vacRangeLabel(v)+(yearly?' · ogni anno':''));
-  save();renderAll();
-  toast('Chiusura programmata: '+label+' · '+vacRangeLabel(v),'ok');
-  if(conflicts)setTimeout(function(){toast('⚠ '+conflicts+' appuntament'+(conflicts===1?'o ricade':'i ricadono')+' nel periodo','info')},450);
-  $('#scLabel').value='Chiusura estiva';
+  var f=$('#scFrom').value,to=$('#scTo').value,yr=$('#scYearly').checked;
+  if(!f||!to)return;
+  if(!yr&&to<f){toast('La data di fine deve essere uguale o successiva all’inizio','err');return}
+  var v={id:uid(),label:($('#scLabel').value||'Chiusura').trim(),from:f,to:to,yearly:yr};
+  S.salon.closures.push(v);save();renderAll();
+  var conf=closureConflicts(v);
+  toast(conf?'Chiusura aggiunta · '+conf+' appuntament'+(conf===1?'o':'i')+' nel periodo':'Chiusura programmata',conf?'err':'ok');
 });
 
-/* chat */
-$('#salonChatForm').addEventListener('submit',function(e){
-  e.preventDefault();var inp=$('#salonChatInput'),txt=inp.value.trim();if(!txt)return;
-  inp.value='';sendChat('salon',chatSel,txt);inp.focus();
+var dragId=null;
+$('#serviceList').addEventListener('dragstart',function(e){var r=e.target.closest('.trow.svc');if(!r)return;dragId=r.getAttribute('data-id');r.classList.add('dragging')});
+$('#serviceList').addEventListener('dragend',function(e){var r=e.target.closest('.trow.svc');if(r)r.classList.remove('dragging');$$('#serviceList .trow.svc').forEach(function(x){x.classList.remove('drop-hint')});dragId=null});
+$('#serviceList').addEventListener('dragover',function(e){e.preventDefault();var r=e.target.closest('.trow.svc');$$('#serviceList .trow.svc').forEach(function(x){x.classList.toggle('drop-hint',x===r&&x.getAttribute('data-id')!==dragId)})});
+$('#serviceList').addEventListener('drop',function(e){
+  e.preventDefault();var r=e.target.closest('.trow.svc');if(!r||!dragId)return;
+  var targetId=r.getAttribute('data-id');if(targetId===dragId)return;
+  var from=S.services.findIndex(function(x){return x.id===dragId}),to=S.services.findIndex(function(x){return x.id===targetId});
+  if(from>=0&&to>=0){var item=S.services.splice(from,1)[0];S.services.splice(to,0,item);save();renderServices()}
 });
-$('#chatForm').addEventListener('submit',function(e){
-  e.preventDefault();var inp=$('#chatInput'),txt=inp.value.trim();if(!txt)return;
-  inp.value='';sendChat('client',DEMO_CLIENT,txt);inp.focus();
+
+['bkService','bkOperator','bkDate'].forEach(function(id){$('#'+id).addEventListener('change',function(){bookSel.slot=null;renderBook()})});
+
+function bindChatForm(formId,inputId,sender,getCid){
+  var inp=$('#'+inputId);
+  inp.addEventListener('input',function(){if(inp.value.trim())setTyping(sender,2200)});
+  $('#'+formId).addEventListener('submit',function(e){
+    e.preventDefault();var v=inp.value.trim();if(!v)return;
+    inp.value='';if(sendChat(sender,getCid(),v))buzz(15);
+  });
+}
+bindChatForm('chatForm','chatInput','client',function(){return DEMO_CLIENT});
+bindChatForm('salonChatForm','salonChatInput','salon',function(){return chatSel});
+bindChatForm('winForm','winInput',function(){return curView==='client'?'client':'salon'},function(){return curView==='client'?DEMO_CLIENT:chatSel});
+$('#winHead').addEventListener('change',function(e){
+  if(e.target.id==='winClientSel'){chatSel=e.target.value;markThreadRead('salon',chatSel);renderChatAll();renderWin()}
 });
-$('#winForm').addEventListener('submit',function(e){
-  e.preventDefault();var inp=$('#winInput'),txt=inp.value.trim();if(!txt)return;
-  inp.value='';var role=curView==='salon'?'salon':'client';
-  sendChat(role,role==='salon'?chatSel:DEMO_CLIENT,txt);inp.focus();
-});
-$('#salonChatInput').addEventListener('input',function(){noteTyping('salon')});
-$('#chatInput').addEventListener('input',function(){noteTyping('client')});
-$('#winInput').addEventListener('input',function(){noteTyping(curView==='salon'?'salon':'client')});
+
+$('#aiSForm').addEventListener('submit',function(e){e.preventDefault();var inp=$('#aiSInput'),q=inp.value.trim();if(!q)return;inp.value='';var r=replySalonAI(q);aiS.push({from:'me',text:q},{from:'ai',text:r});lastAiS=r;renderAI()});
+$('#aiCForm').addEventListener('submit',function(e){e.preventDefault();var inp=$('#aiCInput'),q=inp.value.trim();if(!q)return;inp.value='';aiC.push({from:'me',text:q},{from:'ai',text:replyClientAI(q)});renderAI()});
+
+document.addEventListener('change',function(e){if(e.target&&e.target.id==='scanFile')scanReadPhoto(e.target.files&&e.target.files[0])});
 
 window.addEventListener('storage',function(e){
-  if(e.key===KEY&&e.newValue){
-    try{S=migrate(JSON.parse(e.newValue));if(!profileDirty)pfSyncInputs();renderAll()}catch(_){}
-  }
+  if(e.key!==KEY)return;
+  var fresh=load();if(!fresh)return;
+  S=fresh;if(!hoursDirty)renderAll();else{renderHeader();renderChatAll();renderWin()}
 });
 
-/* AI */
-$('#aiSForm').addEventListener('submit',function(e){
-  e.preventDefault();var inp=$('#aiSInput'),txt=inp.value.trim();if(!txt)return;
-  inp.value='';aiAppend('aiSLog',txt,true);aiAppend('aiSLog',aiSalon(txt));
-});
-$('#aiCForm').addEventListener('submit',function(e){
-  e.preventDefault();var inp=$('#aiCInput'),txt=inp.value.trim();if(!txt)return;
-  inp.value='';aiAppend('aiCLog',txt,true);aiAppend('aiCLog',aiClient(txt));
-});
-
-/* clock */
-function tick(){
-  var d=new Date(),s=pad(d.getHours())+':'+pad(d.getMinutes())+':'+pad(d.getSeconds());
-  var a=$('#clockS'),b=$('#clockC');if(a)a.textContent=s;if(b)b.textContent=s;
-  syncTypingIndicators();
-}
-setInterval(tick,1000);tick();
-
-/* scroll + reveal */
-var prog=$('#scrollProg');
+var io=new IntersectionObserver(function(entries){
+  entries.forEach(function(en){if(en.isIntersecting){en.target.classList.add('in');io.unobserve(en.target)}});
+},{threshold:.1});
+$$('.reveal').forEach(function(el){io.observe(el)});
 window.addEventListener('scroll',function(){
-  if(curView!=='landing')return;
-  var h=document.documentElement;
-  prog.style.transform='scaleX('+(h.scrollTop/Math.max(1,h.scrollHeight-h.clientHeight))+')';
+  var max=document.documentElement.scrollHeight-window.innerHeight;
+  $('#scrollProg').style.transform='scaleX('+(max>0?Math.min(1,window.scrollY/max):0)+')';
 },{passive:true});
-if('IntersectionObserver' in window){
-  var io=new IntersectionObserver(function(es){es.forEach(function(x){if(x.isIntersecting){x.target.classList.add('in');io.unobserve(x.target)}})},{threshold:.12});
-  $$('.reveal').forEach(function(el){io.observe(el)});
-}else $$('.reveal').forEach(function(el){el.classList.add('in')});
 
-$('#aiSLog').innerHTML='<div class="msg them ai"><span>Ciao, sono l\u2019AI Agent del salone. Chiedimi riepilogo turni, buchi liberi, ferie e chiusure, sintesi cliente, dati del profilo o come scaricare e stampare il QR.</span></div>';
-$('#aiCLog').innerHTML='<div class="msg them ai"><span>Ciao Chiara, posso spiegarti come scansionare il QR del salone, consigliarti un servizio, trovare un orario libero o darti indirizzo e contatti. Usa «📷 Scansiona QR» in alto per collegare il salone.</span></div>';
+function tickClock(){var d=new Date(),s=pad(d.getHours())+':'+pad(d.getMinutes())+':'+pad(d.getSeconds());$('#clockS').textContent=s;$('#clockC').textContent=s}
+tickClock();setInterval(tickClock,1000);
+setInterval(function(){if(S.typing&&(isTyping('salon')||isTyping('client'))){renderChatAll();renderWin()}},800);
 
-/* init */
-fillTimeSelects();
-pfInit();
 renderAll();
-drawQR($('#qrCanvas'),240);
-window.addEventListener('resize',function(){if(curView==='salon'&&$('#sp-qr').classList.contains('active'))drawQR($('#qrCanvas'),240)});
-if(window.OLLOOS_CONFIG&&window.OLLOOS_CONFIG.SUPABASE_URL)console.info('OLLOOS · config.js rilevato · demo locale attiva');
-setTimeout(function(){toast('Salone: «QR & Link» → Scarica QR · PNG, SVG, poster e stampa A4','info')},900);
+})();
 </script>
 </body>
 </html>
