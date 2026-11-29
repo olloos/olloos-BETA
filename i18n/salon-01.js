@@ -1,0 +1,25 @@
+/* OLLOOS translations · salon (part 1) */
+window.OLLOOS_TR = Object.assign(window.OLLOOS_TR || {}, {
+"← Sito":{en:"← Site",fr:"← Site",es:"← Sitio",pt:"← Site",de:"← Website",ar:"← الموقع"},
+"Salone":{en:"Salon",fr:"Salon",es:"Salón",pt:"Salão",de:"Salon",ar:"الصالون"},
+"Cliente ⇄":{en:"Client ⇄",fr:"Client ⇄",es:"Cliente ⇄",pt:"Cliente ⇄",de:"Kunde ⇄",ar:"العميل ⇄"},
+"📅 Agenda & Turni":{en:"📅 Calendar & Shifts",fr:"📅 Agenda & créneaux",es:"📅 Agenda y turnos",pt:"📅 Agenda e turnos",de:"📅 Kalender & Schichten",ar:"📅 التقويم والمناوبات"},
+"💬 Chat Clienti":{en:"💬 Client Chat",fr:"💬 Chat clients",es:"💬 Chat clientes",pt:"💬 Chat clientes",de:"💬 Kunden-Chat",ar:"💬 دردشة العملاء"},
+"👥 Team":{en:"👥 Team",fr:"👥 Équipe",es:"👥 Equipo",pt:"👥 Equipa",de:"👥 Team",ar:"👥 الفريق"},
+"🏖 Orari & Ferie":{en:"🏖 Hours & Holidays",fr:"🏖 Horaires & congés",es:"🏖 Horarios y vacaciones",pt:"🏖 Horários e férias",de:"🏖 Zeiten & Urlaub",ar:"🏖 المواعيد والعطلات"},
+"🗂 Clienti":{en:"🗂 Clients",fr:"🗂 Clients",es:"🗂 Clientes",pt:"🗂 Clientes",de:"🗂 Kunden",ar:"🗂 العملاء"},
+"✂ Servizi":{en:"✂ Services",fr:"✂ Services",es:"✂ Servicios",pt:"✂ Serviços",de:"✂ Leistungen",ar:"✂ الخدمات"},
+"🔗 QR & Link":{en:"🔗 QR & Link",fr:"🔗 QR & Link",es:"🔗 QR & Link",pt:"🔗 QR & Link",de:"🔗 QR & Link",ar:"🔗 QR والرابط"},
+"🏛 Profilo Attività":{en:"🏛 Business Profile",fr:"🏛 Profil de l'activité",es:"🏛 Perfil del negocio",pt:"🏛 Perfil da atividade",de:"🏛 Unternehmensprofil",ar:"🏛 ملف النشاط"},
+"✦ AI Agent":{en:"✦ AI Agent",fr:"✦ Agent IA",es:"✦ Agente IA",pt:"✦ Agente IA",de:"✦ KI-Agent",ar:"✦ وكيل الذكاء الاصطناعي"},
+"Agenda Oggi & Turni":{en:"Today's Calendar & Shifts",fr:"Agenda du jour & créneaux",es:"Agenda de hoy y turnos",pt:"Agenda de hoje e turnos",de:"Heutiger Kalender & Schichten",ar:"تقويم اليوم والمناوبات"},
+"Conferme, avanzamento turni, chiusura giornata e export. Clicca una riga per il dettaglio, 💬 per chattare.":{en:"Confirmations, shift progress, day closing and export. Click a row for details, 💬 to chat.",fr:"Confirmations, avancement des créneaux, clôture de la journée et export. Cliquez sur une ligne pour le détail, 💬 pour discuter.",es:"Confirmaciones, avance de turnos, cierre del día y exportación. Haz clic en una fila para el detalle, 💬 para chatear.",pt:"Confirmações, avanço de turnos, fecho do dia e exportação. Clique numa linha para o detalhe, 💬 para conversar.",de:"Bestätigungen, Schichtfortschritt, Tagesabschluss und Export. Klicke eine Zeile für Details, 💬 zum Chatten.",ar:"التأكيدات وتقدم المناوبات وإغلاق اليوم والتصدير. اضغط على صف للتفاصيل، و💬 للدردشة."},
+"⬇ Scarica CSV":{en:"⬇ Download CSV",fr:"⬇ Télécharger CSV",es:"⬇ Descargar CSV",pt:"⬇ Descarregar CSV",de:"⬇ CSV herunterladen",ar:"⬇ نزّل CSV"},
+"✓ Chiudi Giornata":{en:"✓ Close Day",fr:"✓ Clôturer la journée",es:"✓ Cerrar el día",pt:"✓ Fechar o dia",de:"✓ Tag abschließen",ar:"✓ إغلاق اليوم"},
+"＋ Nuovo Appuntamento":{en:"＋ New Appointment",fr:"＋ Nouveau rendez-vous",es:"＋ Nueva cita",pt:"＋ Nova marcação",de:"＋ Neuer Termin",ar:"＋ موعد جديد"},
+"Viste rapide":{en:"Quick views",fr:"Vues rapides",es:"Vistas rápidas",pt:"Vistas rápidas",de:"Schnellansichten",ar:"عروض سريعة"},
+"⏳ Da confermare · oggi":{en:"⏳ To confirm · today",fr:"⏳ À confirmer · aujourd'hui",es:"⏳ Por confirmar · hoy",pt:"⏳ Por confirmar · hoje",de:"⏳ Zu bestätigen · heute",ar:"⏳ بانتظار التأكيد · اليوم"},
+"▶ In corso · oggi":{en:"▶ In progress · today",fr:"▶ En cours · aujourd'hui",es:"▶ En curso · hoy",pt:"▶ Em curso · hoje",de:"▶ Läuft · heute",ar:"▶ جارٍ · اليوم"},
+"📅 Domani · tutti":{en:"📅 Tomorrow · all",fr:"📅 Demain · tous",es:"📅 Mañana · todos",pt:"📅 Amanhã · todos",de:"📅 Morgen · alle",ar:"📅 غدًا · الكل"},
+"⬇ Archivio · tutti":{en:"⬇ Archive · all",fr:"⬇ Archives · tous",es:"⬇ Archivo · todos",pt:"⬇ Arquivo · todos",de:"⬇ Archiv · alle",ar:"⬇ الأرشيف · الكل"}
+});

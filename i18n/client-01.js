@@ -1,0 +1,26 @@
+/* OLLOOS translations · client (part 1) */
+window.OLLOOS_TR = Object.assign(window.OLLOOS_TR || {}, {
+"⇄ Salone":{en:"⇄ Salon",fr:"⇄ Salon",es:"⇄ Salón",pt:"⇄ Salão",de:"⇄ Salon",ar:"⇄ الصالون"},
+"Cliente":{en:"Client",fr:"Client",es:"Cliente",pt:"Cliente",de:"Kunde",ar:"العميل"},
+"📅 Prenota & Salone":{en:"📅 Book & Salon",fr:"📅 Réserver & salon",es:"📅 Reservar y salón",pt:"📅 Reservar e salão",de:"📅 Buchen & Salon",ar:"📅 احجز والصالون"},
+"🗓 I miei Appuntamenti":{en:"🗓 My Appointments",fr:"🗓 Mes rendez-vous",es:"🗓 Mis citas",pt:"🗓 As minhas marcações",de:"🗓 Meine Termine",ar:"🗓 مواعيدي"},
+"🔔 Notifiche & Chat":{en:"🔔 Notifications & Chat",fr:"🔔 Notifications & chat",es:"🔔 Notificaciones y chat",pt:"🔔 Notificações e chat",de:"🔔 Benachrichtigungen & Chat",ar:"🔔 الإشعارات والدردشة"},
+"✦ AI Agent Cliente":{en:"✦ Client AI Agent",fr:"✦ AI Agent client",es:"✦ Agente IA para clientes",pt:"✦ Agente IA para clientes",de:"✦ Kunden-KI-Agent",ar:"✦ وكيل الذكاء الاصطناعي للعميل"},
+"Prenota il tuo Appuntamento":{en:"Book your Appointment",fr:"Réservez votre rendez-vous",es:"Reserva tu cita",pt:"Marque o seu compromisso",de:"Buche deinen Termin",ar:"احجز موعدك"},
+"Scansiona il QR del salone per collegarlo. Gli slot rispettano orari, chiusure, turni e ferie dell'operatore.":{en:"Scan the salon's QR to connect it. Slots respect opening hours, closures, staff shifts and leave.",fr:"Scannez le QR du salon pour le connecter. Les créneaux respectent les horaires, fermetures, plannings et congés de l'opérateur.",es:"Escanea el QR del salón para conectarlo. Los huecos respetan horarios, cierres, turnos y vacaciones del operador.",pt:"Digitalize o QR do salão para o ligar. As vagas respeitam horários, encerramentos, turnos e férias do operador.",de:"Scanne den QR des Salons, um ihn zu verbinden. Die Slots berücksichtigen Öffnungszeiten, Schließungen, Dienstpläne und Urlaub des Mitarbeiters.",ar:"امسح رمز QR الخاص بالصالون لربطه. تحترم المواعيد ساعات العمل والإغلاقات ومناوبات الموظف وعطلاته."},
+"Listino base: EUR":{en:"Base price list: EUR",fr:"Tarif de base : EUR",es:"Lista base: EUR",pt:"Tabela base: EUR",de:"Grundpreisliste: EUR",ar:"قائمة الأسعار الأساسية: EUR"},
+"Collega il tuo salone":{en:"Connect your salon",fr:"Connectez votre salon",es:"Conecta tu salón",pt:"Ligue o seu salão",de:"Verbinde deinen Salon",ar:"اربط صالونك"},
+"Inquadra il QR Code che trovi in reception, sullo schermo del salone o nel messaggio WhatsApp che ti hanno inviato.":{en:"Frame the QR Code at reception, on the salon screen or in the WhatsApp message they sent you.",fr:"Cadrez le QR Code à l'accueil, sur l'écran du salon ou dans le message WhatsApp qu'on vous a envoyé.",es:"Enfoca el código QR de recepción, de la pantalla del salón o del mensaje de WhatsApp que te han enviado.",pt:"Enquadre o código QR na receção, no ecrã do salão ou na mensagem de WhatsApp que lhe enviaram.",de:"Erfasse den QR-Code an der Rezeption, auf dem Salonbildschirm oder in der WhatsApp-Nachricht, die du erhalten hast.",ar:"صوّب على رمز QR عند الاستقبال أو على شاشة الصالون أو في رسالة واتساب التي أرسلوها إليك."},
+"📷 Scansiona con la fotocamera":{en:"📷 Scan with the camera",fr:"📷 Scanner avec l'appareil photo",es:"📷 Escanear con la cámara",pt:"📷 Digitalizar com a câmara",de:"📷 Mit der Kamera scannen",ar:"📷 امسح بالكاميرا"},
+"🖼 Carica foto del QR":{en:"🖼 Upload QR photo",fr:"🖼 Charger une photo du QR",es:"🖼 Subir foto del QR",pt:"🖼 Carregar foto do QR",de:"🖼 QR-Foto hochladen",ar:"🖼 رفع صورة رمز QR"},
+"⌨ Inserisci codice":{en:"⌨ Enter code",fr:"⌨ Saisir le code",es:"⌨ Introducir código",pt:"⌨ Introduzir código",de:"⌨ Code eingeben",ar:"⌨ أدخل الرمز"},
+"Servizio":{en:"Service",fr:"Service",es:"Servicio",pt:"Serviço",de:"Leistung",ar:"الخدمة"},
+"Operatore":{en:"Staff member",fr:"Opérateur",es:"Operador",pt:"Operador",de:"Mitarbeiter",ar:"الموظف"},
+"Data":{en:"Date",fr:"Date",es:"Fecha",pt:"Data",de:"Datum",ar:"التاريخ"},
+"Orario disponibile · calcolo automatico":{en:"Available time · automatic calculation",fr:"Horaire disponible · calcul automatique",es:"Horario disponible · cálculo automático",pt:"Horário disponível · cálculo automático",de:"Verfügbare Zeit · automatische Berechnung",ar:"الوقت المتاح · حساب تلقائي"},
+"Conferma Prenotazione":{en:"Confirm Booking",fr:"Confirmer la réservation",es:"Confirmar reserva",pt:"Confirmar marcação",de:"Buchung bestätigen",ar:"تأكيد الحجز"},
+"Scheda Salone Privato":{en:"Private Salon Card",fr:"Fiche salon privée",es:"Ficha privada del salón",pt:"Ficha privada do salão",de:"Private Salonkarte",ar:"بطاقة الصالون الخاصة"},
+"Oggi: —":{en:"Today: —",fr:"Aujourd'hui : —",es:"Hoy: —",pt:"Hoje: —",de:"Heute: —",ar:"اليوم: —"},
+"📍 Google Maps":{en:"📍 Google Maps",fr:"📍 Google Maps",es:"📍 Google Maps",pt:"📍 Google Maps",de:"📍 Google Maps",ar:"📍 خرائط Google"},
+"💬 Chat con il salone":{en:"💬 Chat with the salon",fr:"💬 Chat avec le salon",es:"💬 Chat con el salón",pt:"💬 Chat com o salão",de:"💬 Chat mit dem Salon",ar:"💬 دردشة مع الصالون"}
+});

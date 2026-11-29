@@ -1,0 +1,24 @@
+/* OLLOOS translations · client (part 2) */
+window.OLLOOS_TR = Object.assign(window.OLLOOS_TR || {}, {
+"I miei Appuntamenti":{en:"My Appointments",fr:"Mes rendez-vous",es:"Mis citas",pt:"As minhas marcações",de:"Meine Termine",ar:"مواعيدي"},
+"Ciao Chiara, qui trovi le tue prenotazioni da Atelier Brera Milano.":{en:"Hi Chiara, here are your bookings at Atelier Brera Milano.",fr:"Salut Chiara, voici vos réservations chez Atelier Brera Milano.",es:"Hola Chiara, aquí tienes tus reservas en Atelier Brera Milano.",pt:"Olá Chiara, aqui estão as suas marcações no Atelier Brera Milano.",de:"Hallo Chiara, hier sind deine Buchungen bei Atelier Brera Milano.",ar:"مرحبًا كيارا، إليك حجوزاتك في Atelier Brera Milano."},
+"＋ Nuova Prenotazione":{en:"＋ New Booking",fr:"＋ Nouvelle réservation",es:"＋ Nueva reserva",pt:"＋ Nova marcação",de:"＋ Neue Buchung",ar:"＋ حجز جديد"},
+"Storico & Completati":{en:"History & Completed",fr:"Historique & terminés",es:"Historial y completados",pt:"Histórico e concluídos",de:"Verlauf & abgeschlossen",ar:"السجل والمكتملة"},
+"Notifiche & Chat":{en:"Notifications & Chat",fr:"Notifications & chat",es:"Notificaciones y chat",pt:"Notificações e chat",de:"Benachrichtigungen & Chat",ar:"الإشعارات والدردشة"},
+"Centro notifiche e chat diretta con il salone. Il salone risponde dalla sua Control Room.":{en:"Notification centre and direct chat with the salon. The salon replies from its Control Room.",fr:"Centre de notifications et chat directe avec le salon. Le salon répond depuis sa Control Room.",es:"Centro de notificaciones y chat directo con el salón. El salón responde desde su Control Room.",pt:"Centro de notificações e chat direto com o salão. O salão responde a partir da sua Control Room.",de:"Benachrichtigungszentrum und direkter Chat mit dem Salon. Der Salon antwortet aus seiner Control Room.",ar:"مركز الإشعارات ودردشة مباشرة مع الصالون. يرد الصالون من غرفة التحكم الخاصة به."},
+"✓ Segna tutte lette":{en:"✓ Mark all as read",fr:"✓ Tout marquer comme lu",es:"✓ Marcar todo como leído",pt:"✓ Marcar tudo como lido",de:"✓ Alle als gelesen markieren",ar:"✓ تعليم الكل كمقروء"},
+"🔔 Push":{en:"🔔 Push",fr:"🔔 Push",es:"🔔 Push",pt:"🔔 Push",de:"🔔 Push",ar:"🔔 إشعارات فورية"},
+"✉ Email":{en:"✉ Email",fr:"✉ E-mail",es:"✉ Email",pt:"✉ Email",de:"✉ E-Mail",ar:"✉ البريد الإلكتروني"},
+"AI Agent Cliente":{en:"Client AI Agent",fr:"AI Agent client",es:"Agente IA para clientes",pt:"Agente IA para clientes",de:"Kunden-KI-Agent",ar:"وكيل الذكاء الاصطناعي للعميل"},
+"Il tuo assistente personale: consigli, orari liberi e regole del salone.":{en:"Your personal assistant: advice, free slots and salon rules.",fr:"Votre assistant personnel : conseils, créneaux libres et règles du salon.",es:"Tu asistente personal: consejos, huecos libres y reglas del salón.",pt:"O seu assistente pessoal: conselhos, horários livres e regras do salão.",de:"Dein persönlicher Assistent: Tipps, freie Slots und Salonregeln.",ar:"مساعدك الشخصي: نصائح ومواعيد متاحة وقواعد الصالون."},
+"📷 Come collego il salone":{en:"📷 How do I connect the salon",fr:"📷 Comment connecter le salon",es:"📷 Cómo conecto el salón",pt:"📷 Como ligo o salão",de:"📷 Wie verbinde ich den Salon",ar:"📷 كيف أربط الصالون"},
+"💇‍♀️ Consiglia servizio":{en:"💇‍♀️ Suggest a service",fr:"💇‍♀️ Conseiller un service",es:"💇‍♀️ Recomendar servicio",pt:"💇‍♀️ Sugerir serviço",de:"💇‍♀️ Leistung empfehlen",ar:"💇‍♀️ اقترح خدمة"},
+"🕐 Trova orario libero":{en:"🕐 Find a free slot",fr:"🕐 Trouver un créneau libre",es:"🕐 Encontrar hueco libre",pt:"🕐 Encontrar horário livre",de:"🕐 Freien Slot finden",ar:"🕐 اعثر على موعد متاح"},
+"📍 Indirizzo & contatti":{en:"📍 Address & contacts",fr:"📍 Adresse & contacts",es:"📍 Dirección y contactos",pt:"📍 Morada e contactos",de:"📍 Adresse & Kontakte",ar:"📍 العنوان وجهات الاتصال"},
+"📋 Regole disdetta":{en:"📋 Cancellation rules",fr:"📋 Règles d'annulation",es:"📋 Reglas de cancelación",pt:"📋 Regras de cancelamento",de:"📋 Stornierungsregeln",ar:"📋 قواعد الإلغاء"},
+"Sezioni Portale Cliente":{en:"Client Portal sections",fr:"Sections du portail client",es:"Secciones del portal del cliente",pt:"Secções do portal do cliente",de:"Kundenportal-Bereiche",ar:"أقسام بوابة العميل"},
+"Notifiche push":{en:"Push notifications",fr:"Notifications push",es:"Notificaciones push",pt:"Notificações push",de:"Push-Benachrichtigungen",ar:"إشعارات فورية"},
+"Notifiche email":{en:"Email notifications",fr:"Notifications e-mail",es:"Notificaciones por email",pt:"Notificações por email",de:"E-Mail-Benachrichtigungen",ar:"إشعارات البريد الإلكتروني"},
+"Scrivi al salone…":{en:"Write to the salon…",fr:"Écrire au salon…",es:"Escribe al salón…",pt:"Escreva ao salão…",de:"Dem Salon schreiben…",ar:"اكتب إلى الصالون…"},
+"Chiedi qualcosa…":{en:"Ask something…",fr:"Posez une question…",es:"Pregunta algo…",pt:"Pergunte algo…",de:"Frag etwas…",ar:"اسأل عن شيء…"}
+});

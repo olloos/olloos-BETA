@@ -1,0 +1,296 @@
+/* ==========================================================================
+ * OLLOOS · Supabase bridge (no SDK, fetch-based)
+ * Caricare dopo config.js e prima dello script inline di index.html.
+ * Usa solo SUPABASE_URL e SUPABASE_ANON_KEY: nessuna service role nel client.
+ * ========================================================================== */
+(function () {
+  'use strict';
+
+  var SESSION_KEY = 'olloos_supabase_session_v1';
+  var refreshing = null;
+
+  function cfg() {
+    return window.OLLOOS_CONFIG || {};
+  }
+
+  function cleanUrl() {
+    return String(cfg().SUPABASE_URL || '').replace(/\/+$/, '');
+  }
+
+  function anonKey() {
+    return String(cfg().SUPABASE_ANON_KEY || '');
+  }
+
+  function configured() {
+    return !!(cleanUrl() && anonKey() && !/YOUR-PROJECT|YOUR-SUPABASE/i.test(anonKey()));
+  }
+
+  function readSession() {
+    try {
+      var raw = localStorage.getItem(SESSION_KEY);
+      if (!raw) return null;
+      var s = JSON.parse(raw);
+      if (!s || !s.access_token) return null;
+      return s;
+    } catch (e) {
+      return null;
+    }
+  }
+
+  function writeSession(s) {
+    try {
+      if (s) localStorage.setItem(SESSION_KEY, JSON.stringify(s));
+      else localStorage.removeItem(SESSION_KEY);
+    } catch (e) {}
+    return s || null;
+  }
+
+  function normalizeSession(data) {
+    var s = (data && data.session) ? data.session : data;
+    if (!s || !s.access_token) return null;
+    var seconds = Number(s.expires_in || 3600);
+    return {
+      access_token: s.access_token,
+      refresh_token: s.refresh_token || '',
+      token_type: s.token_type || 'bearer',
+      expires_in: seconds,
+      expires_at: Date.now() + seconds * 1000,
+      user: (data && data.user) || s.user || null
+    };
+  }
+
+  function session() {
+    return readSession();
+  }
+
+  function userId(s) {
+    s = s || readSession();
+    if (s && s.user && s.user.id) return s.user.id;
+    return null;
+  }
+
+  function headers(auth, extra) {
+    var h = {
+      'apikey': anonKey(),
+      'Accept': 'application/json'
+    };
+    if (auth && readSession()) {
+      h['Authorization'] = 'Bearer ' + readSession().access_token;
+    }
+    if (extra) {
+      Object.keys(extra).forEach(function (k) { h[k] = extra[k]; });
+    }
+    return h;
+  }
+
+  function parseBody(res) {
+    return res.text().then(function (text) {
+      if (!text) return null;
+      try { return JSON.parse(text); } catch (e) { return { raw: text }; }
+    });
+  }
+
+  function makeError(res, body) {
+    var msg = (body && (body.msg || body.message || body.error_description || body.error)) || ('Richiesta non riuscita (' + res.status + ')');
+    var err = new Error(typeof msg === 'string' ? msg : JSON.stringify(msg));
+    err.status = res.status;
+    err.body = body;
+    return err;
+  }
+
+  function request(path, options) {
+    if (!configured()) return Promise.reject(new Error('Supabase non configurato.'));
+    options = options || {};
+    var init = {
+      method: options.method || 'GET',
+      headers: headers(options.auth !== false, options.headers),
+      credentials: 'omit'
+    };
+    if (options.body !== undefined) {
+      init.body = typeof options.body === 'string' ? options.body : JSON.stringify(options.body);
+    }
+    return fetch(cleanUrl() + path, init).then(function (res) {
+      return parseBody(res).then(function (body) {
+        if (!res.ok) throw makeError(res, body);
+        return body;
+      });
+    });
+  }
+
+  function refreshSession() {
+    var current = readSession();
+    if (!current || !current.refresh_token) return Promise.resolve(null);
+    if (refreshing) return refreshing;
+
+    refreshing = request('/auth/v1/token?grant_type=refresh_token', {
+      method: 'POST',
+      auth: false,
+      headers: { 'Content-Type': 'application/json' },
+      body: { refresh_token: current.refresh_token }
+    }).then(function (data) {
+      var next = normalizeSession(data);
+      if (!next) throw new Error('Impossibile rinnovare la sessione.');
+      if (!next.refresh_token) next.refresh_token = current.refresh_token;
+      return writeSession(next);
+    }).catch(function (err) {
+      writeSession(null);
+      throw err;
+    }).then(function (value) {
+      refreshing = null;
+      return value;
+    }, function (err) {
+      refreshing = null;
+      throw err;
+    });
+    return refreshing;
+  }
+
+  function ensureSession() {
+    var s = readSession();
+    if (!s) return Promise.resolve(null);
+    var soon = s.expires_at ? s.expires_at - Date.now() < 60000 : true;
+    if (soon && s.refresh_token) return refreshSession();
+    return Promise.resolve(s);
+  }
+
+  function authRequest(path, body) {
+    return ensureSession().then(function () {
+      return request(path, {
+        method: 'POST',
+        auth: false,
+        headers: { 'Content-Type': 'application/json' },
+        body: body
+      });
+    });
+  }
+
+  function signUp(payload) {
+    payload = payload || {};
+    if (!configured()) return Promise.reject(new Error('Supabase non configurato.'));
+    if (!payload.email || !payload.password) return Promise.reject(new Error('Email e password sono obbligatorie.'));
+
+    return request('/auth/v1/signup', {
+      method: 'POST',
+      auth: false,
+      headers: { 'Content-Type': 'application/json' },
+      body: {
+        email: payload.email,
+        password: payload.password,
+        data: payload.metadata || {}
+      }
+    }).then(function (data) {
+      var s = normalizeSession(data);
+      if (s) writeSession(s);
+      return {
+        session: s,
+        user: (data && data.user) || (s && s.user) || null,
+        needsConfirmation: !s
+      };
+    });
+  }
+
+  function signIn(email, password) {
+    if (!configured()) return Promise.reject(new Error('Supabase non configurato.'));
+    return request('/auth/v1/token?grant_type=password', {
+      method: 'POST',
+      auth: false,
+      headers: { 'Content-Type': 'application/json' },
+      body: { email: email, password: password }
+    }).then(function (data) {
+      var s = normalizeSession(data);
+      if (!s) throw new Error('Accesso non riuscito.');
+      return writeSession(s);
+    });
+  }
+
+  function signOut() {
+    var s = readSession();
+    writeSession(null);
+    if (!s || !configured()) return Promise.resolve(true);
+    return request('/auth/v1/logout', {
+      method: 'POST',
+      auth: false,
+      headers: {
+        'Content-Type': 'application/json',
+        'Authorization': 'Bearer ' + s.access_token
+      },
+      body: {}
+    }).catch(function () { return null; }).then(function () { return true; });
+  }
+
+  function user() {
+    return ensureSession().then(function () {
+      return authRequest('/auth/v1/user', {});
+    });
+  }
+
+  function getProfile() {
+    return ensureSession().then(function () {
+      var id = userId();
+      if (!id) return null;
+      return request('/rest/v1/profiles?id=eq.' + encodeURIComponent(id) + '&select=*', { method: 'GET' })
+        .then(function (rows) { return rows && rows[0] ? rows[0] : null; });
+    });
+  }
+
+  function upsertProfile(patch) {
+    return ensureSession().then(function () {
+      var id = userId();
+      if (!id) throw new Error('Sessione non valida.');
+      var body = Object.assign({}, patch || {}, {
+        id: id,
+        updated_at: new Date().toISOString()
+      });
+      return request('/rest/v1/profiles', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', 'Prefer': 'resolution=merge-duplicates,return=representation' },
+        body: body
+      }).then(function (rows) { return rows && rows[0] ? rows[0] : body; });
+    });
+  }
+
+  function loadState() {
+    return ensureSession().then(function () {
+      var id = userId();
+      if (!id) return null;
+      return request('/rest/v1/user_states?user_id=eq.' + encodeURIComponent(id) + '&select=state', { method: 'GET' })
+        .then(function (rows) { return rows && rows[0] && rows[0].state ? rows[0].state : null; });
+    });
+  }
+
+  function saveState(state) {
+    return ensureSession().then(function () {
+      var id = userId();
+      if (!id) throw new Error('Sessione non valida.');
+      return request('/rest/v1/user_states', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', 'Prefer': 'resolution=merge-duplicates,return=minimal' },
+        body: {
+          user_id: id,
+          state: state,
+          updated_at: new Date().toISOString()
+        }
+      });
+    });
+  }
+
+  function clearSession() {
+    return writeSession(null);
+  }
+
+  window.OLLOOS_SUPABASE = {
+    configured: configured,
+    session: session,
+    userId: userId,
+    signUp: signUp,
+    signIn: signIn,
+    signOut: signOut,
+    user: user,
+    getProfile: getProfile,
+    upsertProfile: upsertProfile,
+    loadState: loadState,
+    saveState: saveState,
+    clearSession: clearSession,
+    refreshSession: refreshSession
+  };
+})();
