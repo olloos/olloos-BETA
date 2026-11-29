@@ -1575,6 +1575,7 @@ function defaultHours(){return{morning:{on:true,start:'09:00',end:'13:00'},after
 function seed(){
   var t=todayStr(),tm=tomorrowStr(),Y=new Date().getFullYear();
   return {
+    demo:true,
     salon:{
       name:'Atelier Brera Milano',code:'OLLOOS-BRERA-01',
       photo:null,legal:'Atelier Brera S.r.l.',
@@ -1645,6 +1646,24 @@ function seed(){
     ]
   };
 }
+function isDemoState(s){
+  if(!s)return false;
+  if(s.demo===true)return true;
+  var sa=s.salon||{};
+  if(sa.name==='Atelier Brera Milano'||sa.code==='OLLOOS-BRERA-01')return true;
+  return (s.clients||[]).some(function(c){return c&&c.id==='cl4'&&c.name==='Chiara Rossi'});
+}
+function emptyState(){
+  var code='OLLOOS-'+uid().slice(-6).toUpperCase();
+  return {
+    demo:false,
+    salon:{name:'',code:code,photo:null,legal:'',desc:'',street:'',city:'',zip:'',prov:'',fixed:'',mobile:'',email:'',web:'',insta:'',vat:'',sdi:'',addr:'',owner:'',hours:defaultHours(),closedDays:[],closures:[]},
+    link:null,
+    prefs:{push:true,email:true},
+    typing:{salon:0,client:0},
+    operators:[],services:[],clients:[],appointments:[],messages:[],notifications:[]
+  };
+}
 function salonAddrOf(o){
   var a=[o.street||'',[(o.zip||''),(o.city||'')].filter(Boolean).join(' ')].filter(Boolean).join(', ');
   if(o.prov)a+=' '+o.prov;
@@ -1679,6 +1698,7 @@ function load(){
     var raw=localStorage.getItem(KEY);
     if(raw){var s=JSON.parse(raw);
       if(s&&s.appointments&&s.salon&&s.services&&s.operators&&s.clients){
+        if(mode==='real'&&isDemoState(s))return null;
         s.prefs=s.prefs||{push:true,email:true};
         s.messages=s.messages||[];
         s.notifications=s.notifications||[];
@@ -1699,7 +1719,7 @@ function flushRemoteSave(){
   if(!remoteSyncReady||mode!=='real'||!sbReady()||!SB.session())return Promise.resolve(false);
   return SB.saveState(S).then(function(){return true}).catch(function(err){console.warn('OLLOOS · sync remoto non riuscito',err);return false});
 }
-var S=load()||seed();save();
+var S=load()||(mode==='real'?emptyState():seed());save();
 function switchMode(m){
   m=(m==='real')?'real':'demo';
   if(m===mode)return false;
@@ -1707,7 +1727,7 @@ function switchMode(m){
   mode=m;KEY=activeKey();
   try{localStorage.setItem(MODE_KEY,m)}catch(e){}
   var st=load();
-  if(!st){st=seed();try{localStorage.setItem(KEY,JSON.stringify(st))}catch(e){memStores[mode]=clone(st)}}
+  if(!st){st=(m==='real'?emptyState():seed());try{localStorage.setItem(KEY,JSON.stringify(st))}catch(e){memStores[mode]=clone(st)}}
   S=st;
   profileDirty=false;
   if(typeof pfInit==='function')pfInit();
@@ -2510,6 +2530,7 @@ function setRealAccess(role,profile){
 }
 function applyRemoteState(state){
   if(!state||!state.salon||!state.appointments||!state.services||!state.operators||!state.clients)return false;
+  if(isDemoState(state))return false;
   S=migrate(state);
   S.prefs=S.prefs||{push:true,email:true};
   S.messages=S.messages||[];
@@ -2563,6 +2584,7 @@ function restoreRealSession(){
         if(role==='client')authApplyClient(u2);else authApplySalon(u2);
       }
       remoteSyncReady=true;
+      return flushRemoteSave();
     });
   }).catch(function(err){
     console.warn('OLLOOS · ripristino sessione non riuscito',err);
