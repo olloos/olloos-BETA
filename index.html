@@ -3077,6 +3077,10 @@ function slotsReason(date,opId){
   if(!op)return 'Nessun operatore disponibile in questa data.';
   if(inVacation(op,date)){var v=vacOf(op,date);return op.name.split(' ')[0]+' è in ferie'+(v?' («'+(v.label||'Ferie')+'», '+vacRangeLabel(v)+')':'')+' in questa data.'}
   if(!salonBands().length)return 'Nessuna fascia oraria attiva: configura gli orari del salone.';
+  if(date===todayStr()){
+    var last=Math.min(Math.max.apply(null,salonBands().map(function(b){return b[1]})),op.end*60);
+    if(nowM()>=last)return tr('Per oggi gli orari sono terminati. Scegli un altro giorno o tocca «Prossimo giorno aperto».');
+  }
   return 'Tutto prenotato o fuori turno per questa data.';
 }
 
@@ -3570,7 +3574,8 @@ function fillBookingSelects(){
   var hadDate=!!d.value;
   if(!hadDate)d.value=isClosedDay(todayStr())?nextOpenDay(todayStr()):todayStr();
   buildBookingOperators(d.value);
-  if(!hadDate&&!slotsFor(d.value,$('#bkOperator').value,svSel.value,null,false).length){
+  var noSlots=!slotsFor(d.value,$('#bkOperator').value,svSel.value,null,false).length;
+  if(noSlots&&(!hadDate||d.value===todayStr())&&S.services.length&&S.operators.length){
     d.value=nextOpenDay(d.value);buildBookingOperators(d.value);
   }
 }
@@ -4344,7 +4349,7 @@ document.addEventListener('click',function(e){
       fillBookingSelects();bookSel.slot=null;renderSlots();break}
     case 'book-confirm':{
       if(!isLinked()){toast('Collega prima il salone: premi «📷 Scansiona QR»','err');openScanner('cam');break}
-      if(!bookSel.slot)break;
+      if(!bookSel.slot){toast(tr('Scegli un orario libero dall’elenco prima di confermare.'),'err');renderSlots();break}
       var sv=getSv($('#bkService').value),op=getOp($('#bkOperator').value),date=$('#bkDate').value;
       if(!sv||!op){toast('Seleziona servizio e operatore','err');break}
       if(slotsFor(date,op.id,sv.id,null,false).indexOf(bookSel.slot)<0){toast('Slot non più disponibile: scegline un altro','err');renderSlots();break}
