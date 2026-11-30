@@ -274,6 +274,34 @@
     });
   }
 
+  function getSalonByCode(code) {
+    var clean = String(code == null ? '' : code).trim();
+    if (!clean) return Promise.reject(new Error('Codice salone mancante.'));
+    return ensureSession().then(function () {
+      return request('/rest/v1/rpc/get_salon_by_code', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: { p_code: clean }
+      });
+    }).then(function (data) {
+      var result = Array.isArray(data) ? data[0] : data;
+      if (!result || result.error) {
+        var notFound = result && result.error === 'not_found';
+        var err = new Error(notFound
+          ? 'Nessun salone trovato con questo codice.'
+          : 'Impossibile leggere la scheda del salone.');
+        err.code = (result && result.error) || 'unknown';
+        throw err;
+      }
+      if (!result.name) {
+        var e = new Error('Il salone non ha ancora compilato il profilo.');
+        e.code = 'incomplete';
+        throw e;
+      }
+      return result;
+    });
+  }
+
   function clearSession() {
     return writeSession(null);
   }
@@ -290,6 +318,7 @@
     upsertProfile: upsertProfile,
     loadState: loadState,
     saveState: saveState,
+    getSalonByCode: getSalonByCode,
     clearSession: clearSession,
     refreshSession: refreshSession
   };

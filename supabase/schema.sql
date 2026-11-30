@@ -594,6 +594,125 @@ end;
 $$;
 
 -- ============================================================================
+-- SCHEDA SALONE PUBBLICA VIA CODICE (QR / CODICE DIGITATO)
+-- Restituisce solo i dati di presentazione: nessun owner_id, VAT o dato
+-- interno del salone. Usata dal cliente per aprire la scheda senza OTP.
+-- ============================================================================
+create or replace function public.get_salon_by_code(p_code text)
+returns jsonb
+language plpgsql
+stable
+security definer
+set search_path = public
+as $$
+declare
+  v_salon public.salons%rowtype;
+  v_state jsonb;
+  v_code text := upper(trim(p_code));
+begin
+  if p_code is null or trim(p_code) = '' then
+    return jsonb_build_object('error', 'missing_code');
+  end if;
+
+  -- 1) Salone normalizzato (se la tabella è stata popolata)
+  select * into v_salon
+  from public.salons
+  where upper(trim(code)) = v_code;
+
+  -- 2) Fallback: lo stato reale dell'app, che oggi salva il profilo qui
+  if not found then
+    select us.state into v_state
+    from public.user_states us
+    where upper(trim(us.state->'salon'->>'code')) = v_code
+      and coalesce(us.state->>'demo', '') <> 'true'
+    limit 1;
+    if not found then
+      return jsonb_build_object('error', 'not_found');
+    end if;
+  end if;
+
+  return jsonb_build_object(
+    'code', coalesce(v_salon.code, v_state->'salon'->>'code'),
+    'name', coalesce(nullif(v_salon.name, ''), nullif(v_state->'salon'->>'name', ''), ''),
+    'description', coalesce(nullif(v_salon.description, ''), nullif(v_state->'salon'->>'desc', ''), ''),
+    'photo', coalesce(v_salon.photo_url, v_state->'salon'->>'photo'),
+    'street', coalesce(nullif(v_salon.street, ''), nullif(v_state->'salon'->>'street', ''), ''),
+    'city', coalesce(nullif(v_salon.city, ''), nullif(v_state->'salon'->>'city', ''), ''),
+    'zip', coalesce(nullif(v_salon.zip, ''), nullif(v_state->'salon'->>'zip', ''), ''),
+    'prov', coalesce(nullif(v_salon.prov, ''), nullif(v_state->'salon'->>'prov', ''), ''),
+    'fixed', coalesce(nullif(v_salon.fixed_phone, ''), nullif(v_state->'salon'->>'fixed', ''), ''),
+    'mobile', coalesce(nullif(v_salon.mobile_phone, ''), nullif(v_state->'salon'->>'mobile', ''), ''),
+    'email', coalesce(nullif(v_salon.email, ''), nullif(v_state->'salon'->>'email', ''), ''),
+    'web', coalesce(nullif(v_salon.website, ''), nullif(v_state->'salon'->>'web', ''), ''),
+    'insta', coalesce(nullif(v_salon.instagram, ''), nullif(v_state->'salon'->>'insta', ''), ''),
+    'hours', coalesce(
+      v_salon.hours_json,
+      v_state->'salon'->'hours',
+      '{"morning":{"on":true,"start":"09:00","end":"13:00"},"afternoon":{"on":true,"start":"15:00","end":"19:00"}}'::jsonb
+    ),
+    'closedDays', case
+      when v_salon.id is not null then to_jsonb(v_salon.closed_weekdays)
+      else coalesce(v_state->'salon'->'closedDays', '[]'::jsonb)
+    end,
+    'closures', case
+      when v_salon.id is not null then coalesce((
+        select jsonb_agg(jsonb_build_object(
+          'id', c.id::text,
+          'label', c.label,
+          'from', to_char(c.start_date, 'YYYY-MM-DD'),
+          'to', to_char(c.end_date, 'YYYY-MM-DD'),
+          'yearly', c.is_yearly
+        ) order by c.start_date)
+        from public.salon_closures c
+        where c.salon_id = v_salon.id
+      ), '[]'::jsonb)
+      else coalesce(v_state->'salon'->'closures', '[]'::jsonb)
+    end,
+    'services', case
+      when v_salon.id is not null then coalesce((
+        select jsonb_agg(jsonb_build_object(
+          'id', s.id::text,
+          'name', s.name,
+          'dur', s.duration_min,
+          'price', round(s.price_cents / 100.0, 2),
+          'color', s.color_hex
+        ) order by s.sort_order, s.name)
+        from public.services s
+        where s.salon_id = v_salon.id and s.is_active
+      ), '[]'::jsonb)
+      else coalesce(v_state->'services', '[]'::jsonb)
+    end,
+    'operators', case
+      when v_salon.id is not null then coalesce((
+        select jsonb_agg(jsonb_build_object(
+          'id', o.id::text,
+          'name', o.name,
+          'role', o.role,
+          'start', round(o.shift_start_min / 60.0, 2),
+          'end', round(o.shift_end_min / 60.0, 2),
+          'active', o.is_active,
+          'vacations', coalesce((
+            select jsonb_agg(jsonb_build_object(
+              'id', v.id::text,
+              'label', v.label,
+              'from', to_char(v.start_date, 'YYYY-MM-DD'),
+              'to', to_char(v.end_date, 'YYYY-MM-DD'),
+              'yearly', v.is_yearly
+            ) order by v.start_date)
+            from public.operator_vacations v
+            where v.operator_id = o.id
+          ), '[]'::jsonb)
+        ) order by o.sort_order, o.name)
+        from public.operators o
+        where o.salon_id = v_salon.id and o.is_active
+      ), '[]'::jsonb)
+      else coalesce(v_state->'operators', '[]'::jsonb)
+    end
+  );
+end;
+$$;
+
+-- ============================================================================
 -- GRANT PER I RUOLI anon / authenticated
 -- Necessari quando le tabelle vengono create da SQL Editor: le policy RLS
 -- non sostituiscono i permessi di tabella a livello di ruolo.
@@ -619,3 +738,4 @@ grant execute on function public.is_salon_owner(uuid) to anon, authenticated;
 grant execute on function public.is_client_owner(uuid) to anon, authenticated;
 grant execute on function public.is_connected_to_salon(uuid) to anon, authenticated;
 grant execute on function public.get_my_queue_position(uuid) to anon, authenticated;
+grant execute on function public.get_salon_by_code(text) to anon, authenticated;
