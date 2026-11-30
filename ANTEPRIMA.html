@@ -4608,6 +4608,7 @@ function finishRealAuth(role,profile,after,loginOnly){
     }
     return role==='client'?refreshLinkedSalon():Promise.resolve(false);
   }).then(function(){
+    if(role==='salon')salonAutoAgendaDay();
     return flushRemoteSave();
   }).catch(function(err){console.warn('OLLOOS · caricamento stato remoto non riuscito',err)});
 }
@@ -4631,6 +4632,7 @@ function restoreRealSession(){
       remoteSyncReady=true;
       return role==='client'?refreshLinkedSalon():Promise.resolve(false);
     }).then(function(){
+      if(role==='salon')salonAutoAgendaDay();
       return flushRemoteSave();
     });
   }).catch(function(err){
@@ -5252,6 +5254,18 @@ function renderClosureNotice(){
   el.innerHTML=nc.active
     ?'<span class="nic">🏖</span><span class="grow"><b>'+tr('Oggi il salone è chiuso')+'</b> '+tr('per «{label}» · riapre il {date}',{label:label,date:fmtDate(nextOpenDay(todayStr()))})+'</span>'+btn
     :'<span class="nic">🏖</span><span class="grow"><b>'+tr('Prossima chiusura:')+'</b> '+tr('«{label}» · {from} → {to}',{label:label,from:fmtDate(nc.start),to:fmtDate(nc.end)})+(nc.v.yearly?' · '+tr('ogni anno'):'')+' · '+daysTxt+'</span>'+btn;
+}
+function salonAutoAgendaDay(){
+  if(mode!=='real')return false;
+  if(F.day!=='today')return false;
+  var t=todayStr();
+  var hasToday=S.appointments.some(function(a){return a.date===t&&a.status!=='cancelled'});
+  if(hasToday)return false;
+  var upcoming=S.appointments.filter(function(a){return a.date>t&&a.status!=='cancelled'&&a.status!=='archived'});
+  if(!upcoming.length)return false;
+  F.day=upcoming.some(function(a){return a.date===tomorrowStr()})?'tomorrow':'all';
+  syncFilterUI();renderKPIs();renderAgenda();
+  return true;
 }
 function agendaFiltered(){
   var list=S.appointments.slice();
