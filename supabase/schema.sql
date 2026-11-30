@@ -960,3 +960,109 @@ end;
 $$;
 
 grant execute on function public.cancel_appointment_for_salon(text, text) to authenticated;
+
+-- ============================================================================
+-- SALVATAGGIO STATO SALONE CON PROTEZIONE DELLE PRENOTAZIONI CLIENTE
+-- ============================================================================
+
+-- SALVATAGGIO STATO SALONE CON PROTEZIONE DELLE PRENOTAZIONI CLIENTE
+-- Il salone ha in memoria il proprio stato; se ha una copia vecchia (es. pagina
+-- aperta da prima) e salva, non deve cancellare le prenotazioni arrivate dai
+-- clienti nel frattempo. Questa funzione unisce lo stato locale con quello
+-- remoto: gli appuntamenti con clientId "cli-*" (creati dai clienti) che mancano
+-- nello stato locale vengono ripristinati. Per i clienti l'upsert è normale.
+-- ============================================================================
+
+create or replace function public.save_salon_state(p_state jsonb)
+returns jsonb
+language plpgsql
+security definer
+set search_path = public
+as $$
+declare
+  v_uid uuid := auth.uid();
+  v_role text;
+  v_old jsonb;
+  v_new jsonb;
+  v_appts jsonb;
+  v_clients jsonb;
+  v_notifs jsonb;
+begin
+  if v_uid is null then
+    return jsonb_build_object('error', 'auth_required');
+  end if;
+  if p_state is null or jsonb_typeof(p_state) <> 'object' then
+    return jsonb_build_object('error', 'invalid_state');
+  end if;
+
+  select role into v_role from public.profiles where id = v_uid;
+
+  -- cliente (o profilo assente): comportamento normale
+  if v_role is distinct from 'salon' then
+    insert into public.user_states (user_id, state, updated_at)
+    values (v_uid, p_state, now())
+    on conflict (user_id) do update
+      set state = excluded.state, updated_at = now();
+    return jsonb_build_object('ok', true, 'role', coalesce(v_role, 'unknown'));
+  end if;
+
+  select state into v_old from public.user_states where user_id = v_uid;
+  v_old := coalesce(v_old, '{}'::jsonb);
+
+  -- appuntamenti creati dai clienti: non possono sparire se lo stato locale è vecchio
+  select coalesce(jsonb_agg(e order by ord), '[]'::jsonb)
+  into v_appts
+  from jsonb_array_elements(coalesce(v_old->'appointments', '[]'::jsonb)) with ordinality as t(e, ord)
+  where coalesce(e->>'clientId', '') like 'cli-%'
+    and not exists (
+      select 1
+      from jsonb_array_elements(coalesce(p_state->'appointments', '[]'::jsonb)) x
+      where x->>'id' = e->>'id'
+    );
+
+  -- clienti collegati a quelle prenotazioni
+  select coalesce(jsonb_agg(e order by ord), '[]'::jsonb)
+  into v_clients
+  from jsonb_array_elements(coalesce(v_old->'clients', '[]'::jsonb)) with ordinality as t(e, ord)
+  where coalesce(e->>'id', '') like 'cli-%'
+    and not exists (
+      select 1
+      from jsonb_array_elements(coalesce(p_state->'clients', '[]'::jsonb)) x
+      where x->>'id' = e->>'id'
+    );
+
+  -- notifiche: unione senza duplicati, le più recenti per prime
+  select coalesce(jsonb_agg(n order by (n->>'ts')::numeric desc), '[]'::jsonb)
+  into v_notifs
+  from (
+    select distinct on (n->>'id') n
+    from jsonb_array_elements(
+      coalesce(p_state->'notifications', '[]'::jsonb) || coalesce(v_old->'notifications', '[]'::jsonb)
+    ) as n
+    order by n->>'id', (n->>'ts')::numeric desc
+  ) s;
+
+  v_new := jsonb_set(
+             jsonb_set(
+               jsonb_set(
+                 p_state,
+                 '{appointments}',
+                 coalesce(p_state->'appointments', '[]'::jsonb) || v_appts
+               ),
+               '{clients}',
+               coalesce(p_state->'clients', '[]'::jsonb) || v_clients
+             ),
+             '{notifications}',
+             v_notifs
+           );
+
+  insert into public.user_states (user_id, state, updated_at)
+  values (v_uid, v_new, now())
+  on conflict (user_id) do update
+    set state = excluded.state, updated_at = now();
+
+  return jsonb_build_object('ok', true, 'role', 'salon', 'restored_appointments', jsonb_array_length(v_appts));
+end;
+$$;
+
+grant execute on function public.save_salon_state(jsonb) to authenticated;

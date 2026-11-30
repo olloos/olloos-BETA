@@ -274,6 +274,24 @@
     });
   }
 
+  function saveSalonState(state) {
+    return ensureSession().then(function () {
+      return request('/rest/v1/rpc/save_salon_state', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: { p_state: state }
+      });
+    }).then(function (data) {
+      var result = Array.isArray(data) ? data[0] : data;
+      if (!result || result.error) {
+        var err = new Error('Salvataggio stato salone non riuscito.');
+        err.code = (result && result.error) || 'unknown';
+        throw err;
+      }
+      return result;
+    });
+  }
+
   function getSalonByCode(code) {
     var clean = String(code == null ? '' : code).trim();
     if (!clean) return Promise.reject(new Error('Codice salone mancante.'));
@@ -361,6 +379,7 @@
     loadState: loadState,
     saveState: saveState,
     getSalonByCode: getSalonByCode,
+    saveSalonState: saveSalonState,
     pushAppointment: pushAppointment,
     cancelAppointment: cancelAppointment,
     clearSession: clearSession,

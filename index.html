@@ -1577,6 +1577,7 @@ var DEMO_CLIENT='cl4';
 var memStores={demo:null,real:null};
 var mode='demo';
 var remoteSyncReady=false;
+var realRole='';
 var remoteSaveTimer=null;
 try{mode=localStorage.getItem(MODE_KEY)==='real'?'real':'demo'}catch(e){}
 if(mode==='real'){
@@ -1742,15 +1743,19 @@ function load(){
   return memStores[mode];
 }
 function save(){try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){memStores[mode]=clone(S)}if(remoteSyncReady)queueRemoteSave()}
+function remoteSave(state){
+  if(realRole==='salon'&&SB&&typeof SB.saveSalonState==='function')return SB.saveSalonState(state);
+  return SB.saveState(state);
+}
 function queueRemoteSave(){
   if(!remoteSyncReady||mode!=='real'||!sbReady()||!SB.session())return;
   if(remoteSaveTimer)clearTimeout(remoteSaveTimer);
-  remoteSaveTimer=setTimeout(function(){remoteSaveTimer=null;SB.saveState(S).catch(function(err){console.warn('OLLOOS · sync remoto non riuscito',err)})},700);
+  remoteSaveTimer=setTimeout(function(){remoteSaveTimer=null;remoteSave(S).catch(function(err){console.warn('OLLOOS · sync remoto non riuscito',err)})},700);
 }
 function flushRemoteSave(){
   if(remoteSaveTimer){clearTimeout(remoteSaveTimer);remoteSaveTimer=null}
   if(!remoteSyncReady||mode!=='real'||!sbReady()||!SB.session())return Promise.resolve(false);
-  return SB.saveState(S).then(function(){return true}).catch(function(err){console.warn('OLLOOS · sync remoto non riuscito',err);return false});
+  return remoteSave(S).then(function(){return true}).catch(function(err){console.warn('OLLOOS · sync remoto non riuscito',err);return false});
 }
 var S=load()||(mode==='real'?emptyState():seed());save();
 function switchMode(m){
@@ -2666,6 +2671,7 @@ function profileToUser(p,role){
   };
 }
 function setRealAccess(role,profile){
+  realRole=role;
   var a=authLoad(),u=profileToUser(profile,role);
   u.verified=true;u.real=true;u.ts=Date.now();
   a[role]=u;
@@ -2728,6 +2734,26 @@ function refreshLinkedSalon(){
     return true;
   }).catch(function(){return false});
 }
+var salonRefreshBusy=false;
+function refreshSalonState(){
+  if(mode!=='real'||realRole!=='salon'||!sbReady()||!SB.session()||salonRefreshBusy)return Promise.resolve(false);
+  salonRefreshBusy=true;
+  return SB.loadState().then(function(st){
+    salonRefreshBusy=false;
+    if(!st||isDemoState(st)||!st.salon)return false;
+    var changed=false,known={};
+    (S.appointments||[]).forEach(function(a){known[a.id]=1});
+    (st.appointments||[]).forEach(function(a){if(a&&a.id&&!known[a.id]){S.appointments.push(a);known[a.id]=1;changed=true}});
+    var knownC={};
+    (S.clients||[]).forEach(function(c){knownC[c.id]=1});
+    (st.clients||[]).forEach(function(c){if(c&&c.id&&!knownC[c.id]){S.clients.push(c);knownC[c.id]=1;changed=true}});
+    var knownN={};
+    (S.notifications||[]).forEach(function(n){knownN[n.id]=1});
+    (st.notifications||[]).forEach(function(n){if(n&&n.id&&!knownN[n.id]){S.notifications.push(n);knownN[n.id]=1;changed=true}});
+    if(changed){save();renderAll();}
+    return changed;
+  }).catch(function(){salonRefreshBusy=false;return false});
+}
 function finishRealAuth(role,profile,after,loginOnly){
   if(!profile)throw new Error(tr('Profilo account non disponibile.'));
   if(profile.role&&profile.role!==role)throw new Error(tr(role==='client'?'Questo account non è registrato come cliente.':'Questo account non è registrato come salone.'));
@@ -2744,12 +2770,13 @@ function finishRealAuth(role,profile,after,loginOnly){
   else if(after)after();
   else showView('client');
   if(role==='salon')showTab('s','profile');
-  remoteSyncReady=true;
+  remoteSyncReady=false;
   SB.loadState().then(function(st){
     if(st&&applyRemoteState(st)){
       var u2=authUser(role);
       if(role==='client')authApplyClient(u2);else authApplySalon(u2);
     }
+    remoteSyncReady=true;
     return role==='client'?refreshLinkedSalon():Promise.resolve(false);
   }).then(function(){
     if(role==='salon')salonAutoAgendaDay();
@@ -2993,7 +3020,7 @@ function authLogout(role){
   var a=authLoad(),entry=a[role],wasReal=!!(entry&&entry.real);
   if(mode==='real'||wasReal){
     if(sbReady())SB.signOut().catch(function(){});
-    authClearReal();remoteSyncReady=false;
+    authClearReal();remoteSyncReady=false;realRole='';
     switchMode('demo');
   }else{
     delete a[role];authSave(a);
@@ -3044,6 +3071,7 @@ function showTab(set,tab){
   if(set==='s'&&tab==='chat'){markThreadRead('salon',chatSel);renderChatAll()}
   if(set==='s'&&tab==='qr')drawQR($('#qrCanvas'),240);
   if(set==='s'&&tab==='profile')renderProfile();
+  if(set==='s'&&tab==='agenda')refreshSalonState();
 }
 
 /* ---------- filters ---------- */
@@ -4451,6 +4479,10 @@ $('#waTemplate').addEventListener('input',renderWaPreview);
 $('#bkService').addEventListener('change',function(){bookSel.slot=null;renderSlots()});
 $('#bkOperator').addEventListener('change',function(){bookSel.slot=null;renderSlots()});
 $('#bkDate').addEventListener('change',function(){fillBookingSelects();bookSel.slot=null;renderSlots()});
+
+/* il salone riallinea le prenotazioni quando torna sulla scheda */
+window.addEventListener('focus',function(){if(mode==='real'&&realRole==='salon')refreshSalonState()});
+document.addEventListener('visibilitychange',function(){if(!document.hidden&&mode==='real'&&realRole==='salon')refreshSalonState()});
 
 /* profilo */
 PF_FIELDS.forEach(function(k){var el=$('#pf'+k.charAt(0).toUpperCase()+k.slice(1));if(el)el.addEventListener('input',pfTouch)});
