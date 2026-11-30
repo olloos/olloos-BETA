@@ -620,11 +620,15 @@ begin
   where upper(trim(code)) = v_code;
 
   -- 2) Fallback: lo stato reale dell'app, che oggi salva il profilo qui
+  --    Solo account con ruolo "salon" e scheda compilata: evita che il codice
+  --    casuale generato per i clienti venga scambiato per un salone.
   if not found then
     select us.state into v_state
     from public.user_states us
+    join public.profiles p on p.id = us.user_id and p.role = 'salon'
     where upper(trim(us.state->'salon'->>'code')) = v_code
       and coalesce(us.state->>'demo', '') <> 'true'
+      and coalesce(us.state->'salon'->>'name', '') <> ''
     limit 1;
     if not found then
       return jsonb_build_object('error', 'not_found');

@@ -1849,7 +1849,9 @@ function realLinkSalon(code,method,raw){
     return sa;
   }).catch(function(err){
     var notFound=!!(err&&err.code==='not_found');
+    var incomplete=!!(err&&err.code==='incomplete');
     var msg=notFound?tr('Nessun salone trovato con il codice «{code}». Controlla il codice sul QR.',{code:code})
+      :incomplete?tr('Il salone non ha ancora compilato la scheda. Chiedi al salone di completare il profilo.')
       :(err&&err.message)||tr('Impossibile leggere la scheda del salone. Riprova.');
     setScanStatus(msg,'err');buzz(60);toast(msg,'err');
     return null;
@@ -1865,7 +1867,12 @@ function openScannedSalon(code){
     var sa=applyRemoteSalon(data,code,'history');
     showTab('c','book');
     toast(tr('Scheda aggiornata: {salon}',{salon:sa.name}),'ok');
-  }).catch(function(err){toast((err&&err.message)||tr('Impossibile aprire la scheda del salone.'),'err')});
+  }).catch(function(err){
+    var msg=(err&&err.code==='incomplete')
+      ?tr('Il salone non ha ancora compilato la scheda. Chiedi al salone di completare il profilo.')
+      :((err&&err.message)||tr('Impossibile aprire la scheda del salone.'));
+    toast(msg,'err');
+  });
 }
 function mapsUrl(o){return 'https://www.google.com/maps/search/?api=1&query='+encodeURIComponent([o.street,o.zip,o.city,o.prov].filter(Boolean).join(' '))}
 function telHref(v){return 'tel:'+String(v||'').replace(/[^\d+]/g,'')}
