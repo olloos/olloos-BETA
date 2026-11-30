@@ -2686,6 +2686,26 @@ function applyRemoteState(state){
   renderAll();aiSeedLogs();
   return true;
 }
+function refreshLinkedSalon(){
+  if(mode!=='real'||!sbReady()||!SB.session())return Promise.resolve(false);
+  var links=(S.links||[]).filter(function(l){return l&&l.code});
+  if(!links.length)return Promise.resolve(false);
+  var code=String((S.salon&&S.salon.code)||'').toUpperCase();
+  var l=links.filter(function(x){return x.code===code})[0]
+    ||links.filter(function(x){return x.favorite})[0]
+    ||links[0];
+  if(!l)return Promise.resolve(false);
+  return SB.getSalonByCode(l.code).then(function(data){
+    if(!data||!String(data.name||'').trim())return false;
+    var norm=normalizeRemoteSalon(data,l.code);
+    S.salon=norm.salon;S.services=norm.services;S.operators=norm.operators;
+    S.activeCode=norm.salon.code;
+    S.link={code:norm.salon.code,method:(S.link&&S.link.method)||l.method||'qr',ts:Date.now()};
+    rememberSalon(norm.salon.code,norm.salon.name,salonAddr(),norm.salon.photo);
+    save();renderAll();
+    return true;
+  }).catch(function(){return false});
+}
 function finishRealAuth(role,profile,after,loginOnly){
   if(!profile)throw new Error(tr('Profilo account non disponibile.'));
   if(profile.role&&profile.role!==role)throw new Error(tr(role==='client'?'Questo account non è registrato come cliente.':'Questo account non è registrato come salone.'));
@@ -2708,6 +2728,8 @@ function finishRealAuth(role,profile,after,loginOnly){
       var u2=authUser(role);
       if(role==='client')authApplyClient(u2);else authApplySalon(u2);
     }
+    return role==='client'?refreshLinkedSalon():Promise.resolve(false);
+  }).then(function(){
     return flushRemoteSave();
   }).catch(function(err){console.warn('OLLOOS · caricamento stato remoto non riuscito',err)});
 }
@@ -2729,6 +2751,8 @@ function restoreRealSession(){
         if(role==='client')authApplyClient(u2);else authApplySalon(u2);
       }
       remoteSyncReady=true;
+      return role==='client'?refreshLinkedSalon():Promise.resolve(false);
+    }).then(function(){
       return flushRemoteSave();
     });
   }).catch(function(err){
