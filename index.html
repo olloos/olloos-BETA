@@ -4166,10 +4166,10 @@ document.addEventListener('click',function(e){
       break}
     case 'scan-torch':{
       if(!scanState.stream)break;
-      var tr=scanState.stream.getVideoTracks()[0];
+      var vtrack=scanState.stream.getVideoTracks()[0];
       scanState.torchOn=!scanState.torchOn;
       try{
-        tr.applyConstraints({advanced:[{torch:scanState.torchOn}]}).then(function(){
+        vtrack.applyConstraints({advanced:[{torch:scanState.torchOn}]}).then(function(){
           el.textContent=scanState.torchOn?'🔦 Torcia accesa':'🔦 Torcia';
         }).catch(function(){scanState.torchOn=false;toast('Torcia non supportata su questa fotocamera','info')});
       }catch(_){toast('Torcia non supportata su questa fotocamera','info')}
