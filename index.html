@@ -2686,6 +2686,28 @@ function applyRemoteState(state){
   renderAll();aiSeedLogs();
   return true;
 }
+function syncBookingToSalon(a){
+  if(mode!=='real'||!sbReady()||!SB.session()||!SB.pushAppointment||!a)return Promise.resolve(false);
+  var code=a.salonCode||(S.salon&&S.salon.code)||'';
+  if(!code)return Promise.resolve(false);
+  var me=getCl(DEMO_CLIENT)||S.clients[0]||{};
+  return SB.pushAppointment(code,a,{name:me.name||'',phone:me.phone||'',email:me.email||''}).then(function(){
+    return true;
+  }).catch(function(err){
+    console.warn('OLLOOS · invio prenotazione al salone non riuscito',err);
+    toast(tr('Prenotazione salvata sul tuo account, ma il salone non è stato avvisato. Riprova o contattalo.'),'err');
+    return false;
+  });
+}
+function syncCancelToSalon(a){
+  if(mode!=='real'||!sbReady()||!SB.session()||!SB.cancelAppointment||!a)return Promise.resolve(false);
+  var code=a.salonCode||(S.salon&&S.salon.code)||'';
+  if(!code)return Promise.resolve(false);
+  return SB.cancelAppointment(code,a.id).catch(function(err){
+    console.warn('OLLOOS · disdetta non inviata al salone',err);
+    return false;
+  });
+}
 function refreshLinkedSalon(){
   if(mode!=='real'||!sbReady()||!SB.session())return Promise.resolve(false);
   var links=(S.links||[]).filter(function(l){return l&&l.code});
@@ -4359,6 +4381,7 @@ document.addEventListener('click',function(e){
       S.messages.push({id:uid(),clientId:DEMO_CLIENT,from:'salon',text:'Ciao Chiara, confermato '+sv.name+' '+relDay(date).toLowerCase()+' alle '+na.time+' con '+op.name.split(' ')[0]+'. Ti aspettiamo!',ts:Date.now(),readBySalon:true,readByClient:false});
       var slot=bookSel.slot;bookSel.slot=null;
       save();renderAll();showTab('c','mine');burstAt(el);
+      syncBookingToSalon(na);
       toast(tr('Prenotazione confermata: {service} alle {time}',{service:sv.name,time:slot}),'ok');
       setTimeout(function(){var m2=$('#mine-'+na.id);if(m2){m2.classList.add('flash');m2.scrollIntoView({behavior:'smooth',block:'center'})}},80);
       break}
@@ -4367,7 +4390,7 @@ document.addEventListener('click',function(e){
       snapshotUndo('Appuntamento disdetto');
       ma.status='cancelled';
       pushNotif('↩',tr('Hai disdetto l’appuntamento di {day} alle {time}',{day:relDay(ma.date).toLowerCase(),time:ma.time}));
-      save();renderAll();break}
+      save();renderAll();syncCancelToSalon(ma);break}
     case 'mine-rebook':{
       var ra=getAp(id);if(!ra)break;
       showTab('c','book');

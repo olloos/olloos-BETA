@@ -302,6 +302,48 @@
     });
   }
 
+  function pushAppointment(code, appointment, client) {
+    var clean = String(code == null ? '' : code).trim();
+    if (!clean) return Promise.reject(new Error('Codice salone mancante.'));
+    if (!appointment || !appointment.id) return Promise.reject(new Error('Appuntamento non valido.'));
+    return ensureSession().then(function () {
+      return request('/rest/v1/rpc/push_appointment_to_salon', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: { p_salon_code: clean, p_appointment: appointment, p_client: client || null }
+      });
+    }).then(function (data) {
+      var result = Array.isArray(data) ? data[0] : data;
+      if (!result || result.error) {
+        var err = new Error('Impossibile inviare la prenotazione al salone.');
+        err.code = (result && result.error) || 'unknown';
+        throw err;
+      }
+      return result;
+    });
+  }
+
+  function cancelAppointment(code, appointmentId) {
+    var clean = String(code == null ? '' : code).trim();
+    var id = String(appointmentId == null ? '' : appointmentId).trim();
+    if (!clean || !id) return Promise.reject(new Error('Dati prenotazione mancanti.'));
+    return ensureSession().then(function () {
+      return request('/rest/v1/rpc/cancel_appointment_for_salon', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: { p_salon_code: clean, p_appointment_id: id }
+      });
+    }).then(function (data) {
+      var result = Array.isArray(data) ? data[0] : data;
+      if (!result || result.error) {
+        var err = new Error('Impossibile aggiornare la prenotazione del salone.');
+        err.code = (result && result.error) || 'unknown';
+        throw err;
+      }
+      return result;
+    });
+  }
+
   function clearSession() {
     return writeSession(null);
   }
@@ -319,6 +361,8 @@
     loadState: loadState,
     saveState: saveState,
     getSalonByCode: getSalonByCode,
+    pushAppointment: pushAppointment,
+    cancelAppointment: cancelAppointment,
     clearSession: clearSession,
     refreshSession: refreshSession
   };
