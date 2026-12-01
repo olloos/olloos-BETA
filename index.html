@@ -3924,7 +3924,7 @@ function renderArchive(){
   $('#arToWrap').hidden=!custom;
   var r=arRange(),list=archiveList(),t=archiveTotals(list);
   $('#arRangeLabel').textContent=tr('Periodo selezionato')+': '+(r.from===r.to?fmtDate(r.from):fmtDate(r.from)+' — '+fmtDate(r.to))
-    +' · '+tr('{n} appuntamenti',{n:t.count})+(AR.status?' · '+tr(STLBL[AR.status]):'');
+    +' · '+tr('Appuntamenti')+': '+t.count+(AR.status?' · '+tr(STLBL[AR.status]):'');
   $('#arKpis').innerHTML='<div class="kpi k-p"><span class="kic">🗓</span><span><b>'+t.count+'</b><span>'+tr('Appuntamenti')+'</span></span></div>'
     +'<div class="kpi k-c"><span class="kic">✓</span><span><b>'+t.done+'</b><span>'+tr('Completati')+'</span></span></div>'
     +'<div class="kpi k-a"><span class="kic">€</span><span><b>'+eur(t.total)+'</b><span>'+tr('Incasso')+'</span></span></div>';
