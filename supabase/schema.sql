@@ -845,11 +845,8 @@ begin
     'operatorId', left(coalesce(p_appointment->>'operatorId', ''), 80),
     'date', v_date,
     'time', v_time,
-    'status', case
-      when coalesce(p_appointment->>'status', '') in ('pending', 'confirmed', 'inprogress', 'completed', 'archived', 'cancelled')
-        then p_appointment->>'status'
-      else 'confirmed'
-    end,
+    -- solo il salone può confermare: qualsiasi stato inviato dal cliente viene ignorato
+    'status', 'pending',
     'notes', left(coalesce(p_appointment->>'notes', ''), 500),
     'svName', left(coalesce(p_appointment->>'svName', ''), 80),
     'opName', left(coalesce(p_appointment->>'opName', ''), 80),
