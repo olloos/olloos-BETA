@@ -1066,3 +1066,172 @@ end;
 $$;
 
 grant execute on function public.save_salon_state(jsonb) to authenticated;
+
+-- ============================================================================
+
+-- ============================================================================
+
+-- ============================================================================
+-- SINCRONIZZAZIONE STATO PRENOTAZIONE -> CLIENTE
+-- ============================================================================
+-- CONFERMA / CAMBIO STATO DI UNA PRENOTAZIONE, CON SINCRONIZZAZIONE AL CLIENTE
+-- Quando il salone conferma (o annulla/completa) una prenotazione arrivata da un
+-- cliente reale (clientId "cli-<uuid>"), lo stato viene aggiornato anche nello
+-- stato del cliente e gli arriva una notifica.
+-- ============================================================================
+
+create or replace function public.sync_appointment_status(
+  p_salon_code text,
+  p_appointment_id text,
+  p_status text
+)
+returns jsonb
+language plpgsql
+security definer
+set search_path = public
+as $$
+declare
+  v_uid uuid := auth.uid();
+  v_owner uuid;
+  v_state jsonb;
+  v_appt jsonb;
+  v_client_id text;
+  v_hex text;
+  v_client_uid uuid;
+  v_client_state jsonb;
+  v_client_new jsonb;
+  v_local_client text := 'cl4';
+  v_status text := lower(trim(coalesce(p_status, '')));
+  v_icon text;
+  v_text text;
+begin
+  if v_uid is null then
+    return jsonb_build_object('error', 'auth_required');
+  end if;
+  if v_status not in ('pending', 'confirmed', 'inprogress', 'completed', 'archived', 'cancelled') then
+    return jsonb_build_object('error', 'invalid_status');
+  end if;
+  if p_appointment_id is null or trim(p_appointment_id) = '' then
+    return jsonb_build_object('error', 'missing_id');
+  end if;
+
+  select us.user_id, us.state into v_owner, v_state
+  from public.user_states us
+  join public.profiles p on p.id = us.user_id and p.role = 'salon'
+  where upper(trim(us.state->'salon'->>'code')) = upper(trim(coalesce(p_salon_code, '')))
+    and coalesce(us.state->>'demo', '') <> 'true'
+  limit 1;
+
+  if v_owner is null then
+    return jsonb_build_object('error', 'not_found');
+  end if;
+  if v_owner <> v_uid then
+    return jsonb_build_object('error', 'not_owner');
+  end if;
+
+  select e into v_appt
+  from jsonb_array_elements(coalesce(v_state->'appointments', '[]'::jsonb)) e
+  where e->>'id' = trim(p_appointment_id)
+  limit 1;
+
+  if v_appt is null then
+    return jsonb_build_object('error', 'appointment_not_found');
+  end if;
+
+  v_client_id := coalesce(v_appt->>'clientId', '');
+
+  -- stato del salone (se l'appuntamento è ancora presente)
+  update public.user_states
+  set state = jsonb_set(state, '{appointments}', (
+        select coalesce(jsonb_agg(
+                 case when e->>'id' = trim(p_appointment_id)
+                        then jsonb_set(e, '{status}', to_jsonb(v_status))
+                        else e end
+                 order by ord), '[]'::jsonb)
+        from jsonb_array_elements(coalesce(state->'appointments', '[]'::jsonb)) with ordinality as t(e, ord)
+      )),
+      updated_at = now()
+  where user_id = v_owner;
+
+  -- solo le prenotazioni arrivate da un cliente reale hanno cli-<32 hex>
+  if v_client_id not like 'cli-%' then
+    return jsonb_build_object('ok', true, 'client', false);
+  end if;
+  v_hex := substr(v_client_id, 5);
+  if v_hex !~ '^[0-9a-fA-F]{32}$' then
+    return jsonb_build_object('ok', true, 'client', false);
+  end if;
+  v_client_uid := (substr(v_hex, 1, 8) || '-' || substr(v_hex, 9, 4) || '-' || substr(v_hex, 13, 4)
+                   || '-' || substr(v_hex, 17, 4) || '-' || substr(v_hex, 21, 12))::uuid;
+
+  select state into v_client_state from public.user_states where user_id = v_client_uid;
+  if v_client_state is null then
+    return jsonb_build_object('ok', true, 'client', false);
+  end if;
+
+  -- il cliente usa un id locale nei propri appuntamenti: non il cli-<uuid> del salone
+  select e->>'id' into v_local_client
+  from jsonb_array_elements(coalesce(v_client_state->'clients', '[]'::jsonb)) e
+  where coalesce(e->>'id', '') not like 'cli-%'
+  limit 1;
+  v_local_client := coalesce(nullif(v_local_client, ''), 'cl4');
+
+  v_icon := case v_status
+              when 'confirmed' then '✅'
+              when 'cancelled' then '↩'
+              when 'completed' then '🎉'
+              else '📅'
+            end;
+  v_text := case v_status
+              when 'confirmed' then 'Appuntamento confermato dal salone: '
+                                    || coalesce(nullif(v_appt->>'svName', ''), 'servizio')
+                                    || ' il ' || coalesce(v_appt->>'date', '')
+                                    || ' alle ' || coalesce(v_appt->>'time', '')
+              when 'cancelled' then 'Il salone ha annullato l''appuntamento del '
+                                    || coalesce(v_appt->>'date', '')
+                                    || ' alle ' || coalesce(v_appt->>'time', '')
+              when 'completed' then 'Servizio completato: '
+                                    || coalesce(nullif(v_appt->>'svName', ''), 'servizio')
+              else 'Appuntamento aggiornato: '
+                   || coalesce(nullif(v_appt->>'svName', ''), 'servizio')
+            end;
+
+  if exists (
+    select 1 from jsonb_array_elements(coalesce(v_client_state->'appointments', '[]'::jsonb)) e
+    where e->>'id' = trim(p_appointment_id)
+  ) then
+    v_client_new := jsonb_set(v_client_state, '{appointments}', (
+      select coalesce(jsonb_agg(
+               case when e->>'id' = trim(p_appointment_id)
+                      then jsonb_set(e, '{status}', to_jsonb(v_status))
+                      else e end
+               order by ord), '[]'::jsonb)
+      from jsonb_array_elements(coalesce(v_client_state->'appointments', '[]'::jsonb)) with ordinality as t(e, ord)
+    ));
+  else
+    -- il cliente può non avere ancora la copia locale: la recupera dal salone
+    v_client_new := jsonb_set(v_client_state, '{appointments}',
+      coalesce(v_client_state->'appointments', '[]'::jsonb)
+      || jsonb_build_array(jsonb_set(
+           jsonb_set(v_appt, '{clientId}', to_jsonb(v_local_client)),
+           '{status}', to_jsonb(v_status)
+         ))
+    );
+  end if;
+  v_client_new := jsonb_set(v_client_new, '{notifications}', jsonb_build_array(jsonb_build_object(
+    'id', 'n-' || trim(p_appointment_id) || '-' || v_status || '-' || (extract(epoch from now())::bigint),
+    'icon', v_icon,
+    'text', v_text,
+    'ts', (extract(epoch from now()) * 1000)::bigint,
+    'read', false
+  )) || coalesce(v_client_state->'notifications', '[]'::jsonb));
+
+  update public.user_states
+  set state = v_client_new, updated_at = now()
+  where user_id = v_client_uid;
+
+  return jsonb_build_object('ok', true, 'client', true);
+end;
+$$;
+
+grant execute on function public.sync_appointment_status(text, text, text) to authenticated;

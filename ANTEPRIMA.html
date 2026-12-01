@@ -596,6 +596,11 @@ noscript{display:block;padding:2rem;text-align:center;color:var(--amber)}
 .fgroup select,.fgroup input{width:100%;background:var(--bg0);border:1px solid var(--line2);border-radius:10px;color:var(--ink);padding:.7rem .9rem;font-size:.92rem;transition:border-color .2s}
 .fgroup select:focus,.fgroup input:focus{border-color:rgba(255,255,255,.5);outline:none}
 .fgroup select option{background:var(--bg2)}
+.ar-filters .fgroup{min-width:9.5rem;margin:0;flex:1 1 9.5rem}
+.ar-filters .fgroup[hidden]{display:none}
+.ar-row{display:grid;grid-template-columns:auto 1fr auto auto;gap:1rem;align-items:center;background:linear-gradient(160deg,var(--bg2),var(--bg1));border:1px solid var(--line2);border-radius:var(--r2);padding:.85rem 1.1rem}
+.ar-row b{font-size:.9rem}.ar-row small{display:block;color:var(--mut);font-size:.76rem;margin-top:.2rem}
+.ar-range{font-family:var(--mono);font-size:.8rem;color:var(--dim);margin:.1rem 0 1.1rem}
 .slotgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(76px,1fr));gap:.5rem}
 .slot{background:var(--bg0);border:1px solid var(--line2);border-radius:9px;color:var(--mut);padding:.55rem .3rem;font-family:var(--mono);font-size:.84rem;font-weight:700;transition:all .15s}
 .slot:hover{border-color:#fff;color:#fff;transform:translateY(-2px)}
@@ -1022,6 +1027,7 @@ noscript{display:block;padding:2rem;text-align:center;color:var(--amber)}
       <button class="tab" data-act="tab" data-set="s" data-tab="team">👥 Team</button>
       <button class="tab" data-act="tab" data-set="s" data-tab="hours">🏖 Orari &amp; Ferie</button>
       <button class="tab" data-act="tab" data-set="s" data-tab="clients">🗂 Clienti</button>
+      <button class="tab" data-act="tab" data-set="s" data-tab="archive">📦 Archivio</button>
       <button class="tab" data-act="tab" data-set="s" data-tab="services">✂ Servizi</button>
       <button class="tab" data-act="tab" data-set="s" data-tab="qr">🔗 QR &amp; Link</button>
       <button class="tab" data-act="tab" data-set="s" data-tab="profile">🏛 Profilo Attività</button>
@@ -1179,6 +1185,40 @@ noscript{display:block;padding:2rem;text-align:center;color:var(--amber)}
         <input class="finput" id="clSearch" type="search" placeholder="Cerca nome, telefono o email…">
       </div></div>
       <div class="tlist" id="clientList"></div>
+    </section>
+
+    <section class="panel" id="sp-archive">
+      <div class="phead">
+        <div><h2>Archivio Appuntamenti</h2><p class="psub">Scarica l'archivio salvato per giorno, settimana, mese, anno oppure scegli tu la data di inizio e di fine. Filtra per stato, annota l'anteprima e scarica in CSV o JSON.</p></div>
+        <div class="phead-actions">
+          <button class="btn btn-brand btn-sm" data-act="ar-export-csv">⬇ Scarica CSV</button>
+          <button class="btn btn-ghost btn-sm" data-act="ar-export-json">⬇ Scarica JSON</button>
+        </div>
+      </div>
+      <div class="filters ar-filters">
+        <div class="fgroup"><label for="arPeriod">Periodo</label><select id="arPeriod" class="fsel">
+          <option value="day">Giornaliero</option>
+          <option value="week">Settimanale</option>
+          <option value="month" selected>Mensile</option>
+          <option value="year">Annuale</option>
+          <option value="custom">Da una data a un'altra</option>
+        </select></div>
+        <div class="fgroup" id="arDateWrap"><label for="arDate">Data di riferimento</label><input type="date" id="arDate"></div>
+        <div class="fgroup" id="arFromWrap" hidden><label for="arFrom">Dal</label><input type="date" id="arFrom"></div>
+        <div class="fgroup" id="arToWrap" hidden><label for="arTo">Al</label><input type="date" id="arTo"></div>
+        <div class="fgroup"><label for="arStatus">Stato</label><select id="arStatus" class="fsel">
+          <option value="">Tutti gli stati</option>
+          <option value="pending">Da confermare</option>
+          <option value="confirmed">Confermato</option>
+          <option value="inprogress">In corso</option>
+          <option value="completed">Completato</option>
+          <option value="archived">Archiviato</option>
+          <option value="cancelled">Disdetto</option>
+        </select></div>
+      </div>
+      <p class="ar-range" id="arRangeLabel"></p>
+      <div class="kpis" id="arKpis"></div>
+      <div class="tlist" id="arList"></div>
     </section>
 
     <section class="panel" id="sp-services">
@@ -1393,7 +1433,7 @@ noscript{display:block;padding:2rem;text-align:center;color:var(--amber)}
             <div class="fgroup"><label for="bkDate">Data</label><input type="date" id="bkDate"></div>
             <div class="fgroup"><label>Orario disponibile · calcolo automatico</label><div class="slotgrid" id="bkSlots"></div></div>
             <div class="book-summary" id="bkSummary"></div>
-            <button class="btn btn-white" style="width:100%;margin-top:1.2rem" id="bkConfirm" data-act="book-confirm" disabled>Conferma Prenotazione</button>
+            <button class="btn btn-white" style="width:100%;margin-top:1.2rem" id="bkConfirm" data-act="book-confirm" disabled>Invia richiesta di prenotazione</button>
           </div>
         </div>
         <aside class="salon-card">
@@ -2349,7 +2389,33 @@ window.OLLOOS_TR = Object.assign(window.OLLOOS_TR || {}, {
 "Il salone non ha ancora compilato la scheda. Chiedi al salone di completare il profilo.":{en:"This salon hasn't completed its sheet yet. Ask the salon to finish its profile.",fr:"Ce salon n'a pas encore complété sa fiche. Demandez au salon de terminer son profil.",es:"Este salón aún no ha completado su ficha. Pide al salón que complete su perfil.",pt:"Este salão ainda não completou a ficha. Peça ao salão para completar o perfil.",de:"Dieser Salon hat sein Profil noch nicht ausgefüllt. Bitte den Salon, das Profil zu vervollständigen.",ar:"لم يكمل هذا الصالون ملفه بعد. اطلب من الصالون إكمال ملفه."},
 "Per oggi gli orari sono terminati. Scegli un altro giorno o tocca «Prossimo giorno aperto».":{en:"Today's opening hours are over. Pick another day or tap «Next open day».",fr:"Les horaires d'aujourd'hui sont terminés. Choisissez un autre jour ou touchez « Jour ouvert suivant ».",es:"El horario de hoy ha terminado. Elige otro día o toca «Siguiente día abierto».",pt:"O horário de hoje terminou. Escolha outro dia ou toque em «Próximo dia aberto».",de:"Die Öffnungszeiten für heute sind vorbei. Wähle einen anderen Tag oder tippe auf «Nächster offener Tag».",ar:"انتهت ساعات العمل اليوم. اختر يومًا آخر أو اضغط على «اليوم المفتوح التالي»."},
 "Scegli un orario libero dall’elenco prima di confermare.":{en:"Pick a free time from the list before confirming.",fr:"Choisissez un horaire libre dans la liste avant de confirmer.",es:"Elige una hora libre de la lista antes de confirmar.",pt:"Escolha um horário livre da lista antes de confirmar.",de:"Wähle vor dem Bestätigen eine freie Uhrzeit aus der Liste.",ar:"اختر وقتًا متاحًا من القائمة قبل التأكيد."},
-"Prenotazione salvata sul tuo account, ma il salone non è stato avvisato. Riprova o contattalo.":{en:"Booking saved to your account, but the salon wasn't notified. Try again or contact the salon.",fr:"Réservation enregistrée sur votre compte, mais le salon n'a pas été prévenu. Réessayez ou contactez-le.",es:"Reserva guardada en tu cuenta, pero el salón no fue avisado. Inténtalo de nuevo o contacta con el salón.",pt:"Marcação guardada na sua conta, mas o salão não foi avisado. Tente novamente ou contacte o salão.",de:"Buchung in deinem Konto gespeichert, aber der Salon wurde nicht benachrichtigt. Versuche es erneut oder kontaktiere den Salon.",ar:"تم حفظ الحجز في حسابك، لكن لم يتم إشعار الصالون. حاول مرة أخرى أو تواصل مع الصالون."}
+"Prenotazione salvata sul tuo account, ma il salone non è stato avvisato. Riprova o contattalo.":{en:"Booking saved to your account, but the salon wasn't notified. Try again or contact the salon.",fr:"Réservation enregistrée sur votre compte, mais le salon n'a pas été prévenu. Réessayez ou contactez-le.",es:"Reserva guardada en tu cuenta, pero el salón no fue avisado. Inténtalo de nuevo o contacta con el salón.",pt:"Marcação guardada na sua conta, mas o salão não foi avisado. Tente novamente ou contacte o salão.",de:"Buchung in deinem Konto gespeichert, aber der Salon wurde nicht benachrichtigt. Versuche es erneut oder kontaktiere den Salon.",ar:"تم حفظ الحجز في حسابك، لكن لم يتم إشعار الصالون. حاول مرة أخرى أو تواصل مع الصالون."},
+"Invia richiesta di prenotazione":{en:"Send booking request",fr:"Envoyer la demande de réservation",es:"Enviar solicitud de reserva",pt:"Enviar pedido de marcação",de:"Buchungsanfrage senden",ar:"إرسال طلب حجز"},
+"Richiesta inviata: {service} {day} alle {time} con {op}. Attendi la conferma del salone.":{en:"Request sent: {service} {day} at {time} with {op}. Wait for the salon's confirmation.",fr:"Demande envoyée : {service} {day} à {time} avec {op}. Attendez la confirmation du salon.",es:"Solicitud enviada: {service} {day} a las {time} con {op}. Espera la confirmación del salón.",pt:"Pedido enviado: {service} {day} às {time} com {op}. Aguarde a confirmação do salão.",de:"Anfrage gesendet: {service} {day} um {time} mit {op}. Warte auf die Bestätigung des Salons.",ar:"تم إرسال الطلب: {service} {day} الساعة {time} مع {op}. انتظر تأكيد الصالون."},
+"Richiesta inviata a {salon}: {service} alle {time}. Ti confermiamo qui.":{en:"Request sent to {salon}: {service} at {time}. We'll confirm here.",fr:"Demande envoyée à {salon} : {service} à {time}. Nous confirmerons ici.",es:"Solicitud enviada a {salon}: {service} a las {time}. Te confirmaremos aquí.",pt:"Pedido enviado a {salon}: {service} às {time}. Confirmaremos aqui.",de:"Anfrage an {salon} gesendet: {service} um {time}. Wir bestätigen hier.",ar:"تم إرسال الطلب إلى {salon}: {service} الساعة {time}. سنؤكد لك هنا."},
+"In attesa di conferma dal salone":{en:"Awaiting salon confirmation",fr:"En attente de confirmation du salon",es:"Esperando confirmación del salón",pt:"A aguardar confirmação do salão",de:"Warte auf Salonbestätigung",ar:"في انتظار تأكيد الصالون"},
+"Archivio Appuntamenti":{en:"Appointment Archive",fr:"Archives des rendez-vous",es:"Archivo de citas",pt:"Arquivo de marcações",de:"Terminarchiv",ar:"أرشيف المواعيد"},
+"Scarica l'archivio salvato per giorno, settimana, mese, anno oppure scegli tu la data di inizio e di fine. Filtra per stato, annota l'anteprima e scarica in CSV o JSON.":{en:"Download the saved archive by day, week, month or year, or pick your own start and end date. Filter by status, preview the rows and export to CSV or JSON.",fr:"Téléchargez l'archive enregistrée par jour, semaine, mois ou année, ou choisissez vos dates de début et de fin. Filtrez par statut, prévisualisez les lignes et exportez en CSV ou JSON.",es:"Descarga el archivo guardado por día, semana, mes o año, o elige tus propias fechas de inicio y fin. Filtra por estado, previsualiza las filas y exporta a CSV o JSON.",pt:"Descarregue o arquivo guardado por dia, semana, mês ou ano, ou escolha as datas de início e fim. Filtre por estado, veja a pré-visualização e exporte em CSV ou JSON.",de:"Lade das gespeicherte Archiv nach Tag, Woche, Monat oder Jahr herunter oder wähle eigene Start- und Enddaten. Filtere nach Status, sieh dir die Zeilen an und exportiere als CSV oder JSON.",ar:"نزّل الأرشيف المحفوظ حسب اليوم أو الأسبوع أو الشهر أو السنة، أو اختر تاريخ البداية والنهاية بنفسك. صفِّ حسب الحالة، وعاين الصفوف، وصدّر إلى CSV أو JSON."},
+"Scarica CSV":{en:"Download CSV",fr:"Télécharger CSV",es:"Descargar CSV",pt:"Descarregar CSV",de:"CSV herunterladen",ar:"تنزيل CSV"},
+"Scarica JSON":{en:"Download JSON",fr:"Télécharger JSON",es:"Descargar JSON",pt:"Descarregar JSON",de:"JSON herunterladen",ar:"تنزيل JSON"},
+"Periodo":{en:"Period",fr:"Période",es:"Período",pt:"Período",de:"Zeitraum",ar:"الفترة"},
+"Giornaliero":{en:"Daily",fr:"Quotidien",es:"Diario",pt:"Diário",de:"Täglich",ar:"يومي"},
+"Settimanale":{en:"Weekly",fr:"Hebdomadaire",es:"Semanal",pt:"Semanal",de:"Wöchentlich",ar:"أسبوعي"},
+"Annuale":{en:"Yearly",fr:"Annuel",es:"Anual",pt:"Anual",de:"Jährlich",ar:"سنوي"},
+"Da una data a un'altra":{en:"Custom date range",fr:"Plage de dates personnalisée",es:"Rango de fechas personalizado",pt:"Intervalo de datas personalizado",de:"Benutzerdefinierter Zeitraum",ar:"نطاق تاريخ مخصص"},
+"Data di riferimento":{en:"Reference date",fr:"Date de référence",es:"Fecha de referencia",pt:"Data de referência",de:"Stichdatum",ar:"تاريخ المرجع"},
+"Dal":{en:"From",fr:"Du",es:"Desde",pt:"De",de:"Von",ar:"من"},
+"Al":{en:"To",fr:"Au",es:"Hasta",pt:"Até",de:"Bis",ar:"إلى"},
+"Periodo selezionato":{en:"Selected period",fr:"Période sélectionnée",es:"Período seleccionado",pt:"Período selecionado",de:"Ausgewählter Zeitraum",ar:"الفترة المحددة"},
+"{n} appuntamenti":{en:"{n} appointments",fr:"{n} rendez-vous",es:"{n} citas",pt:"{n} marcações",de:"{n} Termine",ar:"{n} مواعيد"},
+"Appuntamenti":{en:"Appointments",fr:"Rendez-vous",es:"Citas",pt:"Marcações",de:"Termine",ar:"المواعيد"},
+"Incasso":{en:"Revenue",fr:"Recette",es:"Ingresos",pt:"Receita",de:"Umsatz",ar:"الإيرادات"},
+"Nessun appuntamento in questo periodo":{en:"No appointments in this period",fr:"Aucun rendez-vous dans cette période",es:"No hay citas en este período",pt:"Nenhuma marcação neste período",de:"Keine Termine in diesem Zeitraum",ar:"لا توجد مواعيد في هذه الفترة"},
+"Cambia le date o lo stato, poi scarica l’archivio.":{en:"Change the dates or status, then download the archive.",fr:"Modifiez les dates ou le statut, puis téléchargez l'archive.",es:"Cambia las fechas o el estado y descarga el archivo.",pt:"Altere as datas ou o estado e depois descarregue o arquivo.",de:"Ändere die Daten oder den Status und lade dann das Archiv herunter.",ar:"غيّر التواريخ أو الحالة، ثم نزّل الأرشيف."},
+"Note":{en:"Notes",fr:"Notes",es:"Notas",pt:"Notas",de:"Notizen",ar:"ملاحظات"},
+"Codice":{en:"Code",fr:"Code",es:"Código",pt:"Código",de:"Code",ar:"الرمز"},
+"Prezzo":{en:"Price",fr:"Prix",es:"Precio",pt:"Preço",de:"Preis",ar:"السعر"},
+"Archivio scaricato: {n} appuntamenti · {from} / {to}":{en:"Archive downloaded: {n} appointments · {from} / {to}",fr:"Archive téléchargée : {n} rendez-vous · {from} / {to}",es:"Archivo descargado: {n} citas · {from} / {to}",pt:"Arquivo descarregado: {n} marcações · {from} / {to}",de:"Archiv heruntergeladen: {n} Termine · {from} / {to}",ar:"تم تنزيل الأرشيف: {n} مواعيد · {from} / {to}"}
 });
 
 </script>
@@ -3367,6 +3433,28 @@ window.OLLOOS_CONFIG = {
     });
   }
 
+  function syncAppointmentStatus(code, appointmentId, status) {
+    var clean = String(code == null ? '' : code).trim();
+    var id = String(appointmentId == null ? '' : appointmentId).trim();
+    var st = String(status == null ? '' : status).trim().toLowerCase();
+    if (!clean || !id || !st) return Promise.reject(new Error('Dati appuntamento mancanti.'));
+    return ensureSession().then(function () {
+      return request('/rest/v1/rpc/sync_appointment_status', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: { p_salon_code: clean, p_appointment_id: id, p_status: st }
+      });
+    }).then(function (data) {
+      var result = Array.isArray(data) ? data[0] : data;
+      if (!result || result.error) {
+        var err = new Error('Aggiornamento stato non riuscito.');
+        err.code = (result && result.error) || 'unknown';
+        throw err;
+      }
+      return result;
+    });
+  }
+
   function clearSession() {
     return writeSession(null);
   }
@@ -3387,6 +3475,7 @@ window.OLLOOS_CONFIG = {
     saveSalonState: saveSalonState,
     pushAppointment: pushAppointment,
     cancelAppointment: cancelAppointment,
+    syncAppointmentStatus: syncAppointmentStatus,
     clearSession: clearSession,
     refreshSession: refreshSession
   };
@@ -4589,6 +4678,44 @@ function syncCancelToSalon(a){
     return false;
   });
 }
+function syncStatusToClient(a,status){
+  if(mode!=='real'||realRole!=='salon'||!sbReady()||!SB.session()||!SB.syncAppointmentStatus||!a)return Promise.resolve(false);
+  var code=a.salonCode||(S.salon&&S.salon.code)||'';
+  if(!code)return Promise.resolve(false);
+  return SB.syncAppointmentStatus(code,a.id,status).then(function(res){
+    return !!(res&&res.client);
+  }).catch(function(err){
+    console.warn('OLLOOS · aggiornamento stato al cliente non riuscito',err);
+    return false;
+  });
+}
+var clientRefreshBusy=false;
+function refreshClientState(){
+  if(mode!=='real'||realRole!=='client'||!sbReady()||!SB.session()||clientRefreshBusy)return Promise.resolve(false);
+  clientRefreshBusy=true;
+  return SB.loadState().then(function(st){
+    clientRefreshBusy=false;
+    if(!st||isDemoState(st)||!st.salon)return false;
+    var changed=false;
+    (st.appointments||[]).forEach(function(r){
+      if(!r||!r.id)return;
+      var a=getAp(r.id);
+      if(!a){S.appointments.push(r);changed=true;return}
+      var rank={pending:0,confirmed:1,inprogress:2,completed:3,archived:4,cancelled:5};
+      if(r.status&&r.status!==a.status&&(rank[r.status]!==undefined)&&(rank[r.status]>(rank[a.status]===undefined?-1:rank[a.status]))){
+        a.status=r.status;changed=true;
+      }
+    });
+    var knownN={};
+    (S.notifications||[]).forEach(function(n){knownN[n.id]=1});
+    (st.notifications||[]).forEach(function(n){if(n&&n.id&&!knownN[n.id]){S.notifications.push(n);knownN[n.id]=1;changed=true}});
+    if(changed){
+      S.notifications.sort(function(a,b){return (b.ts||0)-(a.ts||0)});
+      save();renderAll();
+    }
+    return changed;
+  }).catch(function(){clientRefreshBusy=false;return false});
+}
 function refreshLinkedSalon(){
   if(mode!=='real'||!sbReady()||!SB.session())return Promise.resolve(false);
   var links=(S.links||[]).filter(function(l){return l&&l.code});
@@ -4947,6 +5074,8 @@ function showTab(set,tab){
   if(set==='s'&&tab==='qr')drawQR($('#qrCanvas'),240);
   if(set==='s'&&tab==='profile')renderProfile();
   if(set==='s'&&tab==='agenda')refreshSalonState();
+  if(set==='s'&&tab==='archive'){refreshSalonState();renderArchive()}
+  if(set==='c'&&(tab==='mine'||tab==='notif'))refreshClientState();
 }
 
 /* ---------- filters ---------- */
@@ -5546,7 +5675,9 @@ function renderMine(){
     if(!op&&!a.opName)return'';
     var isActive=['pending','confirmed','inprogress'].indexOf(a.status)>=0;
     return '<div class="mine-card" id="mine-'+a.id+'"><div class="mine-date"><b>'+d.getDate()+'</b><span>'+relDay(a.date).split(' ')[0]+' · '+a.time+'</span></div>'
-      +'<div class="mine-info"><b>'+esc(sv?sv.name:a.svName)+' · '+(sv?eur(sv.price):'')+'</b><span>con '+esc(op?op.name:a.opName)+' · '+(sv?sv.dur:'')+' minuti · '+esc(a.salonName||S.salon.name)+'</span></div>'
+      +'<div class="mine-info"><b>'+esc(sv?sv.name:a.svName)+' · '+(sv?eur(sv.price):'')+'</b><span>con '+esc(op?op.name:a.opName)+' · '+(sv?sv.dur:'')+' minuti · '+esc(a.salonName||S.salon.name)+'</span>'
+      +(a.status==='pending'?'<span style="color:var(--amber)"><br>⏳ '+tr('In attesa di conferma dal salone')+'</span>':'')
+      +'</div>'
       +'<div class="mine-acts"><span class="pill st-'+a.status+'"><span class="dot"></span>'+STLBL[a.status]+'</span>'
       +(isActive?'<button class="btn btn-danger btn-xs" data-act="mine-cancel" data-id="'+a.id+'">Disdici</button>':'<button class="btn btn-ghost btn-xs w" data-act="mine-rebook" data-id="'+a.id+'">Prenota di nuovo</button>')+'</div></div>';
   }
@@ -5625,7 +5756,7 @@ function renderAll(){
   renderKPIs();renderClosureNotice();renderAgenda();renderTeam();renderHours();renderClients();renderServices();
   renderOperatorFilter();renderAiSelects();renderWaPreview();
   renderLinkState();renderSalonList();renderQueue();fillBookingSelects();renderSlots();renderMine();renderNotifs();renderChatAll();
-  renderSalonIdentity();renderProfile();renderPrices();
+  renderSalonIdentity();renderProfile();renderPrices();renderArchive();
   $$('.modechip').forEach(function(e){e.textContent=mode==='demo'?tr('DEMO'):tr('REALE');e.classList.toggle('real',mode==='real')});
   if(curView==='salon'&&$('#sp-qr').classList.contains('active'))drawQR($('#qrCanvas'),240);
   if(vacOpId){var vo=getOp(vacOpId);if(vo&&$('#vacList'))renderVacList(vo);else vacOpId=null}
@@ -5649,12 +5780,14 @@ function advanceAppt(id,srcEl){
   if(nx.to==='confirmed')pushNotif('✅',tr('Il tuo appuntamento di {day} alle {time} ({service}) è confermato',{day:relDay(a.date).toLowerCase(),time:a.time,service:(sv?sv.name:'')}));
   if(nx.to==='completed'){pushNotif('💇‍♀️',tr('Servizio completato: {service} · grazie {name}!',{service:(sv?sv.name:''),name:(c?c.name.split(' ')[0]:'')}));burstAt(srcEl)}
   save();renderAll();flashRow(id);
+  syncStatusToClient(a,a.status);
   toast((c?c.name:tr('Appuntamento'))+' → '+tr(STLBL[nx.to]),'ok');
 }
 function deleteAppt(id){
   var a=getAp(id);if(!a)return;
   var c=getCl(a.clientId);
   snapshotUndo('Appuntamento di '+(c?c.name:'cliente')+' eliminato');
+  syncStatusToClient(a,'cancelled');
   S.appointments=S.appointments.filter(function(x){return x.id!==id});
   selected.delete(id);save();renderAll();
 }
@@ -5667,6 +5800,93 @@ function exportCSV(){
   var csv='\uFEFF'+rows.map(function(r){return r.map(function(v){return '"'+String(v).replace(/"/g,'""')+'"'}).join(';')}).join('\r\n');
   download('olloos-agenda-'+todayStr()+'.csv',new Blob([csv],{type:'text/csv;charset=utf-8'}));
   toast(tr('CSV scaricato: {n} righe',{n:rows.length-1}),'ok');
+}
+var AR={period:'month',date:todayStr(),from:'',to:'',status:''};
+function arRange(){
+  var d=parseD(AR.date||todayStr()),a,b;
+  if(AR.period==='day'){a=new Date(d.getFullYear(),d.getMonth(),d.getDate());b=new Date(a)}
+  else if(AR.period==='week'){
+    var wd=(d.getDay()+6)%7;
+    a=new Date(d.getFullYear(),d.getMonth(),d.getDate()-wd);
+    b=new Date(a.getFullYear(),a.getMonth(),a.getDate()+6);
+  }
+  else if(AR.period==='year'){a=new Date(d.getFullYear(),0,1);b=new Date(d.getFullYear(),11,31)}
+  else if(AR.period==='custom'){
+    a=parseD(AR.from||todayStr());b=parseD(AR.to||AR.from||todayStr());
+  }
+  else{a=new Date(d.getFullYear(),d.getMonth(),1);b=new Date(d.getFullYear(),d.getMonth()+1,0)}
+  var from=dstr(a),to=dstr(b);
+  if(AR.period==='custom'&&from>to){var swap=from;from=to;to=swap}
+  return {from:from,to:to};
+}
+function archiveList(){
+  var r=arRange();
+  return S.appointments.filter(function(a){
+    return !!a.date&&a.date>=r.from&&a.date<=r.to&&(!AR.status||a.status===AR.status);
+  }).sort(function(a,b){return a.date===b.date?s2m(a.time)-s2m(b.time):(a.date<b.date?-1:1)});
+}
+function archiveTotals(list){
+  var t={count:list.length,done:0,total:0};
+  list.forEach(function(a){
+    if(a.status==='completed'||a.status==='archived'){
+      t.done++;
+      var s=getSv(a.serviceId);t.total+=s?(Number(s.price)||0):0;
+    }
+  });
+  return t;
+}
+function renderArchive(){
+  if(!$('#arPeriod'))return;
+  $('#arPeriod').value=AR.period;
+  $('#arDate').value=AR.date;
+  $('#arFrom').value=AR.from;
+  $('#arTo').value=AR.to;
+  $('#arStatus').value=AR.status;
+  var custom=AR.period==='custom';
+  $('#arDateWrap').hidden=custom;
+  $('#arFromWrap').hidden=!custom;
+  $('#arToWrap').hidden=!custom;
+  var r=arRange(),list=archiveList(),t=archiveTotals(list);
+  $('#arRangeLabel').textContent=tr('Periodo selezionato')+': '+(r.from===r.to?fmtDate(r.from):fmtDate(r.from)+' — '+fmtDate(r.to))
+    +' · '+tr('{n} appuntamenti',{n:t.count})+(AR.status?' · '+tr(STLBL[AR.status]):'');
+  $('#arKpis').innerHTML='<div class="kpi k-p"><span class="kic">🗓</span><span><b>'+t.count+'</b><span>'+tr('Appuntamenti')+'</span></span></div>'
+    +'<div class="kpi k-c"><span class="kic">✓</span><span><b>'+t.done+'</b><span>'+tr('Completati')+'</span></span></div>'
+    +'<div class="kpi k-a"><span class="kic">€</span><span><b>'+eur(t.total)+'</b><span>'+tr('Incasso')+'</span></span></div>';
+  $('#arList').innerHTML=list.length?list.map(function(a){
+    var c=getCl(a.clientId),s=getSv(a.serviceId),o=getOp(a.operatorId);
+    return '<div class="ar-row"><span class="pill st-'+a.status+'"><span class="dot"></span>'+tr(STLBL[a.status]||a.status)+'</span>'
+      +'<span><b>'+esc(fmtDate(a.date))+' · '+esc(a.time)+' · '+esc((s?s.name:a.svName)||'')+'</b>'
+      +'<small>'+esc(c?c.name:(a.clientName||''))+' · '+esc((o?o.name:a.opName)||'')+(s?' · '+eur(s.price):'')+'</small></span>'
+      +'<span class="atime">'+esc(a.date)+'</span><span class="atime">'+esc(a.time)+'</span></div>';
+  }).join(''):'<div class="empty"><span class="eic">📦</span><b>'+tr('Nessun appuntamento in questo periodo')+'</b><p>'+tr('Cambia le date o lo stato, poi scarica l’archivio.')+'</p></div>';
+}
+function exportArchive(kind){
+  var r=arRange(),list=archiveList();
+  if(!list.length){toast(tr('Nessun appuntamento in questo periodo'),'info');return}
+  var stamp=r.from===r.to?r.from:(r.from+'_'+r.to);
+  var rowsData=list.map(function(a){
+    var c=getCl(a.clientId),s=getSv(a.serviceId),o=getOp(a.operatorId);
+    return {
+      date:a.date,time:a.time,client:c?c.name:(a.clientName||''),phone:c?c.phone:'',email:c?c.email:'',
+      service:(s?s.name:a.svName)||'',operator:(o?o.name:a.opName)||'',duration:s?s.dur:'',
+      price:s?s.price:'',currency:(window.I18N?I18N.getCurrency():'EUR'),status:a.status,
+      statusLabel:tr(STLBL[a.status]||a.status),notes:a.notes||'',salon:S.salon.name,code:S.salon.code
+    };
+  });
+  if(kind==='json'){
+    var payload={salon:S.salon.name,code:S.salon.code,from:r.from,to:r.to,status:AR.status||'all',
+      exportedAt:new Date().toISOString(),count:list.length,total:archiveTotals(list).total,appointments:rowsData};
+    download('olloos-archivio-'+stamp+'.json',new Blob([JSON.stringify(payload,null,2)],{type:'application/json;charset=utf-8'}));
+  }else{
+    var header=[tr('Data'),tr('Ora'),tr('Cliente'),tr('Telefono'),tr('Email'),tr('Servizio'),tr('Operatore'),tr('Durata (min)'),tr('Prezzo'),tr('Stato'),tr('Note'),tr('Salone'),tr('Codice')];
+    var rows=[header];
+    rowsData.forEach(function(x){
+      rows.push([x.date,x.time,x.client,x.phone,x.email,x.service,x.operator,x.duration,x.price+' '+x.currency,x.statusLabel,x.notes,x.salon,x.code]);
+    });
+    var csv='\uFEFF'+rows.map(function(row){return row.map(function(v){return '"'+String(v==null?'':v).replace(/"/g,'""')+'"'}).join(';')}).join('\r\n');
+    download('olloos-archivio-'+stamp+'.csv',new Blob([csv],{type:'text/csv;charset=utf-8'}));
+  }
+  toast(tr('Archivio scaricato: {n} appuntamenti · {from} / {to}',{n:list.length,from:r.from,to:r.to}),'ok');
 }
 function copyText(txt,msg){
   var done=function(){toast(msg||'Copiato negli appunti','ok')};
@@ -6163,28 +6383,31 @@ document.addEventListener('click',function(e){
       sendChat(role,role==='salon'?chatSel:DEMO_CLIENT,txt);break}
     case 'bulk-clear':selected.clear();renderAgenda();break;
     case 'bulk-confirm':{
-      var n=0;selected.forEach(function(i){var a=getAp(i);if(a&&a.status==='pending'){a.status='confirmed';n++}});
+      var n=0;selected.forEach(function(i){var a=getAp(i);if(a&&a.status==='pending'){a.status='confirmed';n++;syncStatusToClient(a,a.status)}});
       if(n){pushNotif('✅',tr('{n} appuntamenti confermati',{n:n}));save();selected.clear();renderAll();toast(tr('{n} appuntamenti confermati',{n:n}),'ok')}
       else toast('Nessuno stato «Da confermare» nella selezione','info');
       break}
     case 'bulk-archive':{
       var ids=Array.from(selected);if(!ids.length)break;
       snapshotUndo(ids.length+' appuntamenti archiviati');
-      ids.forEach(function(i){var a=getAp(i);if(a)a.status='archived'});
+      ids.forEach(function(i){var a=getAp(i);if(a){a.status='archived';syncStatusToClient(a,a.status)}});
       selected.clear();save();renderAll();break}
     case 'bulk-delete':{
       var n2=selected.size;if(!n2)break;
       snapshotUndo(n2+' appuntamenti eliminati');
+      selected.forEach(function(i){var a=getAp(i);if(a)syncStatusToClient(a,'cancelled')});
       S.appointments=S.appointments.filter(function(a){return !selected.has(a.id)});
       selected.clear();save();renderAll();break}
     case 'close-day':{
       var t=todayStr(),done=S.appointments.filter(function(a){return a.date===t&&a.status==='completed'});
       if(!done.length){toast('Nessun appuntamento completato da archiviare oggi','info');break}
       snapshotUndo('Giornata chiusa: '+done.length+' turni archiviati');
-      done.forEach(function(a){a.status='archived'});
+      done.forEach(function(a){a.status='archived';syncStatusToClient(a,a.status)});
       pushNotif('🌙',tr('Giornata chiusa: {n} appuntamenti archiviati. A domani!',{n:done.length}));
       save();renderAll();break}
     case 'csv':exportCSV();break;
+    case 'ar-export-csv':exportArchive('csv');break;
+    case 'ar-export-json':exportArchive('json');break;
     case 'new-appt':openNewAppt();break;
     case 'op-toggle':{var o=getOp(id);if(o){if(inVacation(o,todayStr())){toast(tr('{name} è in ferie oggi: gestisci i periodi dal profilo 🏖',{name:o.name}),'info');break}o.active=!o.active;save();renderAll();toast(o.name+' → '+tr(o.active?'Attivo':'In pausa'),'info')}break}
     case 'op-edit':openOpForm(getOp(id));break;
@@ -6292,14 +6515,13 @@ document.addEventListener('click',function(e){
       var sv=getSv($('#bkService').value),op=getOp($('#bkOperator').value),date=$('#bkDate').value;
       if(!sv||!op){toast('Seleziona servizio e operatore','err');break}
       if(slotsFor(date,op.id,sv.id,null,false).indexOf(bookSel.slot)<0){toast('Slot non più disponibile: scegline un altro','err');renderSlots();break}
-      var na={id:uid(),clientId:DEMO_CLIENT,serviceId:sv.id,operatorId:op.id,date:date,time:bookSel.slot,status:'confirmed',notes:'',svName:sv.name,opName:op.name,salonName:S.salon.name,salonCode:S.salon.code};
+      var na={id:uid(),clientId:DEMO_CLIENT,serviceId:sv.id,operatorId:op.id,date:date,time:bookSel.slot,status:'pending',notes:'',svName:sv.name,opName:op.name,salonName:S.salon.name,salonCode:S.salon.code};
       S.appointments.push(na);
-      pushNotif('📅',tr('Prenotazione confermata: {service} {day} alle {time} con {op}',{service:sv.name,day:relDay(date).toLowerCase(),time:na.time,op:op.name}));
-      S.messages.push({id:uid(),clientId:DEMO_CLIENT,from:'salon',text:'Ciao Chiara, confermato '+sv.name+' '+relDay(date).toLowerCase()+' alle '+na.time+' con '+op.name.split(' ')[0]+'. Ti aspettiamo!',ts:Date.now(),readBySalon:true,readByClient:false});
+      pushNotif('⏳',tr('Richiesta inviata: {service} {day} alle {time} con {op}. Attendi la conferma del salone.',{service:sv.name,day:relDay(date).toLowerCase(),time:na.time,op:op.name}));
       var slot=bookSel.slot;bookSel.slot=null;
       save();renderAll();showTab('c','mine');burstAt(el);
       syncBookingToSalon(na);
-      toast(tr('Prenotazione confermata: {service} alle {time}',{service:sv.name,time:slot}),'ok');
+      toast(tr('Richiesta inviata a {salon}: {service} alle {time}. Ti confermiamo qui.',{salon:S.salon.name,service:sv.name,time:slot}),'ok');
       setTimeout(function(){var m2=$('#mine-'+na.id);if(m2){m2.classList.add('flash');m2.scrollIntoView({behavior:'smooth',block:'center'})}},80);
       break}
     case 'mine-cancel':{
@@ -6322,6 +6544,11 @@ document.addEventListener('click',function(e){
   }
 });
 document.addEventListener('change',function(e){
+  if(e.target.id==='arPeriod'){AR.period=e.target.value;renderArchive();return}
+  if(e.target.id==='arDate'){AR.date=e.target.value||todayStr();renderArchive();return}
+  if(e.target.id==='arFrom'){AR.from=e.target.value;renderArchive();return}
+  if(e.target.id==='arTo'){AR.to=e.target.value;renderArchive();return}
+  if(e.target.id==='arStatus'){AR.status=e.target.value;renderArchive();return}
   if(e.target.classList.contains('row-check')){
     var id=e.target.getAttribute('data-id');
     if(e.target.checked)selected.add(id);else selected.delete(id);
@@ -6355,9 +6582,15 @@ $('#bkService').addEventListener('change',function(){bookSel.slot=null;renderSlo
 $('#bkOperator').addEventListener('change',function(){bookSel.slot=null;renderSlots()});
 $('#bkDate').addEventListener('change',function(){fillBookingSelects();bookSel.slot=null;renderSlots()});
 
-/* il salone riallinea le prenotazioni quando torna sulla scheda */
-window.addEventListener('focus',function(){if(mode==='real'&&realRole==='salon')refreshSalonState()});
-document.addEventListener('visibilitychange',function(){if(!document.hidden&&mode==='real'&&realRole==='salon')refreshSalonState()});
+/* il salone e il cliente riallineano i dati quando tornano sulla scheda */
+window.addEventListener('focus',function(){
+  if(mode!=='real')return;
+  if(realRole==='salon')refreshSalonState();else if(realRole==='client')refreshClientState();
+});
+document.addEventListener('visibilitychange',function(){
+  if(document.hidden||mode!=='real')return;
+  if(realRole==='salon')refreshSalonState();else if(realRole==='client')refreshClientState();
+});
 
 /* profilo */
 PF_FIELDS.forEach(function(k){var el=$('#pf'+k.charAt(0).toUpperCase()+k.slice(1));if(el)el.addEventListener('input',pfTouch)});

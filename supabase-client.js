@@ -362,6 +362,28 @@
     });
   }
 
+  function syncAppointmentStatus(code, appointmentId, status) {
+    var clean = String(code == null ? '' : code).trim();
+    var id = String(appointmentId == null ? '' : appointmentId).trim();
+    var st = String(status == null ? '' : status).trim().toLowerCase();
+    if (!clean || !id || !st) return Promise.reject(new Error('Dati appuntamento mancanti.'));
+    return ensureSession().then(function () {
+      return request('/rest/v1/rpc/sync_appointment_status', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: { p_salon_code: clean, p_appointment_id: id, p_status: st }
+      });
+    }).then(function (data) {
+      var result = Array.isArray(data) ? data[0] : data;
+      if (!result || result.error) {
+        var err = new Error('Aggiornamento stato non riuscito.');
+        err.code = (result && result.error) || 'unknown';
+        throw err;
+      }
+      return result;
+    });
+  }
+
   function clearSession() {
     return writeSession(null);
   }
@@ -382,6 +404,7 @@
     saveSalonState: saveSalonState,
     pushAppointment: pushAppointment,
     cancelAppointment: cancelAppointment,
+    syncAppointmentStatus: syncAppointmentStatus,
     clearSession: clearSession,
     refreshSession: refreshSession
   };
