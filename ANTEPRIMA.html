@@ -5203,6 +5203,7 @@ function authLoginRole(role){
     +'<form id="authForm">'
     +authField('Email','auLoginEmail','email','autocomplete="email"')
     +authField('Password','auPassword','password','autocomplete="current-password"')
+    +'<p style="margin:.35rem 0 0;text-align:right"><a href="#" data-act="auth-forgot" style="color:var(--br2);font-size:.78rem;font-weight:700;text-decoration:none">'+tr('Password dimenticata?')+'</a></p>'
     +'<div class="modal-foot"><button type="button" class="btn btn-ghost btn-sm" data-act="auth-login-open">'+tr('Cambia ruolo')+'</button>'
     +'<button type="button" class="btn btn-ghost btn-sm" data-act="overlay-close">'+tr('Annulla')+'</button>'
     +'<button type="submit" class="btn btn-brand btn-sm">'+tr('Accedi')+'</button></div></form></div>';
