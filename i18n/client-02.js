@@ -109,5 +109,6 @@ window.OLLOOS_TR = Object.assign(window.OLLOOS_TR || {}, {
 "Torna all’accesso":{en:"Back to login",fr:"Retour à la connexion",es:"Volver al acceso",pt:"Voltar ao acesso",de:"Zurück zur Anmeldung",ar:"العودة إلى تسجيل الدخول"},
 "Scegli una nuova password per il tuo account.":{en:"Choose a new password for your account.",fr:"Choisissez un nouveau mot de passe pour votre compte.",es:"Elige una nueva contraseña para tu cuenta.",pt:"Escolha uma nova senha para a sua conta.",de:"Wähle ein neues Passwort für dein Konto.",ar:"اختر كلمة مرور جديدة لحسابك."},
 "Recupero password non riuscito.":{en:"Password recovery failed.",fr:"Échec de la récupération du mot de passe.",es:"No se pudo recuperar la contraseña.",pt:"Não foi possível recuperar a senha.",de:"Passwortwiederherstellung fehlgeschlagen.",ar:"تعذرت استعادة كلمة المرور."},
-"Aggiornamento…":{en:"Updating…",fr:"Mise à jour…",es:"Actualizando…",pt:"A atualizar…",de:"Aktualisierung…",ar:"جارٍ التحديث…"}
+"Aggiornamento…":{en:"Updating…",fr:"Mise à jour…",es:"Actualizando…",pt:"A atualizar…",de:"Aktualisierung…",ar:"جارٍ التحديث…"},
+"Menu":{en:"Menu",fr:"Menu",es:"Menú",pt:"Menu",de:"Menü",ar:"القائمة"}
 });
