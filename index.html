@@ -417,6 +417,29 @@ noscript{display:block;padding:2rem;text-align:center;color:var(--amber)}
 .contactchips{display:flex;gap:.4rem;flex-wrap:wrap}
 .contactchips a,.contactchips span{display:inline-flex;align-items:center;gap:.35rem;font-size:.72rem;font-weight:600;color:var(--mut);border:1px solid var(--line2);background:rgba(255,255,255,.03);border-radius:99px;padding:.28rem .7rem;text-decoration:none;transition:all .18s;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .contactchips a:hover{color:var(--br2);border-color:var(--line);transform:translateY(-1px)}
+.soicon{width:1em;height:1em;display:inline-block;flex:0 0 auto;vertical-align:-.14em;color:currentColor}
+.contactchips a .soicon{width:14px;height:14px}
+.social-editor{display:flex;flex-direction:column;gap:.55rem;margin:.5rem 0 .7rem}
+.social-item{display:grid;grid-template-columns:28px minmax(96px,.7fr) minmax(110px,.8fr) 1.4fr 30px;gap:.45rem;align-items:center;padding:.55rem;border:1px solid var(--line2);border-radius:12px;background:rgba(255,255,255,.025)}
+.social-item .social-ico{display:inline-flex;align-items:center;justify-content:center;width:28px;height:28px;border-radius:9px;background:rgba(47,203,132,.1);color:var(--br2)}
+.social-item .social-ico svg{width:16px;height:16px}
+.social-item input,.social-item select{min-width:0;width:100%;font-size:.8rem;padding:.45rem .55rem}
+.social-item .ibtn{width:30px;height:30px}
+.weekhours{display:grid;grid-template-columns:repeat(auto-fit,minmax(124px,1fr));gap:.45rem}
+.weekday{display:flex;flex-direction:column;gap:.15rem;padding:.5rem .6rem;border:1px solid var(--line2);border-radius:10px;background:rgba(255,255,255,.025)}
+.weekday b{font-size:.72rem;letter-spacing:.03em;color:var(--txt)}
+.weekday span{font-family:var(--mono);font-size:.68rem;color:var(--br2);line-height:1.35}
+.weekday.closed span{color:var(--red)}
+.closures-mini{display:flex;flex-wrap:wrap;gap:.4rem}
+.closure-chip{display:inline-flex;flex-direction:column;gap:.1rem;padding:.4rem .6rem;border:1px solid var(--line2);border-radius:10px;background:rgba(255,255,255,.025);font-size:.72rem;max-width:100%}
+.closure-chip small{font-family:var(--mono);font-size:.64rem;color:var(--mut)}
+.closure-chip.yearly{border-color:rgba(47,203,132,.35);background:rgba(47,203,132,.07)}
+.salon-sched{margin-top:.9rem;padding-top:.8rem;border-top:1px solid var(--line2)}
+.salon-sched h4{font-size:.76rem;text-transform:uppercase;letter-spacing:.08em;color:var(--mut);margin:.6rem 0 .4rem}
+.syncpill{display:inline-flex;align-items:center;gap:.35rem;font-size:.68rem;font-weight:700;color:var(--br2);padding:.25rem .55rem;border:1px solid rgba(47,203,132,.32);border-radius:99px;background:rgba(47,203,132,.08);white-space:nowrap}
+.syncpill[hidden]{display:none}
+.syncpill i{width:6px;height:6px;border-radius:50%;background:var(--br2);box-shadow:0 0 8px var(--br2);animation:pulse 2s infinite}
+.syncpill.busy i{background:var(--amber);box-shadow:0 0 8px var(--amber)}
 
 .qr-wrap{display:grid;grid-template-columns:400px 1fr;gap:1.6rem;align-items:start}
 .qr-card{background:linear-gradient(165deg,var(--bg2),var(--bg1));border:1px solid var(--line);border-radius:var(--r3);padding:1.8rem;text-align:center;box-shadow:var(--sh)}
@@ -786,6 +809,15 @@ noscript{display:block;padding:2rem;text-align:center;color:var(--amber)}
 <noscript>Attiva JavaScript per usare OLLOOS.</noscript>
 <svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>
 <linearGradient id="ollg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#5FE3A1"/><stop offset=".5" stop-color="#35CE88"/><stop offset="1" stop-color="#1F9C68"/></linearGradient>
+<symbol id="so-instagram" viewBox="0 0 24 24"><rect x="2" y="2" width="20" height="20" rx="5" ry="5" fill="none" stroke="currentColor" stroke-width="2"/><circle cx="12" cy="12" r="4.2" fill="none" stroke="currentColor" stroke-width="2"/><circle cx="17.6" cy="6.4" r="1.3" fill="currentColor"/></symbol>
+<symbol id="so-facebook" viewBox="0 0 24 24"><path fill="currentColor" d="M13.5 22v-8h2.8l.4-3.2h-3.2V8.6c0-.9.3-1.6 1.7-1.6h1.6V4.1A22 22 0 0 0 14.6 4C12.4 4 11 5.4 11 8v2.8H8.2V14H11v8h2.5z"/></symbol>
+<symbol id="so-twitter" viewBox="0 0 24 24"><path fill="currentColor" d="M22 5.9c-.7.3-1.5.5-2.3.6a4 4 0 0 0 1.8-2.2c-.8.5-1.7.8-2.6 1a4 4 0 0 0-6.9 3.6A11.4 11.4 0 0 1 3.2 4.8a4 4 0 0 0 1.2 5.4c-.7 0-1.3-.2-1.9-.5a4 4 0 0 0 3.2 4c-.6.2-1.3.2-1.9.1a4 4 0 0 0 3.8 2.8A8 8 0 0 1 2 18.5a11.3 11.3 0 0 0 6.1 1.8c7.4 0 11.4-6.1 11.4-11.4v-.5A8 8 0 0 0 22 5.9z"/></symbol>
+<symbol id="so-x" viewBox="0 0 24 24"><path fill="currentColor" d="M18.2 2H22l-7.8 8.9L23.2 22h-7.2l-5.6-7.4L4 22H.2l8.4-9.6L1.6 2h7.4l5 6.6L18.2 2zm-1.3 18h2L7.5 3.9h-2L16.9 20z"/></symbol>
+<symbol id="so-tiktok" viewBox="0 0 24 24"><path fill="currentColor" d="M16.6 2h-3v13.2a2.5 2.5 0 1 1-2.5-2.5c.3 0 .6 0 .8.1V9.6a5.6 5.6 0 1 0 4.7 5.5V8.6a6.2 6.2 0 0 0 3.6 1.2V6.8a3.6 3.6 0 0 1-3.6-3.6V2z"/></symbol>
+<symbol id="so-linkedin" viewBox="0 0 24 24"><path fill="currentColor" d="M4.9 3a2 2 0 1 0 0 4 2 2 0 0 0 0-4zM3 9h3.8v12H3V9zm5.6 0h3.6v1.7c.6-1 1.8-1.9 3.7-1.9 3.9 0 4.6 2.5 4.6 5.8V21h-3.8v-5.7c0-1.4 0-3.2-2-3.2s-2.3 1.5-2.3 3.1V21H8.6V9z"/></symbol>
+<symbol id="so-youtube" viewBox="0 0 24 24"><path fill="currentColor" d="M22.5 6.5a2.8 2.8 0 0 0-2-2C18.9 4 12 4 12 4s-6.9 0-8.5.5a2.8 2.8 0 0 0-2 2A29 29 0 0 0 1 12a29 29 0 0 0 .5 5.5 2.8 2.8 0 0 0 2 2C5.1 20 12 20 12 20s6.9 0 8.5-.5a2.8 2.8 0 0 0 2-2A29 29 0 0 0 23 12a29 29 0 0 0-.5-5.5zM9.8 15.1V8.9L15.6 12l-5.8 3.1z"/></symbol>
+<symbol id="so-whatsapp" viewBox="0 0 24 24"><path fill="currentColor" d="M12 2a10 10 0 0 0-8.6 15L2 22l5.2-1.4A10 10 0 1 0 12 2zm0 18a8 8 0 0 1-4.1-1.1l-.3-.2-3.1.8.8-3-.2-.3A8 8 0 1 1 12 20zm4.4-5.9c-.2-.1-1.4-.7-1.6-.8-.2-.1-.4-.1-.5.1-.2.2-.6.8-.7 1-.1.2-.3.2-.5.1-.2-.1-.9-.3-1.7-1-.6-.5-1-1.2-1.2-1.4-.1-.2 0-.4.1-.5l.4-.5c.1-.1.1-.2.2-.3 0-.1 0-.3 0-.4l-.8-1.8c-.2-.5-.4-.4-.5-.4h-.5c-.2 0-.5.1-.7.3-.3.3-1 1-1 2.5s1.1 2.9 1.2 3.1c.1.2 2.1 3.2 5.1 4.5.7.3 1.3.5 1.7.6.7.2 1.4.2 1.9.1.6-.1 1.4-.6 1.6-1.2.2-.6.2-1.1.2-1.2-.1-.2-.2-.2-.4-.3z"/></symbol>
+<symbol id="so-globe" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10" fill="none" stroke="currentColor" stroke-width="2"/><path fill="none" stroke="currentColor" stroke-width="2" d="M2 12h20M12 2c3 3 4.5 6.5 4.5 10S15 19 12 22c-3-3-4.5-6.5-4.5-10S9 5 12 2z"/></symbol>
 </defs></svg>
 <div class="bgfx"><div class="orb o1"></div><div class="orb o2"></div><div class="orb o3"></div></div>
 <div class="grain"></div>
@@ -1017,6 +1049,7 @@ noscript{display:block;padding:2rem;text-align:center;color:var(--amber)}
         <button data-act="nav-view" data-view="client">Cliente ⇄</button>
       </div>
       <span class="modechip" id="modeChipS">DEMO</span>
+      <span class="syncpill" data-sync-pill hidden><i></i><span data-sync-text></span></span>
       <button class="btn btn-ghost btn-xs" data-act="locale-open" aria-label="Lingua e valuta">🌐 <span data-locale-label>IT · EUR</span></button>
       <button class="btn btn-ghost btn-xs" data-act="auth-logout" data-role="salon" aria-label="Esci dal salone">⇥ Esci</button>
       <span class="clock" id="clockS">--:--:--</span>
@@ -1291,6 +1324,12 @@ noscript{display:block;padding:2rem;text-align:center;color:var(--amber)}
             <span id="pfMeterTxt">Completezza profilo</span>
           </div>
           <div class="pf-missing" id="pfMissing"></div>
+          <div class="wa-config pf-sched" style="margin-top:1rem">
+            <h3>Orari di apertura</h3>
+            <div id="pfWeekHours"></div>
+            <h3 style="margin-top:1rem">Chiusure e ferie</h3>
+            <div id="pfClosures"></div>
+          </div>
         </aside>
         <div class="pf-main">
           <div class="wa-config">
@@ -1336,7 +1375,12 @@ noscript{display:block;padding:2rem;text-align:center;color:var(--amber)}
               <div class="fgroup" id="g_pfEmail"><label for="pfEmail">Email attività</label><input id="pfEmail" type="email" maxlength="60"><span class="ferr" id="e_pfEmail"></span></div>
               <div class="fgroup" id="g_pfWeb"><label for="pfWeb">Sito web</label><input id="pfWeb" maxlength="80"><span class="ferr" id="e_pfWeb"></span></div>
             </div>
-            <div class="fgroup"><label for="pfInsta">Instagram / social</label><input id="pfInsta" maxlength="40"><span class="fhint">Mostrato come link nella scheda cliente.</span></div>
+            <div class="fgroup">
+              <label>Profili social</label>
+              <p class="fhint">Instagram, Facebook, Twitter/X e altri: ogni profilo compare con l’icona del social nella scheda cliente.</p>
+              <div class="social-editor" id="socialEditor"></div>
+              <button type="button" class="btn btn-ghost btn-sm" data-act="social-add">＋ Aggiungi un altro profilo</button>
+            </div>
           </div>
           <div class="wa-config">
             <h3>Dati fiscali</h3>
@@ -1394,6 +1438,7 @@ noscript{display:block;padding:2rem;text-align:center;color:var(--amber)}
         <button class="on-c" data-act="nav-view" data-view="client">Cliente</button>
       </div>
       <span class="modechip" id="modeChipC">DEMO</span>
+      <span class="syncpill" data-sync-pill hidden><i></i><span data-sync-text></span></span>
       <button class="btn btn-ghost btn-xs" data-act="locale-open" aria-label="Lingua e valuta">🌐 <span data-locale-label>IT · EUR</span></button>
       <button class="btn btn-ghost btn-xs" data-act="auth-logout" data-role="client" aria-label="Esci dal portale cliente">⇥ Esci</button>
       <span class="clock" id="clockC">--:--:--</span>
@@ -1444,6 +1489,7 @@ noscript{display:block;padding:2rem;text-align:center;color:var(--amber)}
             <p class="addr" id="salonCardAddr"></p>
             <p class="hoursline" id="bookHoursLine">Oggi: —</p>
             <div class="contactchips" id="salonContacts"></div>
+            <div class="salon-sched" id="salonSchedule"></div>
             <div class="srow">
               <a class="btn btn-ghost btn-xs" id="salonMapsLink" href="#" target="_blank" rel="noopener">📍 Google Maps</a>
               <button class="btn btn-ghost btn-xs w" data-act="chat-open">💬 Chat con il salone</button>
@@ -1577,6 +1623,17 @@ function nowM(){var d=new Date();return d.getHours()*60+d.getMinutes()}
 var MON=['gen','feb','mar','apr','mag','giu','lug','ago','set','ott','nov','dic'];
 var DAYS=['Dom','Lun','Mar','Mer','Gio','Ven','Sab'];
 var DAYS_FULL=['Domenica','Lunedì','Martedì','Mercoledì','Giovedì','Venerdì','Sabato'];
+var SOCIAL_TYPES=[
+  {id:'instagram',label:'Instagram',icon:'so-instagram',placeholder:'@nome oppure URL'},
+  {id:'facebook',label:'Facebook',icon:'so-facebook',placeholder:'@nome oppure URL'},
+  {id:'twitter',label:'Twitter / X',icon:'so-twitter',placeholder:'@nome oppure URL'},
+  {id:'x',label:'X',icon:'so-x',placeholder:'@nome oppure URL'},
+  {id:'tiktok',label:'TikTok',icon:'so-tiktok',placeholder:'@nome oppure URL'},
+  {id:'linkedin',label:'LinkedIn',icon:'so-linkedin',placeholder:'@nome oppure URL'},
+  {id:'youtube',label:'YouTube',icon:'so-youtube',placeholder:'@nome oppure URL'},
+  {id:'whatsapp',label:'WhatsApp',icon:'so-whatsapp',placeholder:'+39 333 1234567'},
+  {id:'other',label:'Altro',icon:'so-globe',placeholder:'https://…'}
+];
 function fmtDate(s){if(window.I18N)return I18N.date(s);var d=parseD(s);return DAYS[d.getDay()]+' '+d.getDate()+' '+MON[d.getMonth()]}
 function fmtMD(s){if(window.I18N)return I18N.date(s,'md');var d=parseD(s);return d.getDate()+' '+MON[d.getMonth()]}
 function relDay(s){var t=window.I18N?I18N.t:function(x){return x};return s===todayStr()?t('Oggi'):s===tomorrowStr()?t('Domani'):fmtDate(s)}
@@ -1641,6 +1698,7 @@ function seed(){
       street:'Via Solferino 18',city:'Milano',zip:'20121',prov:'MI',
       fixed:'+39 02 8901 2345',mobile:'+39 333 123 4567',
       email:'info@atelierbrera.it',web:'atelierbrera.it',insta:'@atelierbrera',
+      socials:[{id:'soc-demo-ig',type:'instagram',label:'Instagram',url:'@atelierbrera'}],
       vat:'12345678903',sdi:'M5UXCR1',
       addr:'Via Solferino 18, 20121 Milano MI',
       hours:defaultHours(),closedDays:[1],
@@ -1718,7 +1776,7 @@ function emptyState(){
   var code='OLLOOS-'+uid().slice(-6).toUpperCase();
   return {
     demo:false,
-    salon:{name:'',code:code,photo:null,legal:'',desc:'',street:'',city:'',zip:'',prov:'',fixed:'',mobile:'',email:'',web:'',insta:'',vat:'',sdi:'',addr:'',owner:'',hours:defaultHours(),closedDays:[],closures:[]},
+    salon:{name:'',code:code,photo:null,legal:'',desc:'',street:'',city:'',zip:'',prov:'',fixed:'',mobile:'',email:'',web:'',insta:'',socials:[],vat:'',sdi:'',addr:'',owner:'',hours:defaultHours(),closedDays:[],closures:[]},
     link:null,
     activeCode:code,
     favorite:'',
@@ -1750,6 +1808,9 @@ function migrate(s){
     sa.city=rest.join(' ');
   }
   ['city','zip','prov','fixed','mobile','email','web','insta','vat','sdi'].forEach(function(k){if(sa[k]===undefined)sa[k]=''});
+  sa.socials=normalizeSocials(sa,true);
+  var legacyIg=sa.socials.filter(function(x){return x.type==='instagram'})[0];
+  if(!sa.insta&&legacyIg)sa.insta=legacyIg.url;
   sa.addr=salonAddrOf(sa);
   if(s.link===undefined)s.link={code:sa.code,method:'qr',ts:Date.now()};
   if(!Array.isArray(s.links))s.links=[];
@@ -1811,6 +1872,7 @@ function switchMode(m){
   if(typeof pfInit==='function')pfInit();
   if(typeof renderAll==='function')renderAll();
   if(typeof aiSeedLogs==='function')aiSeedLogs();
+  if(typeof updateAutoSyncPill==='function')updateAutoSyncPill(false);
   return true;
 }
 
@@ -1850,11 +1912,14 @@ function normalizeRemoteSalon(data,fallbackCode){
     name:d.name||'',code:code,photo:d.photo||null,legal:'',desc:d.description||'',
     street:d.street||'',city:d.city||'',zip:d.zip||'',prov:d.prov||'',
     fixed:d.fixed||'',mobile:d.mobile||'',email:d.email||'',web:d.web||'',insta:d.insta||'',
+    socials:normalizeSocials({socials:d.socials,insta:d.insta},true),
     vat:'',sdi:'',addr:'',owner:'',
     hours:(d.hours&&d.hours.morning&&d.hours.afternoon)?d.hours:defaultHours(),
     closedDays:Array.isArray(d.closedDays)?d.closedDays.map(function(x){return Number(x)}):[],
     closures:(Array.isArray(d.closures)?d.closures:[]).map(function(c){return {id:String(c.id||uid()),label:c.label||'',from:c.from||'',to:c.to||'',yearly:!!c.yearly}})
   };
+  var remoteIg=sa.socials.filter(function(x){return x.type==='instagram'})[0];
+  if(!sa.insta&&remoteIg)sa.insta=remoteIg.url;
   sa.addr=salonAddrOf(sa);
   return {
     salon:sa,
@@ -2801,9 +2866,12 @@ function refreshLinkedSalon(){
     ||links.filter(function(x){return x.favorite})[0]
     ||links[0];
   if(!l)return Promise.resolve(false);
+  var before=JSON.stringify({salon:S.salon,services:S.services,operators:S.operators,activeCode:S.activeCode});
   return SB.getSalonByCode(l.code).then(function(data){
     if(!data||!String(data.name||'').trim())return false;
     var norm=normalizeRemoteSalon(data,l.code);
+    var after=JSON.stringify({salon:norm.salon,services:norm.services,operators:norm.operators,activeCode:norm.salon.code});
+    if(before===after)return false;
     S.salon=norm.salon;S.services=norm.services;S.operators=norm.operators;
     S.activeCode=norm.salon.code;
     S.link={code:norm.salon.code,method:(S.link&&S.link.method)||l.method||'qr',ts:Date.now()};
@@ -2832,6 +2900,33 @@ function refreshSalonState(){
     return changed;
   }).catch(function(){salonRefreshBusy=false;return false});
 }
+var autoRefreshBusy=false,lastAutoSync=0;
+function updateAutoSyncPill(busy){
+  var active=mode==='real'&&sbReady()&&SB.session()&&!!realRole;
+  $$('[data-sync-pill]').forEach(function(p){
+    p.hidden=!active;
+    p.classList.toggle('busy',!!busy);
+    var t=p.querySelector('[data-sync-text]');
+    if(!t)return;
+    if(!active){t.textContent='';return}
+    if(busy){t.textContent=tr('Aggiornamento…');return}
+    var when=lastAutoSync?tr('Ultimo aggiornamento: {time}',{time:new Date(lastAutoSync).toLocaleTimeString([],{hour:'2-digit',minute:'2-digit'})}):tr('Aggiornamenti automatici attivi');
+    t.textContent=when;
+  });
+}
+function autoRefresh(){
+  if(mode!=='real'||!sbReady()||!SB.session()||!realRole||document.hidden||autoRefreshBusy||recoveryApplied)return Promise.resolve(false);
+  autoRefreshBusy=true;updateAutoSyncPill(true);
+  var jobs=[];
+  if(realRole==='salon')jobs.push(refreshSalonState());
+  else{jobs.push(refreshClientState());jobs.push(refreshLinkedSalon())}
+  return Promise.all(jobs).then(function(res){
+    autoRefreshBusy=false;lastAutoSync=Date.now();updateAutoSyncPill(false);
+    return res.some(Boolean);
+  }).catch(function(){
+    autoRefreshBusy=false;updateAutoSyncPill(false);return false;
+  });
+}
 function finishRealAuth(role,profile,after,loginOnly){
   if(!profile)throw new Error(tr('Profilo account non disponibile.'));
   if(profile.role&&profile.role!==role)throw new Error(tr(role==='client'?'Questo account non è registrato come cliente.':'Questo account non è registrato come salone.'));
@@ -2855,6 +2950,7 @@ function finishRealAuth(role,profile,after,loginOnly){
       if(role==='client')authApplyClient(u2);else authApplySalon(u2);
     }
     remoteSyncReady=true;
+    updateAutoSyncPill(false);
     return role==='client'?refreshLinkedSalon():Promise.resolve(false);
   }).then(function(){
     if(role==='salon')salonAutoAgendaDay();
@@ -2879,6 +2975,7 @@ function restoreRealSession(){
         if(role==='client')authApplyClient(u2);else authApplySalon(u2);
       }
       remoteSyncReady=true;
+      updateAutoSyncPill(false);
       return role==='client'?refreshLinkedSalon():Promise.resolve(false);
     }).then(function(){
       if(role==='salon')salonAutoAgendaDay();
@@ -3058,6 +3155,7 @@ function openLoginChooser(){
     +'<button class="btn btn-ghost btn-sm" data-act="auth-login-role" data-role="client">'+tr('Accedi come cliente')+'</button>'
     +'<button class="btn btn-ghost btn-sm" data-act="auth-login-role" data-role="salon">'+tr('Accedi come salone')+'</button>'
     +'</div><div class="auth-note">'+tr('Accedi con email e password.')+'</div>'
+    +'<p style="margin:.65rem 0 0;text-align:right"><a href="#" data-act="auth-forgot" style="color:var(--br2);font-size:.78rem;font-weight:700;text-decoration:none">'+tr('Password dimenticata?')+'</a></p>'
     +'<div class="modal-foot"><button class="btn btn-ghost btn-sm" data-act="overlay-close">'+tr('Chiudi')+'</button></div></div>';
   openModal(html);
 }
@@ -3074,6 +3172,73 @@ function authLoginRole(role){
     +'<button type="submit" class="btn btn-brand btn-sm">'+tr('Accedi')+'</button></div></form></div>';
   openModal(html);
   $('#authForm').addEventListener('submit',authSubmit);
+}
+function openPasswordRecovery(){
+  var html='<div class="modal-head"><h3>'+tr('Recupero password')+'</h3><button class="ibtn" data-act="overlay-close" aria-label="'+tr('Chiudi')+'">✕</button></div>'
+    +'<div class="modal-body"><p style="color:var(--mut);font-size:.86rem;margin:0 0 1rem">'+tr('Inserisci la tua email per ricevere il link di recupero.')+'</p>'
+    +'<form id="recoverForm">'+authField('Email','rcEmail','email','autocomplete="email"')
+    +'<div class="modal-foot"><button type="button" class="btn btn-ghost btn-sm" data-act="auth-login-open">'+tr('Torna all’accesso')+'</button>'
+    +'<button type="submit" class="btn btn-brand btn-sm">'+tr('Invia link di recupero')+'</button></div></form></div>';
+  openModal(html);
+  var pre='';
+  if(signupState&&$('#auLoginEmail'))pre=authVal('auLoginEmail');
+  else if(signupState&&$('#auEmail'))pre=authVal('auEmail');
+  if(pre)$('#rcEmail').value=pre;
+  $('#recoverForm').addEventListener('submit',function(e){
+    e.preventDefault();
+    var email=authVal('rcEmail'),btn=authSubmitButton(e);
+    if(!/^[^\s@]+@[^\s@]+\.[a-z]{2,}$/i.test(email)){toast(tr('Email non valida.'),'err');return}
+    if(!sbReady()){toast(tr('Supabase non configurato: gli accessi reali sono disabilitati.'),'err');return}
+    if(btn)btn.disabled=true;
+    SB.resetPassword(email).then(function(){
+      closeOverlays();
+      toast(tr('Link di recupero inviato a {email}',{email:email})+' · '+tr('Controlla la tua email per impostare una nuova password.'),'ok');
+    }).catch(function(err){
+      toast((err&&err.message)||tr('Recupero password non riuscito.'),'err');
+      if(btn)btn.disabled=false;
+    });
+  });
+}
+function openNewPassword(){
+  var html='<div class="modal-head"><h3>'+tr('Nuova password')+'</h3><button class="ibtn" data-act="overlay-close" aria-label="'+tr('Chiudi')+'">✕</button></div>'
+    +'<div class="modal-body"><p style="color:var(--mut);font-size:.86rem;margin:0 0 1rem">'+tr('Scegli una nuova password per il tuo account.')+'</p>'
+    +'<form id="newPasswordForm">'
+    +authField('Nuova password','npPassword','password','autocomplete="new-password" minlength="6"')
+    +authField('Ripeti la nuova password','npConfirm','password','autocomplete="new-password" minlength="6"')
+    +'<div class="modal-foot"><button type="button" class="btn btn-ghost btn-sm" data-act="overlay-close">'+tr('Annulla')+'</button>'
+    +'<button type="submit" class="btn btn-brand btn-sm">'+tr('Imposta nuova password')+'</button></div></form></div>';
+  openModal(html);
+  $('#newPasswordForm').addEventListener('submit',function(e){
+    e.preventDefault();
+    var pwd=authVal('npPassword'),confirm=authVal('npConfirm'),btn=authSubmitButton(e);
+    if(pwd!==confirm){toast(tr('Le password non corrispondono'),'err');return}
+    if(pwd.length<6){toast(tr('Usa almeno 6 caratteri per la password.'),'err');return}
+    if(btn)btn.disabled=true;
+    SB.updatePassword(pwd).then(function(){
+      return SB.signOut().catch(function(){});
+    }).then(function(){
+      SB.clearSession();authClearReal();recoveryApplied=false;realRole='';remoteSyncReady=false;
+      switchMode('demo');closeOverlays();showView('landing');
+      toast(tr('Password aggiornata. Ora puoi accedere.'),'ok');
+    }).catch(function(err){
+      toast((err&&err.message)||tr('Link di recupero non valido o scaduto.'),'err');
+      if(btn)btn.disabled=false;
+    });
+  });
+}
+var recoveryApplied=false;
+function startRecoveryFlow(){
+  if(!sbReady()||typeof SB.consumeRecoveryParams!=='function')return Promise.resolve(false);
+  try{
+    return Promise.resolve(SB.consumeRecoveryParams()).then(function(ok){
+      recoveryApplied=!!ok;
+      if(ok){
+        authClearReal();realRole='';remoteSyncReady=false;
+        setTimeout(openNewPassword,120);
+      }
+      return ok;
+    }).catch(function(){return false});
+  }catch(e){return Promise.resolve(false)}
 }
 function authApplyClient(u){
   var c=getCl(DEMO_CLIENT);
@@ -3216,10 +3381,117 @@ function slotsReason(date,opId){
   return 'Tutto prenotato o fuori turno per questa data.';
 }
 
+/* ---------- SOCIAL / ORARI: helper condivisi ---------- */
+function socialMeta(type){return SOCIAL_TYPES.filter(function(t){return t.id===type})[0]||SOCIAL_TYPES[SOCIAL_TYPES.length-1]}
+function normalizeSocials(salon,includeLegacy,keepEmpty){
+  var src=(salon&&Array.isArray(salon.socials))?salon.socials:[];
+  var out=[],seen={};
+  src.forEach(function(s){
+    if(!s)return;
+    var url=String(s.url||s.value||'').trim();
+    if(!url&&!keepEmpty)return;
+    var type=socialMeta(String(s.type||s.platform||'other')).id;
+    var key=type+'::'+url.toLowerCase();
+    if(seen[key])return;
+    seen[key]=1;
+    out.push({id:String(s.id||uid()),type:type,label:String(s.label||'').slice(0,40),url:url.slice(0,200)});
+  });
+  if(includeLegacy){
+    var legacy=String((salon&&salon.insta)||'').trim();
+    if(legacy&&!out.some(function(x){return x.type==='instagram'})){
+      out.unshift({id:'soc-legacy-ig',type:'instagram',label:'Instagram',url:legacy});
+    }
+  }
+  return out;
+}
+function socialFirstInstagram(arr){
+  var s=(arr||[]).filter(function(x){return x&&x.type==='instagram'&&String(x.url||'').trim()})[0];
+  return s?String(s.url).trim():'';
+}
+function socialsOf(o){return normalizeSocials(o,true)}
+function socialIcon(type){
+  var m=socialMeta(type);
+  return '<svg class="soicon" aria-hidden="true"><use href="#'+m.icon+'"></use></svg>';
+}
+function socialHref(v,type){
+  var raw=String(v||'').trim();
+  if(!raw)return '';
+  if(/^(https?:\/\/|wa\.me\/)/i.test(raw))return raw;
+  if(type==='whatsapp')return 'https://wa.me/'+String(raw).replace(/\D/g,'');
+  var map={instagram:'https://instagram.com/',facebook:'https://facebook.com/',twitter:'https://x.com/',x:'https://x.com/',tiktok:'https://tiktok.com/@',linkedin:'https://linkedin.com/in/',youtube:'https://youtube.com/@'};
+  var handle=raw.replace(/^@/,'').replace(/^https?:\/\//i,'').replace(/^www\./i,'').replace(/\/+$/,'');
+  if(map[type]&&handle.indexOf('/')<0)return map[type]+encodeURIComponent(handle);
+  return webHref(handle);
+}
+function socialDisplay(s){
+  if(s&&s.label)return String(s.label);
+  return String((s&&s.url)||'').replace(/^https?:\/\//i,'').replace(/^www\./i,'').replace(/\/+$/,'');
+}
+function weekHoursHtml(o){
+  var src=o||S.salon,h=src.hours||S.salon.hours,b=[];
+  if(h&&h.morning&&h.morning.on)b.push(m2s(s2m(h.morning.start))+'–'+m2s(s2m(h.morning.end)));
+  if(h&&h.afternoon&&h.afternoon.on)b.push(m2s(s2m(h.afternoon.start))+'–'+m2s(s2m(h.afternoon.end)));
+  var closed=Array.isArray(src.closedDays)?src.closedDays:(S.salon.closedDays||[]);
+  var body=[1,2,3,4,5,6,0].map(function(dow){
+    var day=window.I18N?I18N.weekdayFull(dow):DAYS_FULL[dow];
+    var shut=closed.indexOf(dow)>=0;
+    var txt=shut?tr('Chiuso'):(b.length?b.join(' · '):tr('Nessuna fascia attiva'));
+    return '<div class="weekday'+(shut?' closed':'')+'"><b>'+esc(day)+'</b><span>'+esc(txt)+'</span></div>';
+  }).join('');
+  return '<div class="weekhours">'+body+'</div>';
+}
+function annualClosuresHtml(o){
+  var cs=((o&&o.closures)||S.salon.closures||[]).slice().sort(function(a,b){return String(a.from)<String(b.from)?-1:1});
+  if(!cs.length)return '<p class="hint">'+esc(tr('Nessuna chiusura programmata'))+'</p>';
+  return '<div class="closures-mini">'+cs.map(function(v){
+    return '<span class="closure-chip'+(v.yearly?' yearly':'')+'"><b>'+esc(v.label||tr('Ferie'))+'</b><small>'+esc(vacRangeLabel(v))+(v.yearly?' · ↻ '+tr('Annuale'):'')+'</small></span>';
+  }).join('')+'</div>';
+}
+function renderSocialEditor(){
+  var host=$('#socialEditor');
+  if(!host||!PF)return;
+  PF.socials=normalizeSocials({socials:PF.socials},false,true);
+  if(!PF.socials.length)PF.socials=[{id:uid(),type:'instagram',label:'',url:''}];
+  host.innerHTML=PF.socials.map(function(s,i){
+    var opts=SOCIAL_TYPES.map(function(t){
+      return '<option value="'+t.id+'"'+(t.id===s.type?' selected':'')+'>'+esc(t.label)+'</option>';
+    }).join('');
+    return '<div class="social-item" data-social-row="'+i+'">'
+      +'<span class="social-ico">'+socialIcon(s.type)+'</span>'
+      +'<select class="fsel social-type" data-social-i="'+i+'" aria-label="'+esc(tr('Tipo di profilo'))+'">'+opts+'</select>'
+      +'<input class="finput social-label" data-social-i="'+i+'" data-social-k="label" maxlength="40" value="'+esc(s.label||'')+'" placeholder="'+esc(tr('Etichetta profilo'))+'">'
+      +'<input class="finput social-url" data-social-i="'+i+'" data-social-k="url" maxlength="200" value="'+esc(s.url||'')+'" placeholder="'+esc(socialMeta(s.type).placeholder)+'">'
+      +'<button type="button" class="ibtn danger" data-act="social-del" data-i="'+i+'" aria-label="'+esc(tr('Rimuovi profilo'))+'">✕</button></div>';
+  }).join('');
+  host.querySelectorAll('[data-social-k]').forEach(function(el){
+    el.addEventListener('input',function(){
+      var i=+el.getAttribute('data-social-i');
+      if(!PF.socials[i])return;
+      PF.socials[i][el.getAttribute('data-social-k')]=el.value;
+      PF.insta=socialFirstInstagram(PF.socials);
+      profileDirty=true;renderProfile();
+    });
+  });
+  host.querySelectorAll('.social-type').forEach(function(el){
+    el.addEventListener('change',function(){
+      var i=+el.getAttribute('data-social-i');
+      if(!PF.socials[i])return;
+      PF.socials[i].type=el.value;
+      renderSocialEditor();profileDirty=true;renderProfile();
+    });
+  });
+}
+
 /* ---------- PROFILO ---------- */
 var PF=null,profileDirty=false;
 var PF_FIELDS=['name','legal','desc','street','city','zip','prov','fixed','mobile','email','web','insta','vat','sdi'];
-function pfFromSalon(){var o={photo:S.salon.photo||null};PF_FIELDS.forEach(function(k){o[k]=S.salon[k]||''});return o}
+function pfFromSalon(){
+  var o={photo:S.salon.photo||null};
+  PF_FIELDS.forEach(function(k){o[k]=S.salon[k]||''});
+  o.socials=normalizeSocials(S.salon,true);
+  o.insta=socialFirstInstagram(o.socials)||o.insta;
+  return o;
+}
 function pfInit(){PF=pfFromSalon();profileDirty=false;pfSyncInputs();renderProfile()}
 function pfClearErrors(){
   $$('#sp-profile .ferr').forEach(function(e){e.textContent=''});
@@ -3228,15 +3500,21 @@ function pfClearErrors(){
 function pfSyncInputs(){
   if(!PF)PF=pfFromSalon();
   PF_FIELDS.forEach(function(k){var el=$('#pf'+k.charAt(0).toUpperCase()+k.slice(1));if(el)el.value=PF[k]});
+  PF.socials=normalizeSocials({socials:PF.socials},false);
+  PF.insta=socialFirstInstagram(PF.socials)||PF.insta;
+  renderSocialEditor();
   pfClearErrors();
 }
 function pfReadInputs(){
   PF_FIELDS.forEach(function(k){var el=$('#pf'+k.charAt(0).toUpperCase()+k.slice(1));if(el)PF[k]=el.value});
   PF.prov=(PF.prov||'').toUpperCase();
+  PF.socials=normalizeSocials({socials:PF.socials},false);
+  PF.insta=socialFirstInstagram(PF.socials);
 }
 function pfIsDirty(){
   if(!PF)return false;
   if((PF.photo||null)!==(S.salon.photo||null))return true;
+  if(JSON.stringify(normalizeSocials(PF.socials?{socials:PF.socials}:S.salon,true))!==JSON.stringify(normalizeSocials(S.salon,true)))return true;
   return PF_FIELDS.some(function(k){return String(PF[k]||'')!==String(S.salon[k]||'')});
 }
 function validVAT(v){
@@ -3264,7 +3542,8 @@ function pfValidate(){
   return errs;
 }
 function pfCompleteness(){
-  var checks=[['foto',!!PF.photo,'pfPhotoPrev'],['nome',!!PF.name.trim(),'pfName'],['ragione sociale',!!PF.legal.trim(),'pfLegal'],['descrizione',!!PF.desc.trim(),'pfDesc'],['indirizzo',!!(PF.street.trim()&&PF.city.trim()&&PF.zip),'pfStreet'],['telefono fisso',!!PF.fixed.trim(),'pfFixed'],['cellulare',!!PF.mobile.trim(),'pfMobile'],['email',!!PF.email.trim(),'pfEmail'],['sito o social',!!(PF.web.trim()||PF.insta.trim()),'pfWeb'],['partita IVA',!!PF.vat.trim(),'pfVat']];
+  var hasSocial=(PF.socials||[]).some(function(s){return !!(s&&String(s.url||'').trim())});
+  var checks=[['foto',!!PF.photo,'pfPhotoPrev'],['nome',!!PF.name.trim(),'pfName'],['ragione sociale',!!PF.legal.trim(),'pfLegal'],['descrizione',!!PF.desc.trim(),'pfDesc'],['indirizzo',!!(PF.street.trim()&&PF.city.trim()&&PF.zip),'pfStreet'],['telefono fisso',!!PF.fixed.trim(),'pfFixed'],['cellulare',!!PF.mobile.trim(),'pfMobile'],['email',!!PF.email.trim(),'pfEmail'],['sito o social',!!(PF.web.trim()||hasSocial),'pfWeb'],['partita IVA',!!PF.vat.trim(),'pfVat']];
   var done=checks.filter(function(c){return c[1]}).length;
   return{pct:Math.round(done/checks.length*100),missing:checks.filter(function(c){return !c[1]})};
 }
@@ -3274,12 +3553,18 @@ function contactChipsOf(o){
   if(o.mobile)out.push('<a href="'+telHref(o.mobile)+'">📱 '+esc(o.mobile)+'</a>');
   if(o.email)out.push('<a href="mailto:'+esc(o.email)+'">✉ '+esc(o.email)+'</a>');
   if(o.web)out.push('<a href="'+esc(webHref(o.web))+'" target="_blank" rel="noopener">🌐 '+esc(o.web.replace(/^https?:\/\//,''))+'</a>');
-  if(o.insta)out.push('<a href="'+esc(instaHref(o.insta))+'" target="_blank" rel="noopener">📷 '+esc(o.insta)+'</a>');
+  socialsOf(o).forEach(function(s){
+    var href=socialHref(s.url,s.type);
+    if(href)out.push('<a href="'+esc(href)+'" target="_blank" rel="noopener">'+socialIcon(s.type)+esc(socialDisplay(s))+'</a>');
+  });
   return out.join('')||'<span>Nessun contatto inserito</span>';
 }
 function renderProfile(){
   if(!PF)PF=pfFromSalon();
   if(!profileDirty)pfSyncInputs();
+  var wh=$('#pfWeekHours'),cl=$('#pfClosures');
+  if(wh)wh.innerHTML=weekHoursHtml(S.salon);
+  if(cl)cl.innerHTML=annualClosuresHtml(S.salon);
   $('#pfPhotoPrev').innerHTML=avatarHtml(PF.photo,PF.name||S.salon.name,104,26,'2rem',';box-shadow:var(--glowB);border:1px solid var(--line)');
   $('#pfCode').textContent=S.salon.code;
   $('#pfDescCount').textContent=tr('{n} / 240 caratteri',{n:(PF.desc||'').length});
@@ -3336,6 +3621,8 @@ function saveProfile(srcEl){
   }
   snapshotUndo('Profilo attività aggiornato');
   PF_FIELDS.forEach(function(k){S.salon[k]=String(PF[k]||'').trim()});
+  S.salon.socials=normalizeSocials({socials:PF.socials},false);
+  S.salon.insta=socialFirstInstagram(S.salon.socials);
   S.salon.prov=S.salon.prov.toUpperCase();
   S.salon.photo=PF.photo||null;
   S.salon.addr=salonAddr();
@@ -3814,6 +4101,8 @@ function renderSalonIdentity(){
   $('#salonCardName').textContent=S.salon.name;
   $('#salonCardAddr').textContent=(salonAddr()||tr('Indirizzo da completare'))+' · '+tr('0% commissioni');
   $('#salonContacts').innerHTML=contactChipsOf(S.salon);
+  var sched=$('#salonSchedule');
+  if(sched)sched.innerHTML='<h4>'+esc(tr('Orari di apertura'))+'</h4>'+weekHoursHtml(S.salon)+'<h4>'+esc(tr('Chiusure e ferie'))+'</h4>'+annualClosuresHtml(S.salon);
   $('#salonMapsLink').href=mapsUrl(S.salon);
   $('#bookHoursLine').textContent=tr('Oggi: {hours}',{hours:hoursSummary(todayStr())});
   $('#qrSalonName').textContent=S.salon.name;
@@ -4350,6 +4639,7 @@ document.addEventListener('click',function(e){
     case 'auth-login':authLogin();break;
     case 'auth-login-open':openLoginChooser();break;
     case 'auth-login-role':authLoginRole(el.getAttribute('data-role'));break;
+    case 'auth-forgot':e.preventDefault();openPasswordRecovery();break;
     case 'auth-logout':authLogout(el.getAttribute('data-role'));break;
     case 'auth-signup-open':{
       var sr=el.getAttribute('data-role');
@@ -4538,6 +4828,21 @@ document.addEventListener('click',function(e){
       toast('Foto rimossa: salva il profilo per confermare','info');break}
     case 'pf-save':saveProfile(el);break;
     case 'pf-revert':pfInit();toast('Modifiche annullate','info');break;
+    case 'social-add':{
+      if(!PF)PF=pfFromSalon();
+      PF.socials=normalizeSocials({socials:PF.socials},false);
+      PF.socials.push({id:uid(),type:'instagram',label:'',url:''});
+      renderSocialEditor();profileDirty=true;renderProfile();
+      break;
+    }
+    case 'social-del':{
+      if(!PF)PF=pfFromSalon();
+      var si=+el.getAttribute('data-i');
+      PF.socials.splice(si,1);
+      PF.insta=socialFirstInstagram(PF.socials);
+      renderSocialEditor();profileDirty=true;renderProfile();
+      break;
+    }
     case 'pf-focus':{
       var f=el.getAttribute('data-f'),target=$('#'+f);
       if(f==='pfPhotoPrev'){$('#pfDrop').scrollIntoView({behavior:'smooth',block:'center'});$('#pfPhotoInput').click();break}
@@ -4662,10 +4967,12 @@ $('#bkDate').addEventListener('change',function(){fillBookingSelects();bookSel.s
 window.addEventListener('focus',function(){
   if(mode!=='real')return;
   if(realRole==='salon')refreshSalonState();else if(realRole==='client')refreshClientState();
+  autoRefresh();
 });
 document.addEventListener('visibilitychange',function(){
   if(document.hidden||mode!=='real')return;
   if(realRole==='salon')refreshSalonState();else if(realRole==='client')refreshClientState();
+  autoRefresh();
 });
 
 /* profilo */
@@ -4734,6 +5041,7 @@ function tick(){
   syncTypingIndicators();
 }
 setInterval(tick,1000);tick();
+setInterval(autoRefresh,8000);
 
 /* scroll + reveal */
 var prog=$('#scrollProg');
@@ -4770,7 +5078,10 @@ drawQR($('#qrCanvas'),240);
 window.addEventListener('resize',function(){if(curView==='salon'&&$('#sp-qr').classList.contains('active'))drawQR($('#qrCanvas'),240)});
 if(sbReady())console.info('OLLOOS · Supabase configurato · accessi reali attivi');
 else console.info('OLLOOS · demo locale attiva · configura Supabase per gli accessi reali');
-restoreRealSession();
+startRecoveryFlow().then(function(ok){
+  if(!ok&&!recoveryApplied)restoreRealSession();
+  updateAutoSyncPill(false);
+});
 setTimeout(function(){toast(tr('Salone: «QR & Link» → Scarica QR · PNG, SVG, poster e stampa A4'),'info')},900);
 </script>
 </body>

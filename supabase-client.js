@@ -384,6 +384,86 @@
     });
   }
 
+  /* Recupero password: link inviato via email, poi nuova password impostata
+     direttamente nell'app quando il link viene riaperto. */
+  function recoveryRedirect() {
+    try {
+      return String(window.location.origin || '') + String(window.location.pathname || '/');
+    } catch (e) {
+      return 'https://olloosbeta.vercel.app/';
+    }
+  }
+
+  function resetPassword(email, redirectTo) {
+    var mail = String(email == null ? '' : email).trim();
+    if (!configured()) return Promise.reject(new Error('Supabase non configurato.'));
+    if (!mail) return Promise.reject(new Error('Inserisci la tua email.'));
+    return request('/auth/v1/recover', {
+      method: 'POST',
+      auth: false,
+      headers: { 'Content-Type': 'application/json' },
+      body: { email: mail, redirect_to: String(redirectTo || recoveryRedirect()) }
+    });
+  }
+
+  /* Supabase ritorna al sito con #access_token=...&type=recovery (implicit flow)
+     oppure con ?code=... (PKCE). Qui leggiamo entrambi i casi. */
+  function consumeRecoveryParams() {
+    var hash = String(window.location.hash || '').replace(/^#/, '');
+    var qs = String(window.location.search || '').replace(/^\?/, '');
+    var fromHash = new URLSearchParams(hash);
+    var fromQuery = new URLSearchParams(qs);
+    var get = function (k) { return fromHash.get(k) || fromQuery.get(k) || ''; };
+    var type = (get('type') || '').toLowerCase();
+    var token = get('access_token');
+    var code = get('code');
+    if (type !== 'recovery' || (!token && !code)) return false;
+
+    var applied = false;
+    if (token) {
+      var s = normalizeSession({
+        access_token: token,
+        refresh_token: get('refresh_token'),
+        token_type: get('token_type') || 'bearer',
+        expires_in: Number(get('expires_in') || 3600),
+        user: null
+      });
+      if (s) { writeSession(s); applied = true; }
+    } else if (code) {
+      /* PKCE: il codice viene scambiato lato client senza secret. */
+      var verifier = null;
+      try { verifier = localStorage.getItem('olloos_pkce_verifier'); } catch (e) {}
+      applied = request('/auth/v1/token?grant_type=pkce', {
+        method: 'POST',
+        auth: false,
+        headers: { 'Content-Type': 'application/json' },
+        body: { auth_code: code, code_verifier: verifier || '' }
+      }).then(function (data) {
+        var next = normalizeSession(data);
+        if (next) { writeSession(next); return true; }
+        return false;
+      }).catch(function () { return false; });
+    }
+    try {
+      history.replaceState(null, '', String(window.location.pathname || '/'));
+    } catch (e) {}
+    return applied;
+  }
+
+  function updatePassword(password) {
+    var pwd = String(password == null ? '' : password);
+    if (!configured()) return Promise.reject(new Error('Supabase non configurato.'));
+    if (pwd.length < 6) return Promise.reject(new Error('La password deve avere almeno 6 caratteri.'));
+    return ensureSession().then(function () {
+      if (!readSession()) throw new Error('Link di recupero non valido o scaduto.');
+      return request('/auth/v1/user', {
+        method: 'PUT',
+        headers: { 'Content-Type': 'application/json' },
+        body: { password: pwd }
+      });
+    });
+  }
+
   function clearSession() {
     return writeSession(null);
   }
@@ -405,6 +485,9 @@
     pushAppointment: pushAppointment,
     cancelAppointment: cancelAppointment,
     syncAppointmentStatus: syncAppointmentStatus,
+    resetPassword: resetPassword,
+    consumeRecoveryParams: consumeRecoveryParams,
+    updatePassword: updatePassword,
     clearSession: clearSession,
     refreshSession: refreshSession
   };

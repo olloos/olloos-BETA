@@ -649,6 +649,7 @@ begin
     'email', coalesce(nullif(v_salon.email, ''), nullif(v_state->'salon'->>'email', ''), ''),
     'web', coalesce(nullif(v_salon.website, ''), nullif(v_state->'salon'->>'web', ''), ''),
     'insta', coalesce(nullif(v_salon.instagram, ''), nullif(v_state->'salon'->>'insta', ''), ''),
+    'socials', coalesce(v_state->'salon'->'socials', '[]'::jsonb),
     'hours', coalesce(
       v_salon.hours_json,
       v_state->'salon'->'hours',
