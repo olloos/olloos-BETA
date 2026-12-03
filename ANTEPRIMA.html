@@ -390,6 +390,9 @@ noscript{display:block;padding:2rem;text-align:center;color:var(--amber)}
 
 .pf-grid{display:grid;grid-template-columns:360px 1fr;gap:1.6rem;align-items:start}
 .pf-side{position:sticky;top:122px}
+.cl-preview{display:flex;flex-direction:column;align-items:center;gap:.45rem;text-align:center;padding:1.4rem 1rem;border:1px solid var(--line2);border-radius:var(--r2);background:linear-gradient(170deg,var(--bg3),var(--bg1))}
+.cl-preview b{font-family:var(--disp);font-size:1.1rem}
+.cl-preview>span:last-child{font-size:.78rem;color:var(--mut);word-break:break-all}
 .pf-main{display:flex;flex-direction:column;gap:1.2rem}
 .pf-photo-row{display:flex;gap:1.1rem;align-items:center;flex-wrap:wrap}
 .pf-drop{flex:1;min-width:230px;border:1px dashed rgba(47,203,132,.38);border-radius:var(--r2);padding:1rem;background:rgba(47,203,132,.04);transition:all .2s}
@@ -1515,6 +1518,7 @@ noscript{display:block;padding:2rem;text-align:center;color:var(--amber)}
       <button class="tab" data-act="tab" data-set="c" data-tab="salons">🏷 I miei saloni</button>
       <button class="tab" data-act="tab" data-set="c" data-tab="mine">🗓 I miei Appuntamenti</button>
       <button class="tab" data-act="tab" data-set="c" data-tab="notif">🔔 Notifiche &amp; Chat <span class="nbadge w" id="badgeNotif">0</span></button>
+      <button class="tab" data-act="tab" data-set="c" data-tab="profile">👤 Profilo</button>
       <button class="tab" data-act="tab" data-set="c" data-tab="ai">✦ AI Agent Cliente</button>
     </nav>
   </div>
@@ -1593,7 +1597,10 @@ noscript{display:block;padding:2rem;text-align:center;color:var(--amber)}
 
     <section class="panel" id="cp-mine">
       <div class="phead">
-        <div><h2>I miei Appuntamenti</h2><p class="psub">Ciao Chiara, qui trovi le tue prenotazioni da Atelier Brera Milano.</p></div>
+        <div style="display:flex;gap:1rem;align-items:center;min-width:0">
+          <span id="mineAvatar"></span>
+          <div><h2>I miei Appuntamenti</h2><p class="psub" id="mineGreet">Qui trovi le tue prenotazioni.</p></div>
+        </div>
         <div class="phead-actions">
           <button class="btn btn-ghost btn-sm w" data-act="scan-open">📷 Scansiona QR</button>
           <button class="btn btn-white btn-sm" data-act="tab" data-set="c" data-tab="book">＋ Nuova Prenotazione</button>
@@ -1623,6 +1630,60 @@ noscript{display:block;padding:2rem;text-align:center;color:var(--amber)}
           <div class="chatlog" id="chatLog"></div>
           <div class="quickchips w" id="clientQuick"></div>
           <form class="chatform" id="chatForm"><input id="chatInput" maxlength="500" placeholder="Scrivi al salone…" autocomplete="off"><button class="btn btn-white btn-sm" type="submit">Invia ➤</button></form>
+        </div>
+      </div>
+    </section>
+
+    <section class="panel" id="cp-profile">
+      <div class="phead">
+        <div><h2>Il mio Profilo</h2><p class="psub">Foto, nome e contatti del tuo account cliente. Questi dati compaiono nelle prenotazioni e nella chat con il salone.</p></div>
+        <div class="phead-actions">
+          <span class="pill st-pending" id="clProfDirtyPill" hidden><span class="dot"></span>Modifiche non salvate</span>
+          <button class="btn btn-brand btn-sm" data-act="client-profile-save" id="clProfSave">Salva profilo</button>
+        </div>
+      </div>
+      <div class="pf-grid">
+        <aside class="wa-config pf-side">
+          <h3>Come ti vedono</h3>
+          <p class="hint">Anteprima dei tuoi dati nel portale cliente e nella chat.</p>
+          <div class="cl-preview">
+            <span id="clProfPreview"></span>
+            <b id="clProfPreviewName">Cliente</b>
+            <span id="clProfPreviewEmail">—</span>
+          </div>
+        </aside>
+        <div class="pf-main">
+          <div class="wa-config">
+            <h3>Foto profilo</h3>
+            <p class="hint">JPG o PNG · max 4 MB · ritagliata e salvata nel tuo account.</p>
+            <div class="pf-photo-row">
+              <span id="clProfPhotoPrev"></span>
+              <div class="pf-drop">
+                <p>Trascina qui la tua foto<br><span>La foto compare nel tuo profilo e nella chat.</span></p>
+                <div style="display:flex;gap:.5rem;flex-wrap:wrap">
+                  <button class="btn btn-brand btn-sm" data-act="client-photo-pick">📷 Carica foto</button>
+                  <button class="btn btn-ghost btn-sm" data-act="client-photo-del">🗑 Rimuovi</button>
+                </div>
+              </div>
+              <input type="file" id="clPhotoInput" accept="image/*" hidden>
+            </div>
+          </div>
+          <div class="wa-config">
+            <h3>Dati personali</h3>
+            <div class="frow2">
+              <div class="fgroup"><label for="clFirstName">Nome *</label><input id="clFirstName" maxlength="40" autocomplete="given-name"></div>
+              <div class="fgroup"><label for="clLastName">Cognome *</label><input id="clLastName" maxlength="40" autocomplete="family-name"></div>
+            </div>
+            <div class="frow2">
+              <div class="fgroup"><label for="clEmail">Email di accesso</label><input id="clEmail" type="email" readonly></div>
+              <div class="fgroup"><label for="clPhone">Cellulare / WhatsApp</label><input id="clPhone" type="tel" maxlength="24" autocomplete="tel"></div>
+            </div>
+            <span class="fhint">L'email è quella del tuo accesso e non si modifica da qui.</span>
+          </div>
+          <div class="pf-bar">
+            <span class="grow">Le modifiche vengono salvate nel tuo account e restano anche dopo il reload.</span>
+            <button class="btn btn-brand btn-sm" data-act="client-profile-save">Salva profilo</button>
+          </div>
         </div>
       </div>
     </section>
@@ -5001,11 +5062,12 @@ function profileToUser(p,role){
   return {
     first:p.first_name||'',last:p.last_name||'',email:p.email||'',phone:phone,
     business:p.business_name||'',fixed:p.fixed_phone||'',mobile:p.mobile_phone||'',
-    vat:p.vat_number||'',role:role
+    vat:p.vat_number||'',role:role,photo:p.avatar_url||''
   };
 }
 function setRealAccess(role,profile){
   realRole=role;
+  clProfileDirty=false;CLP=null;
   var a=authLoad(),u=profileToUser(profile,role);
   u.verified=true;u.real=true;u.ts=Date.now();
   a[role]=u;
@@ -5530,6 +5592,7 @@ function authApplyClient(u){
   if(!c){c={id:DEMO_CLIENT,name:'',phone:'',email:'',vip:false};S.clients.push(c)}
   c.name=(u.first+' '+u.last).trim()||c.name;
   c.phone=u.phone||c.phone;c.email=u.email||c.email;
+  if(u.photo)c.photo=u.photo;
   save();renderAll();aiSeedLogs();
 }
 function authApplySalon(u){
@@ -5610,6 +5673,7 @@ function showTab(set,tab){
   if(set==='s'&&tab==='chat'){markThreadRead('salon',chatSel);renderChatAll()}
   if(set==='s'&&tab==='qr')drawQR($('#qrCanvas'),240);
   if(set==='s'&&tab==='profile')renderProfile();
+  if(set==='c'&&tab==='profile')renderClientProfile();
   if(set==='s'&&tab==='agenda')refreshSalonState();
   if(set==='s'&&tab==='archive'){refreshSalonState();renderArchive()}
   if(set==='c'&&(tab==='mine'||tab==='notif'))refreshClientState();
@@ -5925,6 +5989,105 @@ function saveProfile(srcEl){
   profileDirty=false;
   save();renderAll();pfSyncInputs();renderProfile();burstAt(srcEl);
   toast('Profilo salvato · scheda cliente, poster QR e reception aggiornate','ok');
+}
+
+/* ---------- profilo cliente ---------- */
+var CLP=null,clProfileDirty=false;
+function clientProfileData(){
+  var u=authUser('client')||{};
+  var c=getCl(DEMO_CLIENT)||{};
+  var name=String(c.name||'').trim();
+  var parts=name?name.split(/\s+/):[];
+  return {
+    first:String(u.first||'').trim()||(parts[0]||''),
+    last:String(u.last||'').trim()||parts.slice(1).join(' '),
+    email:String(u.email||c.email||'').trim(),
+    phone:String(u.phone||c.phone||'').trim(),
+    photo:u.photo||c.photo||null
+  };
+}
+function clDisplayName(){
+  var n=(((CLP&&CLP.first)||'')+' '+((CLP&&CLP.last)||'')).trim();
+  return n||(CLP&&CLP.email)||'Cliente';
+}
+function clProfPreview(){
+  var name=clDisplayName();
+  if($('#clProfPreview'))$('#clProfPreview').innerHTML=avatarHtml(CLP&&CLP.photo,name,64,18,'1.2rem');
+  if($('#clProfPhotoPrev'))$('#clProfPhotoPrev').innerHTML=avatarHtml(CLP&&CLP.photo,name,104,26,'2rem',';box-shadow:var(--glowB);border:1px solid var(--line)');
+  if($('#clProfPreviewName'))$('#clProfPreviewName').textContent=name;
+  if($('#clProfPreviewEmail'))$('#clProfPreviewEmail').textContent=(CLP&&CLP.email)||'—';
+}
+function renderClientProfile(){
+  if(!CLP||!clProfileDirty)CLP=clientProfileData();
+  var map={clFirstName:'first',clLastName:'last',clPhone:'phone'};
+  Object.keys(map).forEach(function(id){
+    var el=$('#'+id);
+    if(el&&el.value!==(CLP[map[id]]||''))el.value=CLP[map[id]]||'';
+  });
+  var em=$('#clEmail');if(em)em.value=CLP.email||'';
+  clProfPreview();
+  var pill=$('#clProfDirtyPill');if(pill)pill.hidden=!clProfileDirty;
+  $$('[data-act="client-profile-save"]').forEach(function(b){b.disabled=!clProfileDirty});
+}
+function clProfileTouch(){
+  if(!CLP)CLP=clientProfileData();
+  CLP.first=$('#clFirstName').value;CLP.last=$('#clLastName').value;CLP.phone=$('#clPhone').value;
+  clProfileDirty=true;
+  clProfPreview();
+  var pill=$('#clProfDirtyPill');if(pill)pill.hidden=false;
+  $$('[data-act="client-profile-save"]').forEach(function(b){b.disabled=false});
+}
+function handleClientPhotoFile(file){
+  if(!file)return;
+  if(!/^image\//.test(file.type)){toast('Seleziona un file immagine (JPG o PNG)','err');return}
+  if(file.size>4*1024*1024){toast('Immagine troppo grande: massimo 4 MB','err');return}
+  var reader=new FileReader();
+  reader.onload=function(){
+    var img=new Image();
+    img.onload=function(){
+      try{
+        var s=320,c=document.createElement('canvas');c.width=c.height=s;
+        var ctx=c.getContext('2d'),min=Math.min(img.width,img.height);
+        ctx.drawImage(img,(img.width-min)/2,(img.height-min)/2,min,min,0,0,s,s);
+        if(!CLP)CLP=clientProfileData();
+        CLP.photo=c.toDataURL('image/jpeg',0.82);
+        clProfileDirty=true;renderClientProfile();
+        toast('Foto caricata: premi «Salva profilo» per confermarla','info');
+      }catch(_){toast('Elaborazione immagine non riuscita','err')}
+    };
+    img.onerror=function(){toast('Immagine non leggibile: prova un altro file','err')};
+    img.src=reader.result;
+  };
+  reader.onerror=function(){toast('Lettura del file non riuscita','err')};
+  reader.readAsDataURL(file);
+}
+function saveClientProfile(srcEl){
+  if(!CLP)CLP=clientProfileData();
+  var first=String(CLP.first||'').trim(),last=String(CLP.last||'').trim(),phone=String(CLP.phone||'').trim();
+  if(!first){toast('Il nome è obbligatorio.','err');var n=$('#clFirstName');if(n)n.focus();return}
+  var c=getCl(DEMO_CLIENT);
+  if(!c){c={id:DEMO_CLIENT,name:'',phone:'',email:'',vip:false};S.clients.push(c)}
+  c.name=(first+' '+last).trim()||c.name;
+  c.phone=phone;
+  c.photo=CLP.photo||null;
+  var a=authLoad();
+  if(a.client){
+    a.client.first=first;a.client.last=last;a.client.phone=phone;
+    a.client.photo=CLP.photo||'';a.client.ts=Date.now();
+    authSave(a);
+  }
+  CLP.first=first;CLP.last=last;CLP.phone=phone;
+  clProfileDirty=false;
+  save();renderAll();renderClientProfile();
+  if(mode==='real'&&sbReady()&&SB.session()&&SB.upsertProfile){
+    SB.upsertProfile({first_name:first,last_name:last,phone:phone,avatar_url:CLP.photo||null})
+      .catch(function(err){
+        console.warn('OLLOOS · salvataggio profilo cliente non riuscito',err);
+        toast('Profilo salvato sul dispositivo. Sincronizzazione in sospeso.','info');
+      });
+  }
+  if(srcEl&&srcEl.classList)burstAt(srcEl);
+  toast('Profilo cliente aggiornato','ok');
 }
 
 /* ---------- chat ---------- */
@@ -6325,6 +6488,10 @@ function renderSummary(){
   el.classList.add('show');btn.disabled=false;
 }
 function renderMine(){
+  var me=getCl(DEMO_CLIENT)||{};
+  var myFirst=authFirstName('client','')||String(me.name||'').trim().split(/\s+/)[0]||'';
+  if($('#mineAvatar'))$('#mineAvatar').innerHTML=avatarHtml(me.photo,me.name||myFirst,48,14,'1rem');
+  if($('#mineGreet'))$('#mineGreet').textContent=myFirst?tr('Ciao {name}, qui trovi le tue prenotazioni.',{name:myFirst}):tr('Qui trovi le tue prenotazioni.');
   var mine=S.appointments.filter(function(a){return a.clientId===DEMO_CLIENT});
   var active=mine.filter(function(a){return ['pending','confirmed','inprogress'].indexOf(a.status)>=0}).sort(function(a,b){return a.date===b.date?s2m(a.time)-s2m(b.time):(a.date<b.date?-1:1)});
   var hist=mine.filter(function(a){return ['completed','archived','cancelled'].indexOf(a.status)>=0}).sort(function(a,b){return a.date>b.date?-1:1});
@@ -6421,7 +6588,7 @@ function renderAll(){
   renderKPIs();renderClosureNotice();renderAgenda();renderTeam();renderHours();renderClients();renderServices();
   renderOperatorFilter();renderAiSelects();renderWaPreview();
   renderLinkState();renderSalonList();renderQueue();fillBookingSelects();renderSlots();renderMine();renderNotifs();renderChatAll();
-  renderSalonIdentity();renderProfile();renderPrices();renderArchive();
+  renderSalonIdentity();renderProfile();renderClientProfile();renderPrices();renderArchive();
   $$('.modechip').forEach(function(e){e.textContent=mode==='demo'?tr('DEMO'):tr('REALE');e.classList.toggle('real',mode==='real')});
   if(curView==='salon'&&$('#sp-qr').classList.contains('active'))drawQR($('#qrCanvas'),240);
   if(vacOpId){var vo=getOp(vacOpId);if(vo&&$('#vacList'))renderVacList(vo);else vacOpId=null}
@@ -7157,6 +7324,13 @@ document.addEventListener('click',function(e){
       toast('Foto rimossa: salva il profilo per confermare','info');break}
     case 'pf-save':saveProfile(el);break;
     case 'pf-revert':pfInit();toast('Modifiche annullate','info');break;
+    case 'client-photo-pick':$('#clPhotoInput').click();break;
+    case 'client-photo-del':{
+      if(!CLP)CLP=clientProfileData();
+      if(!CLP.photo){toast('Nessuna foto da rimuovere','info');break}
+      CLP.photo=null;clProfileDirty=true;renderClientProfile();
+      toast('Foto rimossa: salva il profilo per confermare','info');break}
+    case 'client-profile-save':saveClientProfile(el);break;
     case 'social-add':{
       if(!PF)PF=pfFromSalon();
       PF.socials=normalizeSocials({socials:PF.socials},false);
@@ -7272,6 +7446,7 @@ document.addEventListener('change',function(e){
     renderAgenda();
   }
   if(e.target.id==='pfPhotoInput'){handlePhotoFile(e.target.files&&e.target.files[0]);e.target.value=''}
+  if(e.target.id==='clPhotoInput'){handleClientPhotoFile(e.target.files&&e.target.files[0]);e.target.value=''}
   if(e.target.id==='scanFile'){scanReadPhoto(e.target.files&&e.target.files[0]);e.target.value=''}
 });
 document.addEventListener('visibilitychange',function(){
@@ -7291,6 +7466,7 @@ $('#waTemplate').addEventListener('input',renderWaPreview);
 $('#bkService').addEventListener('change',function(){bookSel.slot=null;renderSlots()});
 $('#bkOperator').addEventListener('change',function(){bookSel.slot=null;renderSlots()});
 $('#bkDate').addEventListener('change',function(){fillBookingSelects();bookSel.slot=null;renderSlots()});
+['clFirstName','clLastName','clPhone'].forEach(function(id){var el=$('#'+id);if(el)el.addEventListener('input',clProfileTouch)});
 
 /* il salone e il cliente riallineano i dati quando tornano sulla scheda */
 window.addEventListener('focus',function(){
