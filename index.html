@@ -1767,7 +1767,8 @@ function prepareRealStateForUser(uid){
   if(owner&&owner!==uid){
     try{localStorage.removeItem(REAL_KEY)}catch(e){}
     memStores.real=null;
-    S=emptyState();
+    /* Se siamo in demo non toccare S: verrebbe salvato nella chiave demo. */
+    if(mode==='real')S=emptyState();
   }
   setStateOwner(uid);
   return true;
