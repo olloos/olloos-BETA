@@ -1733,6 +1733,7 @@ var DEMO_KEY='olloos_demo_v5';
 var REAL_KEY='olloos_real_v1';
 var MODE_KEY='olloos_mode_v1';
 var VIEW_KEY='olloos_view_v1';
+var OWNER_KEY='olloos_real_owner_v1';
 var DEMO_CLIENT='cl4';
 var memStores={demo:null,real:null};
 var mode='demo';
@@ -1744,6 +1745,83 @@ function lastView(){
 }
 function saveLastView(v){
   try{if(v==='client'||v==='salon')localStorage.setItem(VIEW_KEY,v)}catch(e){}
+}
+function stateOwner(){
+  try{return String(localStorage.getItem(OWNER_KEY)||'')}catch(e){return ''}
+}
+function setStateOwner(uid){
+  try{if(uid)localStorage.setItem(OWNER_KEY,String(uid));else localStorage.removeItem(OWNER_KEY)}catch(e){}
+}
+function realStateOwnerMismatch(){
+  if(mode!=='real'||!sbReady()||!SB.session())return false;
+  var uid=SB.userId(),owner=stateOwner();
+  return !!(uid&&owner&&owner!==uid);
+}
+/* Lo stato reale è su localStorage: se cambia account sullo stesso browser
+   va azzerato prima di caricare quello remoto, per non mostrare o salvare
+   prenotazioni e clienti dell'account precedente. */
+function prepareRealStateForUser(uid){
+  uid=String(uid||'');
+  if(!uid)return false;
+  var owner=stateOwner();
+  if(owner&&owner!==uid){
+    try{localStorage.removeItem(REAL_KEY)}catch(e){}
+    memStores.real=null;
+    S=emptyState();
+  }
+  setStateOwner(uid);
+  return true;
+}
+/* Uno stato reale non può contenere attività precedenti alla creazione
+   dell'account. Se succede, è stato copiato da un altro account dello
+   stesso browser e va scartato (non mostrato e non risalvato). */
+function stateOlderThanAccount(st,profile,role){
+  if(!st||!profile)return false;
+  var uid=String(profile.id||(sbReady()&&SB.userId())||'');
+  if(st.ownerUid&&uid&&String(st.ownerUid)!==uid)return true;
+  var created=Date.parse(profile.created_at||'');
+  if(created&&!isNaN(created)){
+    var cutoff=created-5*60*1000;
+    var lists=[st.notifications||[],st.messages||[],st.links||[]];
+    for(var i=0;i<lists.length;i++){
+      var arr=lists[i];
+      for(var j=0;j<arr.length;j++){
+        var ts=Number(arr[j]&&arr[j].ts)||0;
+        if(ts&&ts<cutoff)return true;
+      }
+    }
+  }
+  var demoIds={cl1:1,cl2:1,cl3:1,cl4:1,cl5:1,cl6:1,cl7:1};
+  if(role==='client'){
+    /* Lo stato di un cliente reale contiene solo il proprio cliente locale. */
+    var ap=st.appointments||[];
+    for(var k=0;k<ap.length;k++){
+      var cid=String((ap[k]||{}).clientId||'');
+      if(cid&&cid!==DEMO_CLIENT)return true;
+    }
+    var cl=st.clients||[];
+    for(var m=0;m<cl.length;m++){
+      var id=String((cl[m]||{}).id||'');
+      if(id&&id!==DEMO_CLIENT)return true;
+    }
+  }else if(role==='salon'){
+    /* Uno stato salone non usa mai gli id cliente della demo. */
+    var cl2=st.clients||[];
+    for(var m2=0;m2<cl2.length;m2++){
+      if(demoIds[String((cl2[m2]||{}).id||'')])return true;
+    }
+    var ap2=st.appointments||[];
+    for(var k2=0;k2<ap2.length;k2++){
+      if(demoIds[String((ap2[k2]||{}).clientId||'')])return true;
+    }
+  }
+  return false;
+}
+function resetForeignState(role){
+  S=emptyState();
+  try{localStorage.setItem(REAL_KEY,JSON.stringify(S))}catch(e){memStores.real=clone(S)}
+  var u=authUser(role);
+  if(role==='client')authApplyClient(u);else authApplySalon(u);
 }
 try{mode=localStorage.getItem(MODE_KEY)==='real'?'real':'demo'}catch(e){}
 if(mode==='real'){
@@ -1918,6 +1996,10 @@ function load(){
 }
 function save(){try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){memStores[mode]=clone(S)}if(remoteSyncReady)queueRemoteSave()}
 function remoteSave(state){
+  try{
+    var _uid=SB.userId&&SB.userId();
+    if(_uid)state.ownerUid=String(_uid);
+  }catch(e){}
   if(realRole==='salon'&&SB&&typeof SB.saveSalonState==='function')return SB.saveSalonState(state);
   return SB.saveState(state);
 }
@@ -1931,7 +2013,12 @@ function flushRemoteSave(){
   if(!remoteSyncReady||mode!=='real'||!sbReady()||!SB.session())return Promise.resolve(false);
   return remoteSave(S).then(function(){return true}).catch(function(err){console.warn('OLLOOS · sync remoto non riuscito',err);return false});
 }
-var S=load()||(mode==='real'?emptyState():seed());save();
+var S=load()||(mode==='real'?emptyState():seed());
+if(mode==='real'&&sbReady()&&SB.session()){
+  var _ownerUid=SB.userId();
+  if(_ownerUid)prepareRealStateForUser(_ownerUid);
+}
+save();
 function switchMode(m){
   m=(m==='real')?'real':'demo';
   if(m===mode)return false;
@@ -3029,6 +3116,7 @@ function finishRealAuth(role,profile,after,loginOnly){
   if(!profile)throw new Error(tr('Profilo account non disponibile.'));
   if(profile.role&&profile.role!==role)throw new Error(tr(role==='client'?'Questo account non è registrato come cliente.':'Questo account non è registrato come salone.'));
   setRealAccess(role,profile);
+  prepareRealStateForUser((profile&&profile.id)||SB.userId());
   switchMode('real');
   var u=authUser(role);
   if(role==='client')authApplyClient(u);else authApplySalon(u);
@@ -3043,6 +3131,10 @@ function finishRealAuth(role,profile,after,loginOnly){
   if(role==='salon')showTab('s','profile');
   remoteSyncReady=false;
   SB.loadState().then(function(st){
+    if(stateOlderThanAccount(st,profile,role)){
+      st=null;
+      resetForeignState(role);
+    }
     if(st&&applyRemoteState(st)){
       var u2=authUser(role);
       if(role==='client')authApplyClient(u2);else authApplySalon(u2);
@@ -3069,11 +3161,16 @@ function restoreRealSession(){
     if(!profile)throw new Error(tr('Profilo account non disponibile.'));
     var role=profile.role==='salon'?'salon':'client';
     remoteSyncReady=false;
+    prepareRealStateForUser((profile&&profile.id)||SB.userId());
     switchMode('real');
     setRealAccess(role,profile);
     var u=authUser(role);
     if(role==='client')authApplyClient(u);else authApplySalon(u);
     return SB.loadState().then(function(st){
+      if(stateOlderThanAccount(st,profile,role)){
+        st=null;
+        resetForeignState(role);
+      }
       if(st&&applyRemoteState(st)){
         var u2=authUser(role);
         if(role==='client')authApplyClient(u2);else authApplySalon(u2);
@@ -5234,7 +5331,7 @@ renderPrices();
 drawQR($('#qrCanvas'),240);
 /* Ripristina subito l'ultima area anche prima della verifica di rete,
    così il reload non riporta l'utente alla landing. */
-if(mode==='real'&&realRole&&lastView())showView(lastView());
+if(mode==='real'&&realRole&&lastView()&&!realStateOwnerMismatch())showView(lastView());
 window.addEventListener('resize',function(){if(curView==='salon'&&$('#sp-qr').classList.contains('active'))drawQR($('#qrCanvas'),240)});
 if(sbReady())console.info('OLLOOS · Supabase configurato · accessi reali attivi');
 else console.info('OLLOOS · demo locale attiva · configura Supabase per gli accessi reali');
