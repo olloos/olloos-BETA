@@ -3119,6 +3119,7 @@ function finishRealAuth(role,profile,after,loginOnly){
   setRealAccess(role,profile);
   prepareRealStateForUser((profile&&profile.id)||SB.userId());
   switchMode('real');
+  if(stateOlderThanAccount(S,profile,role))resetForeignState(role);
   var u=authUser(role);
   if(role==='client')authApplyClient(u);else authApplySalon(u);
   signupState=null;
@@ -3165,6 +3166,7 @@ function restoreRealSession(){
     prepareRealStateForUser((profile&&profile.id)||SB.userId());
     switchMode('real');
     setRealAccess(role,profile);
+    if(stateOlderThanAccount(S,profile,role))resetForeignState(role);
     var u=authUser(role);
     if(role==='client')authApplyClient(u);else authApplySalon(u);
     return SB.loadState().then(function(st){
