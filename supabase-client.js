@@ -248,7 +248,17 @@
   }
 
   function user() {
-    return authedRequest('/auth/v1/user', {});
+    return authedRequest('/auth/v1/user', {}).then(function (data) {
+      var u = (data && data.user) ? data.user : data;
+      var s = readSession();
+      /* Recupera anche sessioni salvate senza profilo utente (es. link
+         di recupero o versioni precedenti): userId() deve restare valido. */
+      if (s && u && u.id && (!s.user || s.user.id !== u.id)) {
+        s.user = u;
+        writeSession(s);
+      }
+      return data;
+    });
   }
 
   function getProfile() {
