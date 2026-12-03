@@ -49,12 +49,14 @@
     var s = (data && data.session) ? data.session : data;
     if (!s || !s.access_token) return null;
     var seconds = Number(s.expires_in || 3600);
+    var expiresAt = Number(s.expires_at || 0);
+    if (expiresAt > 0 && expiresAt < 10000000000) expiresAt *= 1000;
     return {
       access_token: s.access_token,
       refresh_token: s.refresh_token || '',
       token_type: s.token_type || 'bearer',
       expires_in: seconds,
-      expires_at: Date.now() + seconds * 1000,
+      expires_at: expiresAt > 0 ? expiresAt : Date.now() + seconds * 1000,
       user: (data && data.user) || s.user || null
     };
   }
@@ -119,7 +121,7 @@
 
   function refreshSession() {
     var current = readSession();
-    if (!current || !current.refresh_token) return Promise.resolve(null);
+    if (!current || !current.refresh_token) return Promise.resolve(current);
     if (refreshing) return refreshing;
 
     refreshing = request('/auth/v1/token?grant_type=refresh_token', {
@@ -131,9 +133,18 @@
       var next = normalizeSession(data);
       if (!next) throw new Error('Impossibile rinnovare la sessione.');
       if (!next.refresh_token) next.refresh_token = current.refresh_token;
+      if (!next.user) next.user = current.user || null;
       return writeSession(next);
     }).catch(function (err) {
-      writeSession(null);
+      /* Un'altra scheda puo' aver gia' rinnovato la sessione. */
+      var latest = readSession();
+      if (latest && latest.access_token && latest.access_token !== current.access_token
+          && (!latest.expires_at || latest.expires_at > Date.now() + 30000)) {
+        return latest;
+      }
+      /* Non cancellare l'accesso per un errore di rete o un timeout:
+         il token precedente puo' essere ancora valido o rinnovabile. */
+      if (err && (err.status === 400 || err.status === 401)) writeSession(null);
       throw err;
     }).then(function (value) {
       refreshing = null;
@@ -149,17 +160,35 @@
     var s = readSession();
     if (!s) return Promise.resolve(null);
     var soon = s.expires_at ? s.expires_at - Date.now() < 60000 : true;
-    if (soon && s.refresh_token) return refreshSession();
+    if (soon && s.refresh_token) {
+      return refreshSession().catch(function (err) {
+        /* Se il rinnovo fallisce per rete/5xx, prova comunque a usare
+           la sessione corrente invece di buttare fuori l'utente. */
+        if (err && (err.status === 400 || err.status === 401)) throw err;
+        return readSession() || s;
+      });
+    }
     return Promise.resolve(s);
   }
 
-  function authRequest(path, body) {
-    return ensureSession().then(function () {
-      return request(path, {
-        method: 'POST',
-        auth: false,
-        headers: { 'Content-Type': 'application/json' },
-        body: body
+  function authError() {
+    var err = new Error('Sessione scaduta. Accedi di nuovo.');
+    err.status = 401;
+    err.code = 'auth_required';
+    return err;
+  }
+
+  function authedRequest(path, options, retried) {
+    return ensureSession().then(function (s) {
+      if (!s || !s.access_token) throw authError();
+      return request(path, options).catch(function (err) {
+        if (retried || !err || err.status !== 401) throw err;
+        var latest = readSession();
+        if (!latest || !latest.refresh_token) throw authError();
+        return refreshSession().then(function (next) {
+          if (!next || !next.access_token) throw authError();
+          return authedRequest(path, options, true);
+        });
       });
     });
   }
@@ -219,68 +248,56 @@
   }
 
   function user() {
-    return ensureSession().then(function () {
-      return authRequest('/auth/v1/user', {});
-    });
+    return authedRequest('/auth/v1/user', {});
   }
 
   function getProfile() {
-    return ensureSession().then(function () {
-      var id = userId();
-      if (!id) return null;
-      return request('/rest/v1/profiles?id=eq.' + encodeURIComponent(id) + '&select=*', { method: 'GET' })
-        .then(function (rows) { return rows && rows[0] ? rows[0] : null; });
-    });
+    var id = userId();
+    if (!id) return Promise.resolve(null);
+    return authedRequest('/rest/v1/profiles?id=eq.' + encodeURIComponent(id) + '&select=*', { method: 'GET' })
+      .then(function (rows) { return rows && rows[0] ? rows[0] : null; });
   }
 
   function upsertProfile(patch) {
-    return ensureSession().then(function () {
-      var id = userId();
-      if (!id) throw new Error('Sessione non valida.');
-      var body = Object.assign({}, patch || {}, {
-        id: id,
-        updated_at: new Date().toISOString()
-      });
-      return request('/rest/v1/profiles', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json', 'Prefer': 'resolution=merge-duplicates,return=representation' },
-        body: body
-      }).then(function (rows) { return rows && rows[0] ? rows[0] : body; });
+    var id = userId();
+    if (!id) return Promise.reject(new Error('Sessione non valida.'));
+    var body = Object.assign({}, patch || {}, {
+      id: id,
+      updated_at: new Date().toISOString()
     });
+    return authedRequest('/rest/v1/profiles', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', 'Prefer': 'resolution=merge-duplicates,return=representation' },
+      body: body
+    }).then(function (rows) { return rows && rows[0] ? rows[0] : body; });
   }
 
   function loadState() {
-    return ensureSession().then(function () {
-      var id = userId();
-      if (!id) return null;
-      return request('/rest/v1/user_states?user_id=eq.' + encodeURIComponent(id) + '&select=state', { method: 'GET' })
-        .then(function (rows) { return rows && rows[0] && rows[0].state ? rows[0].state : null; });
-    });
+    var id = userId();
+    if (!id) return Promise.resolve(null);
+    return authedRequest('/rest/v1/user_states?user_id=eq.' + encodeURIComponent(id) + '&select=state', { method: 'GET' })
+      .then(function (rows) { return rows && rows[0] && rows[0].state ? rows[0].state : null; });
   }
 
   function saveState(state) {
-    return ensureSession().then(function () {
-      var id = userId();
-      if (!id) throw new Error('Sessione non valida.');
-      return request('/rest/v1/user_states', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json', 'Prefer': 'resolution=merge-duplicates,return=minimal' },
-        body: {
-          user_id: id,
-          state: state,
-          updated_at: new Date().toISOString()
-        }
-      });
+    var id = userId();
+    if (!id) return Promise.reject(new Error('Sessione non valida.'));
+    return authedRequest('/rest/v1/user_states', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', 'Prefer': 'resolution=merge-duplicates,return=minimal' },
+      body: {
+        user_id: id,
+        state: state,
+        updated_at: new Date().toISOString()
+      }
     });
   }
 
   function saveSalonState(state) {
-    return ensureSession().then(function () {
-      return request('/rest/v1/rpc/save_salon_state', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: { p_state: state }
-      });
+    return authedRequest('/rest/v1/rpc/save_salon_state', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: { p_state: state }
     }).then(function (data) {
       var result = Array.isArray(data) ? data[0] : data;
       if (!result || result.error) {
@@ -295,12 +312,10 @@
   function getSalonByCode(code) {
     var clean = String(code == null ? '' : code).trim();
     if (!clean) return Promise.reject(new Error('Codice salone mancante.'));
-    return ensureSession().then(function () {
-      return request('/rest/v1/rpc/get_salon_by_code', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: { p_code: clean }
-      });
+    return authedRequest('/rest/v1/rpc/get_salon_by_code', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: { p_code: clean }
     }).then(function (data) {
       var result = Array.isArray(data) ? data[0] : data;
       if (!result || result.error) {
@@ -324,12 +339,10 @@
     var clean = String(code == null ? '' : code).trim();
     if (!clean) return Promise.reject(new Error('Codice salone mancante.'));
     if (!appointment || !appointment.id) return Promise.reject(new Error('Appuntamento non valido.'));
-    return ensureSession().then(function () {
-      return request('/rest/v1/rpc/push_appointment_to_salon', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: { p_salon_code: clean, p_appointment: appointment, p_client: client || null }
-      });
+    return authedRequest('/rest/v1/rpc/push_appointment_to_salon', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: { p_salon_code: clean, p_appointment: appointment, p_client: client || null }
     }).then(function (data) {
       var result = Array.isArray(data) ? data[0] : data;
       if (!result || result.error) {
@@ -345,12 +358,10 @@
     var clean = String(code == null ? '' : code).trim();
     var id = String(appointmentId == null ? '' : appointmentId).trim();
     if (!clean || !id) return Promise.reject(new Error('Dati prenotazione mancanti.'));
-    return ensureSession().then(function () {
-      return request('/rest/v1/rpc/cancel_appointment_for_salon', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: { p_salon_code: clean, p_appointment_id: id }
-      });
+    return authedRequest('/rest/v1/rpc/cancel_appointment_for_salon', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: { p_salon_code: clean, p_appointment_id: id }
     }).then(function (data) {
       var result = Array.isArray(data) ? data[0] : data;
       if (!result || result.error) {
@@ -367,12 +378,10 @@
     var id = String(appointmentId == null ? '' : appointmentId).trim();
     var st = String(status == null ? '' : status).trim().toLowerCase();
     if (!clean || !id || !st) return Promise.reject(new Error('Dati appuntamento mancanti.'));
-    return ensureSession().then(function () {
-      return request('/rest/v1/rpc/sync_appointment_status', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: { p_salon_code: clean, p_appointment_id: id, p_status: st }
-      });
+    return authedRequest('/rest/v1/rpc/sync_appointment_status', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: { p_salon_code: clean, p_appointment_id: id, p_status: st }
     }).then(function (data) {
       var result = Array.isArray(data) ? data[0] : data;
       if (!result || result.error) {
@@ -454,13 +463,11 @@
     var pwd = String(password == null ? '' : password);
     if (!configured()) return Promise.reject(new Error('Supabase non configurato.'));
     if (pwd.length < 6) return Promise.reject(new Error('La password deve avere almeno 6 caratteri.'));
-    return ensureSession().then(function () {
-      if (!readSession()) throw new Error('Link di recupero non valido o scaduto.');
-      return request('/auth/v1/user', {
-        method: 'PUT',
-        headers: { 'Content-Type': 'application/json' },
-        body: { password: pwd }
-      });
+    if (!readSession()) return Promise.reject(new Error('Link di recupero non valido o scaduto.'));
+    return authedRequest('/auth/v1/user', {
+      method: 'PUT',
+      headers: { 'Content-Type': 'application/json' },
+      body: { password: pwd }
     });
   }
 
