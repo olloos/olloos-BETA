@@ -644,6 +644,11 @@ noscript{display:block;padding:2rem;text-align:center;color:var(--amber)}
 .book-summary .bsrow b{color:var(--ink);text-align:right}
 .book-summary .bsrow.total b{color:#fff;font-size:1.05rem}
 .salon-card{background:linear-gradient(170deg,var(--bg2),var(--bg1));border:1px solid var(--line2);border-radius:var(--r2);overflow:hidden;position:sticky;top:122px}
+.salon-empty{padding:2.4rem 1.6rem;text-align:center;display:flex;flex-direction:column;align-items:center;gap:.65rem}
+.salon-empty .eic{font-size:2.2rem;line-height:1}
+.salon-empty h3{font-family:var(--disp);font-weight:600;font-size:1.2rem;margin:0}
+.salon-empty p{font-size:.82rem;color:var(--mut);max-width:24rem;margin:0 0 .4rem;line-height:1.55}
+.salon-empty .btn{width:100%}
 .salon-art{height:190px;position:relative;background:radial-gradient(120% 120% at 80% 0%,#16211F,#0A0E0D);display:flex;align-items:center;justify-content:center;overflow:hidden}
 .salon-art svg{width:100%;height:100%}
 .salon-art img{width:100%;height:100%;object-fit:cover;display:block}
@@ -1544,18 +1549,27 @@ noscript{display:block;padding:2rem;text-align:center;color:var(--amber)}
           </div>
         </div>
         <aside class="salon-card">
-          <div class="salon-art" id="salonArtWrap"></div>
-          <div class="salon-body">
-            <div class="sk">Scheda Salone Privato</div>
-            <h3 id="salonCardName">Atelier Brera Milano</h3>
-            <p class="addr" id="salonCardAddr"></p>
-            <p class="hoursline" id="bookHoursLine">Oggi: —</p>
-            <div class="contactchips" id="salonContacts"></div>
-            <div class="salon-sched" id="salonSchedule"></div>
-            <div class="srow">
-              <a class="btn btn-ghost btn-xs" id="salonMapsLink" href="#" target="_blank" rel="noopener">📍 Google Maps</a>
-              <button class="btn btn-ghost btn-xs w" data-act="chat-open">💬 Chat con il salone</button>
-              <button class="btn btn-ghost btn-xs w" id="favSalonBtn" data-act="fav-toggle">☆ Salva preferito</button>
+          <div class="salon-empty" id="salonCardEmpty" hidden>
+            <span class="eic">🏪</span>
+            <h3>Nessun salone collegato</h3>
+            <p>Scansiona il QR del salone in reception per vedere qui la sua scheda e prenotare.</p>
+            <button class="btn btn-white" data-act="scan-open">📷 Scansiona QR</button>
+            <button class="btn btn-ghost w" data-act="scan-code">⌨ Inserisci codice</button>
+          </div>
+          <div id="salonCardBody">
+            <div class="salon-art" id="salonArtWrap"></div>
+            <div class="salon-body">
+              <div class="sk">Scheda Salone Privato</div>
+              <h3 id="salonCardName">Atelier Brera Milano</h3>
+              <p class="addr" id="salonCardAddr"></p>
+              <p class="hoursline" id="bookHoursLine">Oggi: —</p>
+              <div class="contactchips" id="salonContacts"></div>
+              <div class="salon-sched" id="salonSchedule"></div>
+              <div class="srow">
+                <a class="btn btn-ghost btn-xs" id="salonMapsLink" href="#" target="_blank" rel="noopener">📍 Google Maps</a>
+                <button class="btn btn-ghost btn-xs w" data-act="chat-open">💬 Chat con il salone</button>
+                <button class="btn btn-ghost btn-xs w" id="favSalonBtn" data-act="fav-toggle">☆ Salva preferito</button>
+              </div>
             </div>
           </div>
         </aside>
@@ -6376,6 +6390,10 @@ function renderSalonList(){
   }).join(''):'<div class="empty"><span class="eic">🏷</span><b>'+tr('Nessun salone scansionato')+'</b><p>'+tr('Scansiona un QR o inserisci un codice per trovare qui il salone.')+'</p><div style="display:flex;gap:.6rem;justify-content:center;flex-wrap:wrap"><button class="btn btn-white btn-sm" data-act="scan-open">📷 Scansiona QR</button><button class="btn btn-ghost btn-sm w" data-act="scan-code">⌨ Inserisci codice</button></div></div>';
 }
 function renderSalonIdentity(){
+  var linked=isLinked();
+  var emptyEl=$('#salonCardEmpty'),bodyEl=$('#salonCardBody');
+  if(emptyEl)emptyEl.hidden=linked;
+  if(bodyEl)bodyEl.hidden=!linked;
   $('#salonChip').innerHTML=salonAvatar(26,8,'.6rem')+'<b>'+esc(S.salon.name)+'</b>';
   $('#pvAvatar').innerHTML=salonAvatar(40,12,'.85rem');
   $('#pvSalonName').textContent=S.salon.name;
