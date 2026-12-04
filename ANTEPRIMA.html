@@ -3687,6 +3687,71 @@ window.OLLOOS_CONFIG = {
     });
   }
 
+  /* Chiamata RPC generica con gestione dell'errore restituito in JSON. */
+  function rpc(name, body, failMsg) {
+    return authedRequest('/rest/v1/rpc/' + name, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: body || {}
+    }).then(function (data) {
+      var result = Array.isArray(data) ? data[0] : data;
+      if (!result || result.error) {
+        var err = new Error(failMsg || 'Operazione non riuscita.');
+        err.code = (result && result.error) || 'unknown';
+        throw err;
+      }
+      return result;
+    });
+  }
+
+  /* Salva lo stato del cliente unendo i messaggi/notifiche arrivati dal salone. */
+  function saveClientState(state) {
+    return rpc('save_client_state', { p_state: state }, 'Salvataggio stato cliente non riuscito.');
+  }
+
+  /* Propaga nome/telefono/foto del cliente nello stato del salone collegato. */
+  function syncClientProfile(code, profile) {
+    var clean = String(code == null ? '' : code).trim();
+    if (!clean) return Promise.reject(new Error('Codice salone mancante.'));
+    return rpc('sync_client_profile_to_salon', {
+      p_salon_code: clean,
+      p_profile: profile || {}
+    }, 'Aggiornamento profilo al salone non riuscito.');
+  }
+
+  /* Chat: il cliente invia un messaggio al salone. */
+  function pushChatMessage(code, message) {
+    var clean = String(code == null ? '' : code).trim();
+    if (!clean || !message || !message.id) return Promise.reject(new Error('Messaggio non valido.'));
+    return rpc('push_chat_message', {
+      p_salon_code: clean,
+      p_message: message
+    }, 'Invio messaggio al salone non riuscito.');
+  }
+
+  /* Chat: il salone risponde al cliente. */
+  function pushChatReply(code, clientId, message) {
+    var clean = String(code == null ? '' : code).trim();
+    var cid = String(clientId == null ? '' : clientId).trim();
+    if (!clean || !cid || !message || !message.id) return Promise.reject(new Error('Messaggio non valido.'));
+    return rpc('push_chat_reply', {
+      p_salon_code: clean,
+      p_client_id: cid,
+      p_message: message
+    }, 'Invio risposta al cliente non riuscito.');
+  }
+
+  /* Chat: sincronizza le conferme di lettura (client/salon). */
+  function syncChatRead(code, clientId, side) {
+    var clean = String(code == null ? '' : code).trim();
+    if (!clean) return Promise.reject(new Error('Codice salone mancante.'));
+    return rpc('sync_chat_read', {
+      p_salon_code: clean,
+      p_client_id: String(clientId || ''),
+      p_side: String(side || 'client')
+    }, 'Conferma lettura non riuscita.');
+  }
+
   /* Recupero password: link inviato via email, poi nuova password impostata
      direttamente nell'app quando il link viene riaperto. */
   function recoveryRedirect() {
@@ -3781,11 +3846,16 @@ window.OLLOOS_CONFIG = {
     upsertProfile: upsertProfile,
     loadState: loadState,
     saveState: saveState,
-    getSalonByCode: getSalonByCode,
     saveSalonState: saveSalonState,
+    saveClientState: saveClientState,
+    getSalonByCode: getSalonByCode,
     pushAppointment: pushAppointment,
     cancelAppointment: cancelAppointment,
     syncAppointmentStatus: syncAppointmentStatus,
+    syncClientProfile: syncClientProfile,
+    pushChatMessage: pushChatMessage,
+    pushChatReply: pushChatReply,
+    syncChatRead: syncChatRead,
     resetPassword: resetPassword,
     consumeRecoveryParams: consumeRecoveryParams,
     updatePassword: updatePassword,
@@ -4131,6 +4201,12 @@ function remoteSave(state){
     if(_uid)state.ownerUid=String(_uid);
   }catch(e){}
   if(realRole==='salon'&&SB&&typeof SB.saveSalonState==='function')return SB.saveSalonState(state);
+  if(realRole==='client'&&SB&&typeof SB.saveClientState==='function'){
+    return SB.saveClientState(state).catch(function(err){
+      console.warn('OLLOOS · salvataggio con merge non riuscito, uso upsert diretto',err);
+      return SB.saveState(state);
+    });
+  }
   return SB.saveState(state);
 }
 function queueRemoteSave(){
@@ -4244,6 +4320,7 @@ function realLinkSalon(code,method,raw){
     closeOverlays();showView('client');showTab('c','book');
     pushNotif('🔗',tr('Salone collegato: {salon} · codice {code}',{salon:sa.name,code:sa.code}));
     save();
+    syncProfileToSalons();
     toast(tr('Salone «{salon}» collegato · ora puoi prenotare o salvarlo tra i preferiti',{salon:sa.name}),'ok');
     setTimeout(function(){var el=$('#salonCardName');if(el)el.scrollIntoView({behavior:'smooth',block:'center'})},140);
     return sa;
@@ -4280,10 +4357,16 @@ function webHref(v){v=String(v||'').trim();if(!v)return'';return /^https?:\/\//i
 function instaHref(v){v=String(v||'').trim().replace(/^@/,'');return v?'https://instagram.com/'+encodeURIComponent(v):''}
 function avatarHtml(photo,name,size,radius,fs,extra){
   var st='width:'+size+'px;height:'+size+'px;border-radius:'+radius+'px;font-size:'+fs+(extra||'');
-  if(photo)return '<span class="avatar av-brand" style="'+st+'"><img src="'+photo+'" alt=""></span>';
+  if(photo)return '<span class="avatar av-brand" style="'+st+'"><img src="'+esc(photo)+'" alt=""></span>';
   return '<span class="avatar av-brand" style="'+st+'">'+esc(initials(name))+'</span>';
 }
 function salonAvatar(size,radius,fs){return avatarHtml(S.salon.photo,S.salon.name,size,radius,fs)}
+/* Avatar cliente: foto se presente, altrimenti iniziali colorate. */
+function clientAvatarHtml(c,size,radius,fs){
+  c=c||{};
+  if(c.photo)return avatarHtml(c.photo,c.name,size,radius,fs);
+  return '<span class="avatar '+avClass(c.id||c.name||'')+'" style="width:'+size+'px;height:'+size+'px;border-radius:'+radius+'px;font-size:'+fs+'">'+esc(initials(c.name))+'</span>';
+}
 
 /* ---------- orari, chiusure & ferie ---------- */
 function inVacRange(v,dateStr){
@@ -5093,7 +5176,7 @@ function syncBookingToSalon(a){
   var code=a.salonCode||(S.salon&&S.salon.code)||'';
   if(!code)return Promise.resolve(false);
   var me=getCl(DEMO_CLIENT)||S.clients[0]||{};
-  return SB.pushAppointment(code,a,{name:me.name||'',phone:me.phone||'',email:me.email||''}).then(function(){
+  return SB.pushAppointment(code,a,{name:me.name||'',phone:me.phone||'',email:me.email||'',photo:me.photo||''}).then(function(){
     return true;
   }).catch(function(err){
     console.warn('OLLOOS · invio prenotazione al salone non riuscito',err);
@@ -5145,12 +5228,32 @@ function mergeRemoteClient(c){
   var local=getCl(c.id);
   if(!local){S.clients.push(c);return true}
   var changed=false;
-  ['name','phone','email','vip'].forEach(function(k){
+  ['name','phone','email','vip','photo'].forEach(function(k){
     if(c[k]!==undefined&&c[k]!==local[k]){local[k]=c[k];changed=true}
   });
   return changed;
 }
+function mergeRemoteMessages(list){
+  if(!Array.isArray(S.messages))S.messages=[];
+  var known={},changed=false;
+  (S.messages||[]).forEach(function(m){if(m&&m.id)known[m.id]=1});
+  (list||[]).forEach(function(m){
+    if(!m||!m.id)return;
+    if(known[m.id]){
+      var ex=S.messages.filter(function(x){return x.id===m.id})[0];
+      if(ex){
+        if(m.readBySalon&&!ex.readBySalon){ex.readBySalon=true;changed=true}
+        if(m.readByClient&&!ex.readByClient){ex.readByClient=true;changed=true}
+      }
+      return;
+    }
+    S.messages.push(m);known[m.id]=1;changed=true;
+  });
+  if(S.messages.length>400)S.messages=S.messages.slice(-400);
+  return changed;
+}
 function mergeRemoteNotifications(list){
+  if(!Array.isArray(S.notifications))S.notifications=[];
   var known={},changed=false;
   (S.notifications||[]).forEach(function(n){if(n&&n.id)known[n.id]=1});
   (list||[]).forEach(function(n){
@@ -5169,6 +5272,7 @@ function refreshClientState(){
     if(!st||isDemoState(st)||!st.salon)return false;
     var changed=false;
     (st.appointments||[]).forEach(function(r){if(mergeRemoteAppointment(r))changed=true});
+    if(mergeRemoteMessages(st.messages))changed=true;
     if(mergeRemoteNotifications(st.notifications))changed=true;
     if(changed){
       S.notifications.sort(function(a,b){return (b.ts||0)-(a.ts||0)});
@@ -5211,6 +5315,7 @@ function refreshSalonState(){
     var changed=false;
     (st.appointments||[]).forEach(function(a){if(mergeRemoteAppointment(a))changed=true});
     (st.clients||[]).forEach(function(c){if(mergeRemoteClient(c))changed=true});
+    if(mergeRemoteMessages(st.messages))changed=true;
     if(mergeRemoteNotifications(st.notifications))changed=true;
     if(changed){S.notifications.sort(function(a,b){return (b.ts||0)-(a.ts||0)});save();renderAll();}
     return changed;
@@ -5273,7 +5378,7 @@ function finishRealAuth(role,profile,after,loginOnly){
     }
     remoteSyncReady=true;
     updateAutoSyncPill(false);
-    return role==='client'?refreshLinkedSalon():Promise.resolve(false);
+    return role==='client'?refreshLinkedSalon().then(function(){return syncProfileToSalons()}):Promise.resolve(false);
   }).then(function(){
     if(role==='salon')salonAutoAgendaDay();
     return flushRemoteSave();
@@ -5310,7 +5415,7 @@ function restoreRealSession(){
       }
       remoteSyncReady=true;
       updateAutoSyncPill(false);
-      return role==='client'?refreshLinkedSalon():Promise.resolve(false);
+      return role==='client'?refreshLinkedSalon().then(function(){return syncProfileToSalons()}):Promise.resolve(false);
     }).then(function(){
       if(role==='salon')salonAutoAgendaDay();
       restoreViewFor(role);
@@ -6086,6 +6191,8 @@ function saveClientProfile(srcEl){
         toast('Profilo salvato sul dispositivo. Sincronizzazione in sospeso.','info');
       });
   }
+  /* Rende subito visibili nome e foto ai saloni già collegati. */
+  syncProfileToSalons();
   if(srcEl&&srcEl.classList)burstAt(srcEl);
   toast('Profilo cliente aggiornato','ok');
 }
@@ -6099,6 +6206,43 @@ function unreadFor(role,cid){
     return role==='salon'?(m.from==='client'&&!m.readBySalon):(m.from==='salon'&&!m.readByClient);
   }).length;
 }
+/* Codice del salone attualmente collegato al cliente (o del salone stesso). */
+function realSalonCode(){
+  return String(((S.link&&S.link.code)||(S.salon&&S.salon.code)||'')).trim().toUpperCase();
+}
+/* Tutti i saloni collegati a questo account cliente. */
+function linkedSalonCodes(){
+  var seen={},out=[];
+  function add(code){
+    code=String(code||'').trim().toUpperCase();
+    if(code&&!seen[code]){seen[code]=1;out.push(code)}
+  }
+  if(S.link&&S.link.code)add(S.link.code);
+  (S.links||[]).forEach(function(l){if(l&&l.code)add(l.code)});
+  return out;
+}
+/* Invia nome/telefono/foto del cliente ai saloni collegati, così la foto
+   compare nella Control Room anche senza una nuova prenotazione. */
+function syncProfileToSalons(){
+  if(mode!=='real'||realRole!=='client'||!sbReady()||!SB.session())return Promise.resolve(false);
+  if(typeof SB.syncClientProfile!=='function')return Promise.resolve(false);
+  var c=getCl(DEMO_CLIENT)||{},u=authUser('client')||{};
+  var profile={
+    name:String(c.name||((u.first||'')+' '+(u.last||'')).trim()||''),
+    phone:String(c.phone||u.phone||''),
+    email:String(c.email||u.email||''),
+    photo:c.photo||u.photo||''
+  };
+  if(!profile.name&&!profile.phone&&!profile.email&&!profile.photo)return Promise.resolve(false);
+  var codes=linkedSalonCodes();
+  if(!codes.length)return Promise.resolve(false);
+  return Promise.all(codes.map(function(code){
+    return SB.syncClientProfile(code,profile).catch(function(err){
+      console.warn('OLLOOS · sincronizzazione profilo al salone non riuscita',code,err);
+      return false;
+    });
+  })).then(function(){return true});
+}
 function markThreadRead(role,cid){
   var changed=false;
   S.messages.forEach(function(m){
@@ -6106,18 +6250,47 @@ function markThreadRead(role,cid){
     if(role==='salon'&&m.from==='client'&&!m.readBySalon){m.readBySalon=true;changed=true}
     if(role==='client'&&m.from==='salon'&&!m.readByClient){m.readByClient=true;changed=true}
   });
-  if(changed){save();renderChatAll()}
+  if(!changed)return;
+  save();renderChatAll();
+  if(mode!=='real'||!sbReady()||!SB.session()||typeof SB.syncChatRead!=='function')return;
+  var code=role==='salon'?String((S.salon&&S.salon.code)||'').trim().toUpperCase():realSalonCode();
+  if(!code)return;
+  if(role==='client'&&!isLinked())return;
+  if(role==='salon'&&String(cid||'').indexOf('cli-')!==0)return;
+  SB.syncChatRead(code,role==='salon'?cid:'',role).catch(function(err){
+    console.warn('OLLOOS · conferma lettura chat non riuscita',err);
+  });
 }
 function sendChat(from,cid,text){
   text=text.trim();if(!text)return;
   markThreadRead(from,cid);
-  S.messages.push({id:uid(),clientId:cid,from:from,text:text,ts:Date.now(),readBySalon:from==='salon',readByClient:from==='client'});
+  var msg={id:uid(),clientId:cid,from:from,text:text,ts:Date.now(),readBySalon:from==='salon',readByClient:from==='client'};
+  S.messages.push(msg);
   if(S.messages.length>300)S.messages.splice(0,S.messages.length-300);
   S.typing[from]=0;
   var c=getCl(cid);
   if(from==='salon'){pushNotif('💬',tr('Il salone ti ha risposto in chat'));toast(tr('Inviato a {name} · apri ⇄ Cliente per la risposta',{name:(c?c.name.split(' ')[0]:tr('cliente'))}),'ok')}
   else toast(tr('Inviato al salone · apri ⇄ Salone per rispondere'),'ok');
   save();renderAll();
+  /* Consegna reale cross-account: cliente -> salone o salone -> cliente. */
+  if(mode!=='real'||!sbReady()||!SB.session())return;
+  var payload={id:msg.id,text:msg.text,ts:msg.ts};
+  if(from==='client'){
+    if(!isLinked()||typeof SB.pushChatMessage!=='function')return;
+    var salonCode=realSalonCode();
+    if(!salonCode)return;
+    SB.pushChatMessage(salonCode,payload).catch(function(err){
+      console.warn('OLLOOS · invio messaggio al salone non riuscito',err);
+    });
+  }else{
+    /* La chat demo (cl4) resta locale; solo i clienti reali (cli-…) ricevono la risposta. */
+    if(String(cid||'').indexOf('cli-')!==0||typeof SB.pushChatReply!=='function')return;
+    var ownCode=String((S.salon&&S.salon.code)||'').trim().toUpperCase();
+    if(!ownCode)return;
+    SB.pushChatReply(ownCode,cid,payload).catch(function(err){
+      console.warn('OLLOOS · invio risposta al cliente non riuscito',err);
+    });
+  }
 }
 function msgHtml(m,perspective){
   var d=new Date(m.ts),me=m.from===perspective;
@@ -6145,7 +6318,7 @@ function renderThreadList(){
     var prev=lm?((lm.from==='salon'?tr('Tu: '):'')+lm.text):tr('Nessun messaggio — inizia tu');
     if(prev.length>44)prev=prev.slice(0,44)+'…';
     return '<button class="thread-item'+(c.id===chatSel?' on':'')+'" data-act="thread-select" data-id="'+c.id+'">'
-      +'<span class="avatar '+avClass(c.id)+'">'+initials(c.name)+'</span>'
+      +clientAvatarHtml(c,36,10,'.72rem')
       +'<span class="tinfo"><b>'+esc(c.name)+(c.vip?'<span class="vipchip">VIP</span>':'')+'</b><span class="tprev">'+esc(prev)+'</span></span>'
       +'<span class="tmeta2">'+(lm?'<span class="ttime">'+timeAgo(lm.ts)+'</span>':'')+(un?'<span class="thread-unread">'+un+'</span>':'')+'</span></button>';
   }).join('')||'<div class="empty" style="padding:1.4rem"><p style="margin:0">Nessun cliente trovato.</p></div>';
@@ -6154,7 +6327,7 @@ function salonHeadHtml(c){
   if(!c)return '<div class="grow"><b>Seleziona un cliente</b><span style="color:var(--dim)">Dalla lista a sinistra</span></div>';
   var nextAp=S.appointments.filter(function(a){return a.clientId===c.id&&a.date>=todayStr()&&['pending','confirmed','inprogress'].indexOf(a.status)>=0}).sort(function(a,b){return a.date===b.date?s2m(a.time)-s2m(b.time):(a.date<b.date?-1:1)})[0];
   var sub=esc(c.phone)+(nextAp?' · '+tr('prossimo: ')+relDay(nextAp.date)+' '+nextAp.time:'');
-  return '<div class="avatar '+avClass(c.id)+'" style="width:36px;height:36px;border-radius:10px;font-size:.72rem">'+initials(c.name)+'</div>'
+  return clientAvatarHtml(c,36,10,'.72rem')
     +'<div class="grow"><b>'+esc(c.name)+(c.vip?'<span class="vipchip">VIP</span>':'')+'</b><span style="color:var(--mut)">'+sub+'</span></div>'
     +'<span class="hacts"><button class="ibtn" data-act="cl-edit" data-id="'+c.id+'" aria-label="Scheda cliente">✎</button><button class="ibtn" data-act="new-appt-for" data-id="'+c.id+'" aria-label="Nuovo appuntamento">📅</button></span>';
 }
@@ -6379,7 +6552,7 @@ function renderClients(){
   var list=S.clients.filter(function(c){return !q||c.name.toLowerCase().indexOf(q)>=0||(c.phone||'').indexOf(q)>=0||(c.email||'').toLowerCase().indexOf(q)>=0});
   $('#clientList').innerHTML=list.map(function(c){
     var st=clientStats(c.id),un=unreadFor('salon',c.id);
-    return '<div class="trow"><div class="avatar '+avClass(c.id)+'" style="width:38px;height:38px;border-radius:11px;font-size:.78rem">'+initials(c.name)+'</div>'
+    return '<div class="trow">'+clientAvatarHtml(c,38,11,'.78rem')
       +'<div><b>'+esc(c.name)+(c.vip?'<span class="vipchip">VIP</span>':'')+'</b><span class="sub">'+esc(c.phone)+(c.email?' · '+esc(c.email):'')+'</span></div>'
       +'<div class="num">'+st.n+'<small>visite · '+eur(st.spend)+'</small></div>'
       +'<span class="aacts"><button class="ibtn w" data-act="client-chat" data-id="'+c.id+'" aria-label="Chat con '+esc(c.name)+'" style="position:relative">💬'+(un?'<span class="nbadge" style="position:absolute;top:-7px;right:-7px;min-width:15px;height:15px;font-size:.58rem">'+un+'</span>':'')+'</button><button class="ibtn" data-act="cl-vip" data-id="'+c.id+'" aria-label="Toggle VIP">★</button><button class="ibtn" data-act="cl-edit" data-id="'+c.id+'" aria-label="Modifica">✎</button><button class="ibtn danger" data-act="cl-del" data-id="'+c.id+'" aria-label="Elimina">🗑</button></span></div>';

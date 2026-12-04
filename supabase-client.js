@@ -403,6 +403,71 @@
     });
   }
 
+  /* Chiamata RPC generica con gestione dell'errore restituito in JSON. */
+  function rpc(name, body, failMsg) {
+    return authedRequest('/rest/v1/rpc/' + name, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: body || {}
+    }).then(function (data) {
+      var result = Array.isArray(data) ? data[0] : data;
+      if (!result || result.error) {
+        var err = new Error(failMsg || 'Operazione non riuscita.');
+        err.code = (result && result.error) || 'unknown';
+        throw err;
+      }
+      return result;
+    });
+  }
+
+  /* Salva lo stato del cliente unendo i messaggi/notifiche arrivati dal salone. */
+  function saveClientState(state) {
+    return rpc('save_client_state', { p_state: state }, 'Salvataggio stato cliente non riuscito.');
+  }
+
+  /* Propaga nome/telefono/foto del cliente nello stato del salone collegato. */
+  function syncClientProfile(code, profile) {
+    var clean = String(code == null ? '' : code).trim();
+    if (!clean) return Promise.reject(new Error('Codice salone mancante.'));
+    return rpc('sync_client_profile_to_salon', {
+      p_salon_code: clean,
+      p_profile: profile || {}
+    }, 'Aggiornamento profilo al salone non riuscito.');
+  }
+
+  /* Chat: il cliente invia un messaggio al salone. */
+  function pushChatMessage(code, message) {
+    var clean = String(code == null ? '' : code).trim();
+    if (!clean || !message || !message.id) return Promise.reject(new Error('Messaggio non valido.'));
+    return rpc('push_chat_message', {
+      p_salon_code: clean,
+      p_message: message
+    }, 'Invio messaggio al salone non riuscito.');
+  }
+
+  /* Chat: il salone risponde al cliente. */
+  function pushChatReply(code, clientId, message) {
+    var clean = String(code == null ? '' : code).trim();
+    var cid = String(clientId == null ? '' : clientId).trim();
+    if (!clean || !cid || !message || !message.id) return Promise.reject(new Error('Messaggio non valido.'));
+    return rpc('push_chat_reply', {
+      p_salon_code: clean,
+      p_client_id: cid,
+      p_message: message
+    }, 'Invio risposta al cliente non riuscito.');
+  }
+
+  /* Chat: sincronizza le conferme di lettura (client/salon). */
+  function syncChatRead(code, clientId, side) {
+    var clean = String(code == null ? '' : code).trim();
+    if (!clean) return Promise.reject(new Error('Codice salone mancante.'));
+    return rpc('sync_chat_read', {
+      p_salon_code: clean,
+      p_client_id: String(clientId || ''),
+      p_side: String(side || 'client')
+    }, 'Conferma lettura non riuscita.');
+  }
+
   /* Recupero password: link inviato via email, poi nuova password impostata
      direttamente nell'app quando il link viene riaperto. */
   function recoveryRedirect() {
@@ -497,11 +562,16 @@
     upsertProfile: upsertProfile,
     loadState: loadState,
     saveState: saveState,
-    getSalonByCode: getSalonByCode,
     saveSalonState: saveSalonState,
+    saveClientState: saveClientState,
+    getSalonByCode: getSalonByCode,
     pushAppointment: pushAppointment,
     cancelAppointment: cancelAppointment,
     syncAppointmentStatus: syncAppointmentStatus,
+    syncClientProfile: syncClientProfile,
+    pushChatMessage: pushChatMessage,
+    pushChatReply: pushChatReply,
+    syncChatRead: syncChatRead,
     resetPassword: resetPassword,
     consumeRecoveryParams: consumeRecoveryParams,
     updatePassword: updatePassword,
