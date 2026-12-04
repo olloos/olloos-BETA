@@ -1303,12 +1303,14 @@ noscript{display:block;padding:2rem;text-align:center;color:var(--amber)}
           <option value="week">Settimanale</option>
           <option value="month" selected>Mensile</option>
           <option value="year">Annuale</option>
+          <option value="all">Tutti i periodi</option>
           <option value="custom">Da una data a un'altra</option>
         </select></div>
         <div class="fgroup" id="arDateWrap"><label for="arDate">Data di riferimento</label><input type="date" id="arDate"></div>
         <div class="fgroup" id="arFromWrap" hidden><label for="arFrom">Dal</label><input type="date" id="arFrom"></div>
         <div class="fgroup" id="arToWrap" hidden><label for="arTo">Al</label><input type="date" id="arTo"></div>
         <div class="fgroup"><label for="arStatus">Stato</label><select id="arStatus" class="fsel">
+          <option value="done">Conclusi (completati e archiviati)</option>
           <option value="">Tutti gli stati</option>
           <option value="pending">Da confermare</option>
           <option value="confirmed">Confermato</option>
@@ -3080,6 +3082,13 @@ function syncStatusToClient(a,status){
     return false;
   });
 }
+/* Il salvataggio remoto è debounced: se si crea o modifica un turno e subito
+   si sincronizza lo stato, la RPC non troverebbe l'appuntamento sul server.
+   Qui si forza prima il salvataggio, poi si propaga lo stato al cliente. */
+function syncStatusAfterLocalEdit(a,status){
+  if(mode!=='real'||realRole!=='salon'||!sbReady()||!SB.session())return Promise.resolve(false);
+  return flushRemoteSave().then(function(){return syncStatusToClient(a,status)});
+}
 var SYNC_APPT_FIELDS=['status','date','time','operatorId','serviceId','notes','svName','opName','salonCode','salonName','price','clientId'];
 var APPT_STATUS_RANK={pending:0,confirmed:1,inprogress:2,completed:3,archived:4,cancelled:5};
 function mergeRemoteAppointment(r){
@@ -4661,7 +4670,7 @@ function advanceAppt(id,srcEl){
   if(nx.to==='confirmed')pushNotif('✅',tr('Il tuo appuntamento di {day} alle {time} ({service}) è confermato',{day:relDay(a.date).toLowerCase(),time:a.time,service:(sv?sv.name:'')}));
   if(nx.to==='completed'){pushNotif('💇‍♀️',tr('Servizio completato: {service} · grazie {name}!',{service:(sv?sv.name:''),name:(c?c.name.split(' ')[0]:'')}));burstAt(srcEl)}
   save();renderAll();flashRow(id);
-  syncStatusToClient(a,a.status);
+  syncStatusAfterLocalEdit(a,a.status);
   toast((c?c.name:tr('Appuntamento'))+' → '+tr(STLBL[nx.to]),'ok');
 }
 function deleteAppt(id){
@@ -4682,9 +4691,11 @@ function exportCSV(){
   download('olloos-agenda-'+todayStr()+'.csv',new Blob([csv],{type:'text/csv;charset=utf-8'}));
   toast(tr('CSV scaricato: {n} righe',{n:rows.length-1}),'ok');
 }
-var AR={period:'month',date:todayStr(),from:'',to:'',status:''};
+var AR_INITIAL_DATE=todayStr();
+var AR={period:'month',date:AR_INITIAL_DATE,from:'',to:'',status:'done'};
 function arRange(){
   var d=parseD(AR.date||todayStr()),a,b;
+  if(AR.period==='all')return {from:'',to:''};
   if(AR.period==='day'){a=new Date(d.getFullYear(),d.getMonth(),d.getDate());b=new Date(a)}
   else if(AR.period==='week'){
     var wd=(d.getDay()+6)%7;
@@ -4700,11 +4711,28 @@ function arRange(){
   if(AR.period==='custom'&&from>to){var swap=from;from=to;to=swap}
   return {from:from,to:to};
 }
+function archiveStatusMatch(a){
+  if(!AR.status)return true;
+  if(AR.status==='done')return a.status==='completed'||a.status==='archived';
+  return a.status===AR.status;
+}
 function archiveList(){
   var r=arRange();
   return S.appointments.filter(function(a){
-    return !!a.date&&a.date>=r.from&&a.date<=r.to&&(!AR.status||a.status===AR.status);
+    var inRange=AR.period==='all'||(!!a.date&&a.date>=r.from&&a.date<=r.to);
+    return inRange&&archiveStatusMatch(a);
   }).sort(function(a,b){return a.date===b.date?s2m(a.time)-s2m(b.time):(a.date<b.date?-1:1)});
+}
+/* Se l'account reale ha appuntamenti solo in altri periodi, l'archivio
+   deve partire dall'ultimo appuntamento invece di mostrare un mese vuoto. */
+function adaptArchivePeriod(){
+  if(AR.date!==AR_INITIAL_DATE||!S.appointments.length)return false;
+  if(archiveList().length)return false;
+  var latest='';
+  S.appointments.forEach(function(a){var d=String(a.date||'');if(d>latest)latest=d});
+  if(!latest||latest===AR.date)return false;
+  AR.date=latest;
+  return true;
 }
 function archiveTotals(list){
   var t={count:list.length,done:0,total:0};
@@ -4718,18 +4746,21 @@ function archiveTotals(list){
 }
 function renderArchive(){
   if(!$('#arPeriod'))return;
+  adaptArchivePeriod();
   $('#arPeriod').value=AR.period;
   $('#arDate').value=AR.date;
   $('#arFrom').value=AR.from;
   $('#arTo').value=AR.to;
   $('#arStatus').value=AR.status;
   var custom=AR.period==='custom';
-  $('#arDateWrap').hidden=custom;
+  $('#arDateWrap').hidden=custom||AR.period==='all';
   $('#arFromWrap').hidden=!custom;
   $('#arToWrap').hidden=!custom;
   var r=arRange(),list=archiveList(),t=archiveTotals(list);
-  $('#arRangeLabel').textContent=tr('Periodo selezionato')+': '+(r.from===r.to?fmtDate(r.from):fmtDate(r.from)+' — '+fmtDate(r.to))
-    +' · '+tr('Appuntamenti')+': '+t.count+(AR.status?' · '+tr(STLBL[AR.status]):'');
+  var periodLabel=AR.period==='all'?tr('Tutti i periodi'):(r.from===r.to?fmtDate(r.from):fmtDate(r.from)+' — '+fmtDate(r.to));
+  var statusLabel=AR.status==='done'?tr('Conclusi'):(AR.status?tr(STLBL[AR.status]):tr('Tutti gli stati'));
+  $('#arRangeLabel').textContent=tr('Periodo selezionato')+': '+periodLabel
+    +' · '+tr('Stato')+': '+statusLabel+' · '+tr('Appuntamenti')+': '+t.count;
   $('#arKpis').innerHTML='<div class="kpi k-p"><span class="kic">🗓</span><span><b>'+t.count+'</b><span>'+tr('Appuntamenti')+'</span></span></div>'
     +'<div class="kpi k-c"><span class="kic">✓</span><span><b>'+t.done+'</b><span>'+tr('Completati')+'</span></span></div>'
     +'<div class="kpi k-a"><span class="kic">€</span><span><b>'+eur(t.total)+'</b><span>'+tr('Incasso')+'</span></span></div>';
@@ -4816,10 +4847,13 @@ function openNewAppt(preClient){
     var time=$('#fmTime').value;
     if(!time){toast('Nessuno slot libero per questa combinazione','err');return}
     var a={id:uid(),clientId:$('#fmClient').value,serviceId:$('#fmService').value,operatorId:$('#fmOperator').value,date:$('#fmDate').value,time:time,status:$('#fmStatus').value,notes:$('#fmNotes').value.trim()};
+    var svc=getSv(a.serviceId),opx=getOp(a.operatorId);
+    a.svName=svc?svc.name:'';a.opName=opx?opx.name:'';a.salonName=S.salon.name;a.salonCode=S.salon.code;
     S.appointments.push(a);
     var c=getCl(a.clientId),sv=getSv(a.serviceId);
     pushNotif('📅',tr('Nuovo appuntamento: {client} · {service} {day} alle {time}',{client:(c?c.name:''),service:(sv?sv.name:''),day:relDay(a.date).toLowerCase(),time:a.time}));
     save();closeOverlays();renderAll();flashRow(a.id);
+    syncStatusAfterLocalEdit(a,a.status);
     toast(tr('Appuntamento creato per {name}',{name:(c?c.name:tr('cliente'))}),'ok');
   });
 }
@@ -4835,9 +4869,14 @@ function openApptDrawer(id){
     e.preventDefault();
     var time=$('#fmTime').value;
     if(!time){toast('Nessuno slot libero per questa combinazione','err');return}
+    var oldStatus=a.status;
     a.clientId=$('#fmClient').value;a.serviceId=$('#fmService').value;a.operatorId=$('#fmOperator').value;
     a.date=$('#fmDate').value;a.time=time;a.status=$('#fmStatus').value;a.notes=$('#fmNotes').value.trim();
-    save();closeOverlays();renderAll();flashRow(a.id);toast('Appuntamento aggiornato','ok');
+    var svc=getSv(a.serviceId),opx=getOp(a.operatorId);
+    a.svName=svc?svc.name:'';a.opName=opx?opx.name:'';a.salonName=S.salon.name;a.salonCode=S.salon.code;
+    save();closeOverlays();renderAll();flashRow(a.id);
+    if(oldStatus!==a.status)syncStatusAfterLocalEdit(a,a.status);
+    toast('Appuntamento aggiornato','ok');
   });
 }
 function personForm(title,fields,onSubmit,submitLbl){
@@ -5294,15 +5333,15 @@ document.addEventListener('click',function(e){
       sendChat(role,role==='salon'?chatSel:DEMO_CLIENT,txt);break}
     case 'bulk-clear':selected.clear();renderAgenda();break;
     case 'bulk-confirm':{
-      var n=0;selected.forEach(function(i){var a=getAp(i);if(a&&a.status==='pending'){a.status='confirmed';n++;syncStatusToClient(a,a.status)}});
-      if(n){pushNotif('✅',tr('{n} appuntamenti confermati',{n:n}));save();selected.clear();renderAll();toast(tr('{n} appuntamenti confermati',{n:n}),'ok')}
+      var n=0,changedApts=[];selected.forEach(function(i){var a=getAp(i);if(a&&a.status==='pending'){a.status='confirmed';n++;changedApts.push(a)}});
+      if(n){pushNotif('✅',tr('{n} appuntamenti confermati',{n:n}));save();selected.clear();renderAll();changedApts.forEach(function(a){syncStatusAfterLocalEdit(a,a.status)});toast(tr('{n} appuntamenti confermati',{n:n}),'ok')}
       else toast('Nessuno stato «Da confermare» nella selezione','info');
       break}
     case 'bulk-archive':{
       var ids=Array.from(selected);if(!ids.length)break;
       snapshotUndo(ids.length+' appuntamenti archiviati');
-      ids.forEach(function(i){var a=getAp(i);if(a){a.status='archived';syncStatusToClient(a,a.status)}});
-      selected.clear();save();renderAll();break}
+      var archived=[];ids.forEach(function(i){var a=getAp(i);if(a){a.status='archived';archived.push(a)}});
+      selected.clear();save();renderAll();archived.forEach(function(a){syncStatusAfterLocalEdit(a,a.status)});break}
     case 'bulk-delete':{
       var n2=selected.size;if(!n2)break;
       snapshotUndo(n2+' appuntamenti eliminati');
@@ -5313,9 +5352,9 @@ document.addEventListener('click',function(e){
       var t=todayStr(),done=S.appointments.filter(function(a){return a.date===t&&a.status==='completed'});
       if(!done.length){toast('Nessun appuntamento completato da archiviare oggi','info');break}
       snapshotUndo('Giornata chiusa: '+done.length+' turni archiviati');
-      done.forEach(function(a){a.status='archived';syncStatusToClient(a,a.status)});
+      done.forEach(function(a){a.status='archived'});
       pushNotif('🌙',tr('Giornata chiusa: {n} appuntamenti archiviati. A domani!',{n:done.length}));
-      save();renderAll();break}
+      save();renderAll();done.forEach(function(a){syncStatusAfterLocalEdit(a,a.status)});break}
     case 'csv':exportCSV();break;
     case 'ar-export-csv':exportArchive('csv');break;
     case 'ar-export-json':exportArchive('json');break;
