@@ -4139,7 +4139,8 @@ function emptyState(){
     links:[],
     prefs:{push:true,email:true},
     typing:{salon:0,client:0},
-    operators:[],services:[],clients:[],appointments:[],messages:[],notifications:[]
+    operators:[],services:[],clients:[],appointments:[],messages:[],notifications:[],
+    deletedAppointments:[]
   };
 }
 function salonAddrOf(o){
@@ -4181,6 +4182,7 @@ function migrate(s){
   s.links.forEach(function(l){l.favorite=(l.code===s.favorite)});
   s.operators.forEach(function(o){if(!Array.isArray(o.vacations))o.vacations=[]});
   if(!s.typing)s.typing={salon:0,client:0};
+  if(!Array.isArray(s.deletedAppointments))s.deletedAppointments=[];
   s.messages.forEach(function(m){if(m.readBySalon===undefined)m.readBySalon=true;if(m.readByClient===undefined)m.readByClient=true});
   return s;
 }
@@ -5220,6 +5222,7 @@ var SYNC_APPT_FIELDS=['status','date','time','operatorId','serviceId','notes','s
 var APPT_STATUS_RANK={pending:0,confirmed:1,inprogress:2,completed:3,archived:4,cancelled:5};
 function mergeRemoteAppointment(r){
   if(!r||!r.id)return false;
+  if(typeof isApptDeleted==='function'&&isApptDeleted(r.id))return false;
   var a=getAp(r.id);
   if(!a){S.appointments.push(r);return true}
   var changed=false;
@@ -6800,11 +6803,21 @@ function advanceAppt(id,srcEl){
   syncStatusAfterLocalEdit(a,a.status);
   toast((c?c.name:tr('Appuntamento'))+' → '+tr(STLBL[nx.to]),'ok');
 }
+function markApptDeleted(id){
+  if(!id)return;
+  if(!Array.isArray(S.deletedAppointments))S.deletedAppointments=[];
+  if(S.deletedAppointments.indexOf(id)<0)S.deletedAppointments.push(id);
+  if(S.deletedAppointments.length>200)S.deletedAppointments=S.deletedAppointments.slice(-200);
+}
+function isApptDeleted(id){
+  return !!(id&&Array.isArray(S.deletedAppointments)&&S.deletedAppointments.indexOf(id)>=0);
+}
 function deleteAppt(id){
   var a=getAp(id);if(!a)return;
   var c=getCl(a.clientId);
   snapshotUndo('Appuntamento di '+(c?c.name:'cliente')+' eliminato');
   syncStatusToClient(a,'cancelled');
+  markApptDeleted(id);
   S.appointments=S.appointments.filter(function(x){return x.id!==id});
   selected.delete(id);save();renderAll();
 }
@@ -7475,7 +7488,7 @@ document.addEventListener('click',function(e){
     case 'bulk-delete':{
       var n2=selected.size;if(!n2)break;
       snapshotUndo(n2+' appuntamenti eliminati');
-      selected.forEach(function(i){var a=getAp(i);if(a)syncStatusToClient(a,'cancelled')});
+      selected.forEach(function(i){var a=getAp(i);if(a){syncStatusToClient(a,'cancelled');markApptDeleted(i)}});
       S.appointments=S.appointments.filter(function(a){return !selected.has(a.id)});
       selected.clear();save();renderAll();break}
     case 'close-day':{
