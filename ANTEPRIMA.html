@@ -6856,7 +6856,10 @@ function adaptArchivePeriod(){
   if(AR.date!==AR_INITIAL_DATE||!S.appointments.length)return false;
   if(archiveList().length)return false;
   var latest='';
-  S.appointments.forEach(function(a){var d=String(a.date||'');if(d>latest)latest=d});
+  S.appointments.forEach(function(a){
+    if(!archiveStatusMatch(a))return;
+    var d=String(a.date||'');if(d>latest)latest=d;
+  });
   if(!latest||latest===AR.date)return false;
   AR.date=latest;
   return true;
