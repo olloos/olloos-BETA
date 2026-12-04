@@ -707,6 +707,7 @@ declare
   v_clients jsonb;
   v_notifs jsonb;
   v_msgs jsonb;
+  v_deleted jsonb;
 begin
   if v_uid is null then
     return jsonb_build_object('error', 'auth_required');
@@ -727,6 +728,7 @@ begin
 
   select state into v_old from public.user_states where user_id = v_uid;
   v_old := coalesce(v_old, '{}'::jsonb);
+  v_deleted := coalesce(p_state->'deletedAppointments', v_old->'deletedAppointments', '[]'::jsonb);
 
   select coalesce(jsonb_agg(e order by ord), '[]'::jsonb)
   into v_appts
@@ -736,6 +738,11 @@ begin
       select 1
       from jsonb_array_elements(coalesce(p_state->'appointments', '[]'::jsonb)) x
       where x->>'id' = e->>'id'
+    )
+    and not exists (
+      select 1
+      from jsonb_array_elements(v_deleted) d
+      where d #>> '{}' = e->>'id'
     );
 
   select coalesce(jsonb_agg(e order by ord), '[]'::jsonb)
@@ -768,18 +775,29 @@ begin
              jsonb_set(
                jsonb_set(
                  jsonb_set(
-                   p_state,
-                   '{appointments}',
-                   coalesce(p_state->'appointments', '[]'::jsonb) || v_appts
+                   jsonb_set(
+                     p_state,
+                     '{appointments}',
+                     (
+                       select coalesce(jsonb_agg(e order by ord), '[]'::jsonb)
+                       from jsonb_array_elements(coalesce(p_state->'appointments', '[]'::jsonb) || v_appts) with ordinality as t(e, ord)
+                       where not exists (
+                         select 1 from jsonb_array_elements(v_deleted) d
+                         where d #>> '{}' = e->>'id'
+                       )
+                     )
+                   ),
+                   '{clients}',
+                   coalesce(p_state->'clients', '[]'::jsonb) || v_clients
                  ),
-                 '{clients}',
-                 coalesce(p_state->'clients', '[]'::jsonb) || v_clients
+                 '{notifications}',
+                 v_notifs
                ),
-               '{notifications}',
-               v_notifs
+               '{messages}',
+               v_msgs
              ),
-             '{messages}',
-             v_msgs
+             '{deletedAppointments}',
+             v_deleted
            );
 
   insert into public.user_states (user_id, state, updated_at)
