@@ -1516,8 +1516,8 @@ noscript{display:block;padding:2rem;text-align:center;color:var(--amber)}
       <span class="clock" id="clockC">--:--:--</span>
     </header>
     <nav class="tabbar-in" id="clientTabs" aria-label="Sezioni Portale Cliente">
-      <button class="tab on-c" data-act="tab" data-set="c" data-tab="book">📅 Prenota &amp; Salone</button>
-      <button class="tab" data-act="tab" data-set="c" data-tab="salons">🏷 I miei saloni</button>
+      <button class="tab" data-act="tab" data-set="c" data-tab="book">📅 Prenota &amp; Salone</button>
+      <button class="tab on-c" data-act="tab" data-set="c" data-tab="salons">🏷 I miei saloni</button>
       <button class="tab" data-act="tab" data-set="c" data-tab="mine">🗓 I miei Appuntamenti</button>
       <button class="tab" data-act="tab" data-set="c" data-tab="notif">🔔 Notifiche &amp; Chat <span class="nbadge w" id="badgeNotif">0</span></button>
       <button class="tab" data-act="tab" data-set="c" data-tab="profile">👤 Profilo</button>
@@ -1526,7 +1526,7 @@ noscript{display:block;padding:2rem;text-align:center;color:var(--amber)}
   </div>
 
   <main class="appmain">
-    <section class="panel active" id="cp-book">
+    <section class="panel" id="cp-book">
       <div class="queue-banner" id="queueBanner"></div>
       <div class="phead">
         <div><h2>Prenota il tuo Appuntamento</h2><p class="psub">Scansiona il QR del salone per collegarlo. Gli slot rispettano orari, chiusure, turni e ferie dell'operatore.</p></div>
@@ -1582,9 +1582,9 @@ noscript{display:block;padding:2rem;text-align:center;color:var(--amber)}
       </div>
     </section>
 
-    <section class="panel" id="cp-salons">
+    <section class="panel active" id="cp-salons">
       <div class="phead">
-        <div><h2>I miei saloni</h2><p class="psub">Qui trovi i saloni che hai scansionato in passato. Cerca per nome o codice, apri la scheda e scegli il tuo preferito.</p></div>
+        <div><h2>I miei saloni</h2><p class="psub">Qui trovi i saloni che hai scansionato in passato. Apri la scheda per vedere orari, contatti e foto, oppure premi Prenota per scegliere subito servizio e orario.</p></div>
         <div class="phead-actions">
           <button class="btn btn-ghost btn-sm w" data-act="scan-open">📷 Scansiona QR</button>
           <button class="btn btn-ghost btn-sm" data-act="scan-code">⌨ Inserisci codice</button>
@@ -2633,6 +2633,13 @@ window.OLLOOS_TR = Object.assign(window.OLLOOS_TR || {}, {
 "Scegli una nuova password per il tuo account.":{en:"Choose a new password for your account.",fr:"Choisissez un nouveau mot de passe pour votre compte.",es:"Elige una nueva contraseña para tu cuenta.",pt:"Escolha uma nova senha para a sua conta.",de:"Wähle ein neues Passwort für dein Konto.",ar:"اختر كلمة مرور جديدة لحسابك."},
 "Recupero password non riuscito.":{en:"Password recovery failed.",fr:"Échec de la récupération du mot de passe.",es:"No se pudo recuperar la contraseña.",pt:"Não foi possível recuperar a senha.",de:"Passwortwiederherstellung fehlgeschlagen.",ar:"تعذرت استعادة كلمة المرور."},
 "Aggiornamento…":{en:"Updating…",fr:"Mise à jour…",es:"Actualizando…",pt:"A atualizar…",de:"Aktualisierung…",ar:"جارٍ التحديث…"},
+"Apri scheda salone":{en:"Open salon card",fr:"Ouvrir la fiche du salon",es:"Abrir ficha del salón",pt:"Abrir ficha do salão",de:"Salonkarte öffnen",ar:"افتح بطاقة الصالون"},
+"Prenota":{en:"Book",fr:"Réserver",es:"Reservar",pt:"Marcar",de:"Buchen",ar:"احجز"},
+"Nessun salone collegato":{en:"No salon connected",fr:"Aucun salon connecté",es:"Ningún salón conectado",pt:"Nenhum salão ligado",de:"Kein Salon verbunden",ar:"لا يوجد صالون مرتبط"},
+"Scansiona il QR del salone o inserisci il codice per trovarlo qui e prenotare.":{en:"Scan the salon's QR or enter its code to find it here and book.",fr:"Scannez le QR du salon ou saisissez son code pour le trouver ici et réserver.",es:"Escanea el QR del salón o introduce su código para encontrarlo aquí y reservar.",pt:"Digitalize o QR do salão ou introduza o código para o encontrar aqui e marcar.",de:"Scanne den QR des Salons oder gib den Code ein, um ihn hier zu finden und zu buchen.",ar:"امسح رمز QR الخاص بالصالون أو أدخل الرمز للعثور عليه هنا والحجز."},
+"Prenotazione aperta: {salon} · scegli servizio e orario":{en:"Booking open: {salon} · choose service and time",fr:"Réservation ouverte : {salon} · choisissez le service et l'heure",es:"Reserva abierta: {salon} · elige servicio y hora",pt:"Marcação aberta: {salon} · escolha o serviço e a hora",de:"Buchung geöffnet: {salon} · wähle Leistung und Uhrzeit",ar:"الحجز مفتوح: {salon} · اختر الخدمة والوقت"},
+"Salone «{code}» non disponibile in questa demo.":{en:"Salon «{code}» is not available in this demo.",fr:"Le salon «{code}» n'est pas disponible dans cette démo.",es:"El salón «{code}» no está disponible en esta demo.",pt:"O salão «{code}» não está disponível nesta demonstração.",de:"Salon «{code}» ist in dieser Demo nicht verfügbar.",ar:"الصالون «{code}» غير متاح في هذه النسخة التجريبية."},
+"Qui trovi i saloni che hai scansionato in passato. Apri la scheda per vedere orari, contatti e foto, oppure premi Prenota per scegliere subito servizio e orario.":{en:"Here are the salons you scanned before. Open the card to see hours, contacts and photos, or tap Book to choose a service and time right away.",fr:"Retrouvez ici les salons déjà scannés. Ouvrez la fiche pour voir horaires, contacts et photos, ou touchez Réserver pour choisir immédiatement le service et l'heure.",es:"Aquí están los salones que escaneaste antes. Abre la ficha para ver horarios, contactos y fotos, o toca Reservar para elegir servicio y hora al instante.",pt:"Aqui estão os salões que já digitalizou. Abra a ficha para ver horários, contactos e fotos, ou toque em Marcar para escolher serviço e hora de imediato.",de:"Hier findest du zuvor gescannte Salons. Öffne die Karte für Zeiten, Kontakte und Fotos oder tippe auf Buchen, um sofort Leistung und Uhrzeit zu wählen.",ar:"هنا تجد الصالونات التي مسحتها سابقًا. افتح البطاقة لعرض الساعات وجهات الاتصال والصور، أو اضغط على احجز لاختيار الخدمة والوقت فورًا."},
 "Menu":{en:"Menu",fr:"Menu",es:"Menú",pt:"Menu",de:"Menü",ar:"القائمة"}
 });
 
@@ -4341,16 +4348,37 @@ function realLinkSalon(code,method,raw){
     return null;
   }).then(function(value){if(btn)btn.disabled=false;return value});
 }
-function openScannedSalon(code){
+function focusClientSalon(intent){
+  setTimeout(function(){
+    var target=intent==='book'?($('#bookFormWrap')||$('#bkService')):$('#salonCardName');
+    if(target&&target.scrollIntoView){
+      try{target.scrollIntoView({behavior:'smooth',block:intent==='book'?'start':'center'})}catch(e){}
+    }
+  },160);
+}
+function openScannedSalon(code,intent){
+  intent=intent==='book'?'book':'card';
   code=String(code||'').toUpperCase();
   if(!code)return;
-  if(mode==='demo'){showTab('c','book');toast(tr('Scheda demo: {salon}',{salon:S.salon.name}),'info');return}
+  if(mode==='demo'){
+    if(code!==String((S.salon&&S.salon.code)||'').toUpperCase()){
+      toast(tr('Salone «{code}» non disponibile in questa demo.',{code:code}),'err');return;
+    }
+    S.link={code:code,method:'history',ts:Date.now()};
+    rememberSalon(code,S.salon.name,salonAddr(),S.salon.photo,'history');
+    save();renderAll();showTab('c','book');focusClientSalon(intent);
+    toast(tr('Scheda demo: {salon}',{salon:S.salon.name}),'info');
+    return;
+  }
   if(!sbReady()||!SB.session()){toast(tr('Accedi come cliente reale per aprire la scheda del salone.'),'err');return}
   toast(tr('Carico la scheda del salone «{code}»…',{code:code}),'info');
   SB.getSalonByCode(code).then(function(data){
     var sa=applyRemoteSalon(data,code,'history');
     showTab('c','book');
-    toast(tr('Scheda aggiornata: {salon}',{salon:sa.name}),'ok');
+    focusClientSalon(intent);
+    toast(intent==='book'
+      ?tr('Prenotazione aperta: {salon} · scegli servizio e orario',{salon:sa.name})
+      :tr('Scheda aggiornata: {salon}',{salon:sa.name}),'ok');
   }).catch(function(err){
     var msg=(err&&err.code==='incomplete')
       ?tr('Il salone non ha ancora compilato la scheda. Chiedi al salone di completare il profilo.')
@@ -5396,6 +5424,9 @@ function finishRealAuth(role,profile,after,loginOnly){
     return role==='client'?refreshLinkedSalon().then(function(){return syncProfileToSalons()}):Promise.resolve(false);
   }).then(function(){
     if(role==='salon')salonAutoAgendaDay();
+    /* Solo per un accesso normale: con una scansione o un'azione esplicita
+       (after) la scheda deve invece aprirsi subito. */
+    if(role==='client'&&!after&&curView==='client')showTab('c',clientHomeTab());
     return flushRemoteSave();
   }).catch(function(err){console.warn('OLLOOS · caricamento stato remoto non riuscito',err)});
 }
@@ -5434,6 +5465,7 @@ function restoreRealSession(){
     }).then(function(){
       if(role==='salon')salonAutoAgendaDay();
       restoreViewFor(role);
+      if(role==='client')showTab('c',clientHomeTab());
       return flushRemoteSave();
     });
   }).catch(function(err){
@@ -5445,6 +5477,7 @@ function restoreRealSession(){
          Mantieni sessione, accesso e dati locali già disponibili. */
       remoteSyncReady=!!SB.session();
       if(realRole)restoreViewFor(realRole);
+      if(realRole==='client')showTab('c',clientHomeTab());
       updateAutoSyncPill(false);
       return;
     }
@@ -5773,7 +5806,9 @@ document.addEventListener('keydown',function(e){
 
 /* ---------- routing ---------- */
 var curView='landing';
+function clientHomeTab(){return 'salons'}
 function showView(v){
+  var prevView=curView;
   curView=v;
   if(mode==='real'&&realRole)saveLastView(v);
   closeMobileNav();closeAppNav();
@@ -5781,6 +5816,9 @@ function showView(v){
   $('#view-'+v).classList.add('active');
   window.scrollTo({top:0,behavior:'auto'});
   closeOverlays();renderAll();
+  /* Al login il cliente parte dalla lista dei suoi saloni, non dalla scheda
+     completa. La scheda si apre solo con la scansione o con «Apri scheda». */
+  if(v==='client'&&prevView!=='client')showTab('c',clientHomeTab());
   if(winOpen)markThreadRead(v==='salon'?'salon':'client',v==='salon'?chatSel:DEMO_CLIENT);
 }
 function showTab(set,tab){
@@ -6740,9 +6778,10 @@ function renderSalonList(){
     return '<div class="salon-link-row">'
       +avatarHtml(l.photo,l.name||l.code,40,12,'.85rem')
       +'<div class="grow"><b>'+esc(l.name||tr('Salone senza nome'))+'</b><span>'+esc(l.code)+' · '+esc(l.addr||tr('Indirizzo da completare'))+' · '+esc(timeAgo(Number(l.ts)||Date.now()))+(isFav?' · ★ '+tr('Preferito'):'')+'</span></div>'
-      +'<span class="scancta"><button class="btn btn-ghost btn-xs" data-act="salon-open" data-code="'+esc(l.code)+'">'+tr('Apri scheda')+'</button>'
+      +'<span class="scancta"><button class="btn btn-ghost btn-xs w" data-act="salon-open" data-code="'+esc(l.code)+'">'+tr('Apri scheda salone')+'</button>'
+      +'<button class="btn btn-white btn-xs" data-act="salon-book" data-code="'+esc(l.code)+'">'+tr('Prenota')+'</button>'
       +'<button class="btn '+(isFav?'btn-brand':'btn-ghost')+' btn-xs" data-act="salon-fav" data-code="'+esc(l.code)+'" aria-label="'+tr('Preferito')+'">'+(isFav?'★':'☆')+'</button></span></div>';
-  }).join(''):'<div class="empty"><span class="eic">🏷</span><b>'+tr('Nessun salone scansionato')+'</b><p>'+tr('Scansiona un QR o inserisci un codice per trovare qui il salone.')+'</p><div style="display:flex;gap:.6rem;justify-content:center;flex-wrap:wrap"><button class="btn btn-white btn-sm" data-act="scan-open">📷 Scansiona QR</button><button class="btn btn-ghost btn-sm w" data-act="scan-code">⌨ Inserisci codice</button></div></div>';
+  }).join(''):'<div class="empty"><span class="eic">🏷</span><b>'+tr('Nessun salone collegato')+'</b><p>'+tr('Scansiona il QR del salone o inserisci il codice per trovarlo qui e prenotare.')+'</p><div style="display:flex;gap:.6rem;justify-content:center;flex-wrap:wrap"><button class="btn btn-white btn-sm" data-act="scan-open">📷 Scansiona QR</button><button class="btn btn-ghost btn-sm w" data-act="scan-code">⌨ Inserisci codice</button></div></div>';
 }
 function renderSalonIdentity(){
   var linked=isLinked();
@@ -7399,7 +7438,8 @@ document.addEventListener('click',function(e){
     case 'scan-pick':{var f=$('#scanFile');if(f)f.click();break}
     case 'scan-manual-go':scanManualGo();break;
     case 'scan-link-go':scanLinkGo();break;
-    case 'salon-open':openScannedSalon(el.getAttribute('data-code'));break;
+    case 'salon-open':openScannedSalon(el.getAttribute('data-code'),'card');break;
+    case 'salon-book':openScannedSalon(el.getAttribute('data-code'),'book');break;
     case 'salon-fav':{
       var fc=String(el.getAttribute('data-code')||'').toUpperCase();
       var wasFav=fc===favoriteCode();
