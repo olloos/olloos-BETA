@@ -626,6 +626,15 @@ noscript{display:block;padding:2rem;text-align:center;color:var(--amber)}
 .bookgate b{font-family:var(--disp);font-weight:600;font-size:1.15rem;display:block;margin-bottom:.35rem}
 .bookgate p{font-size:.86rem;color:var(--mut);max-width:340px;margin:0 auto 1.2rem}
 .bookgate .opts{display:flex;gap:.6rem;justify-content:center;flex-wrap:wrap}
+.scan-page{max-width:56rem;margin:0 auto}
+.scan-page .bookgate{padding:3rem 1.4rem;background:radial-gradient(120% 120% at 50% 0%,rgba(47,203,132,.08),rgba(255,255,255,.025))}
+.scan-page .bookgate .eic{font-size:3rem}
+.scan-steps{display:grid;grid-template-columns:repeat(3,1fr);gap:.75rem;margin-top:1.1rem}
+.scan-step{border:1px solid var(--line2);border-radius:var(--r1);padding:.9rem 1rem;background:rgba(255,255,255,.03);position:relative}
+.scan-step .n{display:inline-flex;align-items:center;justify-content:center;width:22px;height:22px;border-radius:50%;background:rgba(47,203,132,.16);border:1px solid rgba(95,227,161,.4);color:var(--br2);font-size:.7rem;font-weight:800;margin-bottom:.5rem}
+.scan-step b{display:block;font-size:.84rem;margin-bottom:.2rem}
+.scan-step span:last-child{font-size:.74rem;color:var(--mut);line-height:1.5}
+@media(max-width:680px){.scan-steps{grid-template-columns:1fr}}
 .fgroup{margin-bottom:1.1rem}
 .fgroup label{display:block;font-size:.67rem;font-weight:800;letter-spacing:.12em;text-transform:uppercase;color:var(--dim);margin-bottom:.45rem}
 .fgroup select,.fgroup input{width:100%;background:var(--bg0);border:1px solid var(--line2);border-radius:10px;color:var(--ink);padding:.7rem .9rem;font-size:.92rem;transition:border-color .2s}
@@ -1516,7 +1525,7 @@ noscript{display:block;padding:2rem;text-align:center;color:var(--amber)}
       <span class="clock" id="clockC">--:--:--</span>
     </header>
     <nav class="tabbar-in" id="clientTabs" aria-label="Sezioni Portale Cliente">
-      <button class="tab" data-act="tab" data-set="c" data-tab="book">📅 Prenota &amp; Salone</button>
+      <button class="tab" data-act="tab" data-set="c" data-tab="scan">📷 Scansiona salone</button>
       <button class="tab on-c" data-act="tab" data-set="c" data-tab="salons">🏷 I miei saloni</button>
       <button class="tab" data-act="tab" data-set="c" data-tab="mine">🗓 I miei Appuntamenti</button>
       <button class="tab" data-act="tab" data-set="c" data-tab="notif">🔔 Notifiche &amp; Chat <span class="nbadge w" id="badgeNotif">0</span></button>
@@ -1526,11 +1535,40 @@ noscript{display:block;padding:2rem;text-align:center;color:var(--amber)}
   </div>
 
   <main class="appmain">
+    <section class="panel" id="cp-scan">
+      <div class="phead">
+        <div><h2>Scansiona il salone</h2><p class="psub">Inquadra il QR del salone per collegarlo. Il salone viene salvato in «I miei saloni», dove puoi aprire la scheda, prenotare o eliminarlo.</p></div>
+        <div class="phead-actions">
+          <button class="btn btn-ghost btn-sm" data-act="tab" data-set="c" data-tab="salons">🏷 I miei saloni</button>
+        </div>
+      </div>
+      <div class="scan-page">
+        <div class="bookgate">
+          <span class="eic">📷</span>
+          <b>Collega il tuo salone</b>
+          <p>Inquadra il QR Code che trovi in reception, sullo schermo del salone o nel messaggio WhatsApp che ti hanno inviato.</p>
+          <div class="opts">
+            <button class="btn btn-white" data-act="scan-open">📷 Scansiona con la fotocamera</button>
+            <button class="btn btn-ghost w" data-act="scan-photo">🖼 Carica foto del QR</button>
+            <button class="btn btn-ghost w" data-act="scan-code">⌨ Inserisci codice</button>
+          </div>
+        </div>
+        <div class="scan-steps">
+          <div class="scan-step"><span class="n">1</span><b>Inquadra il QR</b><span>Usa la fotocamera oppure carica la foto del codice del salone.</span></div>
+          <div class="scan-step"><span class="n">2</span><b>Salva il salone</b><span>Il salone collegato finisce subito in «I miei saloni».</span></div>
+          <div class="scan-step"><span class="n">3</span><b>Apri o prenota</b><span>Dalla lista puoi aprire la scheda, prenotare o eliminare il salone.</span></div>
+        </div>
+      </div>
+    </section>
+
     <section class="panel" id="cp-book">
       <div class="queue-banner" id="queueBanner"></div>
       <div class="phead">
         <div><h2>Prenota il tuo Appuntamento</h2><p class="psub">Scansiona il QR del salone per collegarlo. Gli slot rispettano orari, chiusure, turni e ferie dell'operatore.</p></div>
-        <span class="pill st-inprogress" style="font-size:.68rem" id="baseCurrencyPill">Listino base: EUR</span>
+        <div class="phead-actions">
+          <button class="btn btn-ghost btn-sm" data-act="tab" data-set="c" data-tab="salons">← I miei saloni</button>
+          <span class="pill st-inprogress" style="font-size:.68rem" id="baseCurrencyPill">Listino base: EUR</span>
+        </div>
       </div>
       <div class="book-wrap">
         <div class="book-card">
@@ -1605,7 +1643,7 @@ noscript{display:block;padding:2rem;text-align:center;color:var(--amber)}
         </div>
         <div class="phead-actions">
           <button class="btn btn-ghost btn-sm w" data-act="scan-open">📷 Scansiona QR</button>
-          <button class="btn btn-white btn-sm" data-act="tab" data-set="c" data-tab="book">＋ Nuova Prenotazione</button>
+          <button class="btn btn-white btn-sm" data-act="new-booking">＋ Nuova Prenotazione</button>
         </div>
       </div>
       <div id="mineList"></div>
@@ -2516,7 +2554,17 @@ window.OLLOOS_TR = Object.assign(window.OLLOOS_TR || {}, {
 "Scheda Salone Privato":{en:"Private Salon Card",fr:"Fiche salon privée",es:"Ficha privada del salón",pt:"Ficha privada do salão",de:"Private Salonkarte",ar:"بطاقة الصالون الخاصة"},
 "Oggi: —":{en:"Today: —",fr:"Aujourd'hui : —",es:"Hoy: —",pt:"Hoje: —",de:"Heute: —",ar:"اليوم: —"},
 "📍 Google Maps":{en:"📍 Google Maps",fr:"📍 Google Maps",es:"📍 Google Maps",pt:"📍 Google Maps",de:"📍 Google Maps",ar:"📍 خرائط Google"},
-"💬 Chat con il salone":{en:"💬 Chat with the salon",fr:"💬 Chat avec le salon",es:"💬 Chat con el salón",pt:"💬 Chat com o salão",de:"💬 Chat mit dem Salon",ar:"💬 دردشة مع الصالون"}
+"💬 Chat con il salone":{en:"💬 Chat with the salon",fr:"💬 Chat avec le salon",es:"💬 Chat con el salón",pt:"💬 Chat com o salão",de:"💬 Chat mit dem Salon",ar:"💬 دردشة مع الصالون"},
+"📷 Scansiona salone":{en:"📷 Scan salon",fr:"📷 Scanner le salon",es:"📷 Escanear salón",pt:"📷 Digitalizar salão",de:"📷 Salon scannen",ar:"📷 امسح الصالون"},
+"Scansiona il salone":{en:"Scan the salon",fr:"Scannez le salon",es:"Escanea el salón",pt:"Digitalize o salão",de:"Salon scannen",ar:"امسح الصالون"},
+"Inquadra il QR del salone per collegarlo. Il salone viene salvato in «I miei saloni», dove puoi aprire la scheda, prenotare o eliminarlo.":{en:"Frame the salon's QR to connect it. The salon is saved in «My salons», where you can open the card, book or delete it.",fr:"Cadrez le QR du salon pour le connecter. Le salon est enregistré dans « Mes salons », où vous pouvez ouvrir la fiche, réserver ou le supprimer.",es:"Enfoca el QR del salón para conectarlo. El salón se guarda en «Mis salones», donde puedes abrir la ficha, reservar o eliminarlo.",pt:"Enquadre o QR do salão para o ligar. O salão é guardado em «Os meus salões», onde pode abrir a ficha, marcar ou eliminá-lo.",de:"Erfasse den QR des Salons, um ihn zu verbinden. Der Salon wird in «Meine Salons» gespeichert, wo du die Karte öffnen, buchen oder ihn löschen kannst.",ar:"صوّب على رمز QR الخاص بالصالون لربطه. يتم حفظ الصالون في «صالوناتي»، حيث يمكنك فتح البطاقة أو الحجز أو حذفه."},
+"Inquadra il QR":{en:"Frame the QR",fr:"Cadrez le QR",es:"Enfoca el QR",pt:"Enquadre o QR",de:"QR erfassen",ar:"صوّب على رمز QR"},
+"Usa la fotocamera oppure carica la foto del codice del salone.":{en:"Use the camera or upload a photo of the salon code.",fr:"Utilisez l'appareil photo ou chargez une photo du code du salon.",es:"Usa la cámara o sube una foto del código del salón.",pt:"Use a câmara ou carregue uma foto do código do salão.",de:"Nutze die Kamera oder lade ein Foto des Saloncodes hoch.",ar:"استخدم الكاميرا أو ارفع صورة رمز الصالون."},
+"Salva il salone":{en:"Save the salon",fr:"Enregistrez le salon",es:"Guarda el salón",pt:"Guarde o salão",de:"Salon speichern",ar:"احفظ الصالون"},
+"Il salone collegato finisce subito in «I miei saloni».":{en:"The connected salon is saved right away in «My salons».",fr:"Le salon connecté est enregistré immédiatement dans « Mes salons ».",es:"El salón conectado se guarda enseguida en «Mis salones».",pt:"O salão ligado é guardado de imediato em «Os meus salões».",de:"Der verbundene Salon wird sofort in «Meine Salons» gespeichert.",ar:"يُحفظ الصالون المرتبط فورًا في «صالوناتي»."},
+"Apri o prenota":{en:"Open or book",fr:"Ouvrez ou réservez",es:"Abre o reserva",pt:"Abra ou marque",de:"Öffnen oder buchen",ar:"افتح أو احجز"},
+"Dalla lista puoi aprire la scheda, prenotare o eliminare il salone.":{en:"From the list you can open the card, book or delete the salon.",fr:"Depuis la liste, vous pouvez ouvrir la fiche, réserver ou supprimer le salon.",es:"Desde la lista puedes abrir la ficha, reservar o eliminar el salón.",pt:"A partir da lista pode abrir a ficha, marcar ou eliminar o salão.",de:"In der Liste kannst du die Karte öffnen, buchen oder den Salon löschen.",ar:"من القائمة يمكنك فتح البطاقة أو الحجز أو حذف الصالون."},
+"← I miei saloni":{en:"← My salons",fr:"← Mes salons",es:"← Mis salones",pt:"← Os meus salões",de:"← Meine Salons",ar:"← صالوناتي"}
 });
 
 </script>
@@ -2640,6 +2688,9 @@ window.OLLOOS_TR = Object.assign(window.OLLOOS_TR || {}, {
 "Prenotazione aperta: {salon} · scegli servizio e orario":{en:"Booking open: {salon} · choose service and time",fr:"Réservation ouverte : {salon} · choisissez le service et l'heure",es:"Reserva abierta: {salon} · elige servicio y hora",pt:"Marcação aberta: {salon} · escolha o serviço e a hora",de:"Buchung geöffnet: {salon} · wähle Leistung und Uhrzeit",ar:"الحجز مفتوح: {salon} · اختر الخدمة والوقت"},
 "Salone «{code}» non disponibile in questa demo.":{en:"Salon «{code}» is not available in this demo.",fr:"Le salon «{code}» n'est pas disponible dans cette démo.",es:"El salón «{code}» no está disponible en esta demo.",pt:"O salão «{code}» não está disponível nesta demonstração.",de:"Salon «{code}» ist in dieser Demo nicht verfügbar.",ar:"الصالون «{code}» غير متاح في هذه النسخة التجريبية."},
 "Qui trovi i saloni che hai scansionato in passato. Apri la scheda per vedere orari, contatti e foto, oppure premi Prenota per scegliere subito servizio e orario.":{en:"Here are the salons you scanned before. Open the card to see hours, contacts and photos, or tap Book to choose a service and time right away.",fr:"Retrouvez ici les salons déjà scannés. Ouvrez la fiche pour voir horaires, contacts et photos, ou touchez Réserver pour choisir immédiatement le service et l'heure.",es:"Aquí están los salones que escaneaste antes. Abre la ficha para ver horarios, contactos y fotos, o toca Reservar para elegir servicio y hora al instante.",pt:"Aqui estão os salões que já digitalizou. Abra a ficha para ver horários, contactos e fotos, ou toque em Marcar para escolher serviço e hora de imediato.",de:"Hier findest du zuvor gescannte Salons. Öffne die Karte für Zeiten, Kontakte und Fotos oder tippe auf Buchen, um sofort Leistung und Uhrzeit zu wählen.",ar:"هنا تجد الصالونات التي مسحتها سابقًا. افتح البطاقة لعرض الساعات وجهات الاتصال والصور، أو اضغط على احجز لاختيار الخدمة والوقت فورًا."},
+"Elimina salone":{en:"Delete salon",fr:"Supprimer le salon",es:"Eliminar salón",pt:"Eliminar salão",de:"Salon löschen",ar:"حذف الصالون"},
+"Vuoi eliminare {salon} da «I miei saloni»? Potrai ricollegarlo scansionando di nuovo il QR.":{en:"Do you want to delete {salon} from «My salons»? You can connect it again by scanning its QR.",fr:"Voulez-vous supprimer {salon} de « Mes salons » ? Vous pourrez le reconnecter en scannant à nouveau le QR.",es:"¿Quieres eliminar {salon} de «Mis salones»? Podrás volver a conectarlo escaneando de nuevo el QR.",pt:"Quer eliminar {salon} de «Os meus salões»? Pode voltar a ligá-lo digitalizando novamente o QR.",de:"Möchtest du {salon} aus «Meine Salons» löschen? Du kannst ihn erneut verbinden, indem du den QR scannst.",ar:"هل تريد حذف {salon} من «صالوناتي»؟ يمكنك إعادة ربطه بمسح رمز QR مرة أخرى."},
+"{salon} eliminato da «I miei saloni»":{en:"{salon} deleted from «My salons»",fr:"{salon} supprimé de « Mes salons »",es:"{salon} eliminado de «Mis salones»",pt:"{salon} eliminado de «Os meus salões»",de:"{salon} aus «Meine Salons» gelöscht",ar:"تم حذف {salon} من «صالوناتي»"},
 "Menu":{en:"Menu",fr:"Menu",es:"Menú",pt:"Menu",de:"Menü",ar:"القائمة"}
 });
 
@@ -4286,6 +4337,21 @@ function setFavorite(code){
   rememberSalon(S.favorite,S.salon.name,salonAddr(),S.salon.photo,'favorite');
   save();
 }
+/* Elimina un salone da «I miei saloni». Se era quello attivo azzera il
+   collegamento, così al reload il salvataggio non lo riaggiunge. */
+function deleteSalonLink(code){
+  code=String(code||'').toUpperCase();
+  if(!code)return null;
+  var rec=(S.links||[]).filter(function(l){return String(l.code||'').toUpperCase()===code})[0]||null;
+  S.links=(S.links||[]).filter(function(l){return String(l.code||'').toUpperCase()!==code});
+  if(S.link&&String(S.link.code||'').toUpperCase()===code)S.link=null;
+  if(!S.links.length)S.link=null;
+  if(String(S.favorite||'').toUpperCase()===code)S.favorite='';
+  (S.links||[]).forEach(function(l){l.favorite=(String(l.code||'').toUpperCase()===String(S.favorite||'').toUpperCase())});
+  if(!isLinked())bookSel.slot=null;
+  save();renderAll();
+  return rec;
+}
 function normalizeRemoteSalon(data,fallbackCode){
   var d=data||{},code=String(d.code||fallbackCode||'').toUpperCase();
   var sa={
@@ -5497,7 +5563,7 @@ function enterRole(role,after){
 function openDemo(role,scan){
   switchMode('demo');
   showView(role);
-  if(scan&&role==='client'){showTab('c','book');openScanner('cam')}
+  if(scan&&role==='client'){showTab('c','scan');openScanner('cam')}
 }
 function demoScan(){openDemo('client',true)}
 function authField(label,id,type,extra){
@@ -5823,7 +5889,9 @@ function showView(v){
 }
 function showTab(set,tab){
   var tabsEl=set==='s'?'#salonTabs':'#clientTabs';
-  $$(tabsEl+' .tab').forEach(function(t){t.classList.remove('on-s','on-c');if(t.getAttribute('data-tab')===tab)t.classList.add(set==='s'?'on-s':'on-c')});
+  /* La scheda/booking del salone non è più un tab: resta evidenziato «I miei saloni». */
+  var activeTab=(set==='c'&&tab==='book')?'salons':tab;
+  $$(tabsEl+' .tab').forEach(function(t){t.classList.remove('on-s','on-c');if(t.getAttribute('data-tab')===activeTab)t.classList.add(set==='s'?'on-s':'on-c')});
   var prefix=set==='s'?'sp-':'cp-';
   $$('.panel[id^="'+prefix+'"]').forEach(function(p){p.classList.remove('active')});
   var p=$('#'+prefix+tab);if(p)p.classList.add('active');
@@ -6733,7 +6801,7 @@ function renderMine(){
       +'<div class="mine-acts"><span class="pill st-'+a.status+'"><span class="dot"></span>'+STLBL[a.status]+'</span>'
       +(isActive?'<button class="btn btn-danger btn-xs" data-act="mine-cancel" data-id="'+a.id+'">Disdici</button>':'<button class="btn btn-ghost btn-xs w" data-act="mine-rebook" data-id="'+a.id+'">Prenota di nuovo</button>')+'</div></div>';
   }
-  $('#mineList').innerHTML=active.length?active.map(card).join(''):'<div class="empty"><span class="eic">🗓</span><b>Nessun appuntamento in programma</b><p>Collega il salone con il QR e prenota il tuo prossimo trattamento in meno di un minuto.</p><div style="display:flex;gap:.6rem;justify-content:center;flex-wrap:wrap"><button class="btn btn-white btn-sm" data-act="scan-open">📷 Scansiona QR</button><button class="btn btn-ghost btn-sm w" data-act="tab" data-set="c" data-tab="book">＋ Nuova Prenotazione</button></div></div>';
+  $('#mineList').innerHTML=active.length?active.map(card).join(''):'<div class="empty"><span class="eic">🗓</span><b>Nessun appuntamento in programma</b><p>Collega il salone con il QR e prenota il tuo prossimo trattamento in meno di un minuto.</p><div style="display:flex;gap:.6rem;justify-content:center;flex-wrap:wrap"><button class="btn btn-white btn-sm" data-act="scan-open">📷 Scansiona QR</button><button class="btn btn-ghost btn-sm w" data-act="new-booking">＋ Nuova Prenotazione</button></div></div>';
   $('#histList').innerHTML=hist.length?hist.map(card).join(''):'<div class="empty" style="padding:1.6rem"><p style="margin:0">Lo storico è vuoto.</p></div>';
 }
 function timeAgo(ts){
@@ -6780,7 +6848,8 @@ function renderSalonList(){
       +'<div class="grow"><b>'+esc(l.name||tr('Salone senza nome'))+'</b><span>'+esc(l.code)+' · '+esc(l.addr||tr('Indirizzo da completare'))+' · '+esc(timeAgo(Number(l.ts)||Date.now()))+(isFav?' · ★ '+tr('Preferito'):'')+'</span></div>'
       +'<span class="scancta"><button class="btn btn-ghost btn-xs w" data-act="salon-open" data-code="'+esc(l.code)+'">'+tr('Apri scheda salone')+'</button>'
       +'<button class="btn btn-white btn-xs" data-act="salon-book" data-code="'+esc(l.code)+'">'+tr('Prenota')+'</button>'
-      +'<button class="btn '+(isFav?'btn-brand':'btn-ghost')+' btn-xs" data-act="salon-fav" data-code="'+esc(l.code)+'" aria-label="'+tr('Preferito')+'">'+(isFav?'★':'☆')+'</button></span></div>';
+      +'<button class="btn '+(isFav?'btn-brand':'btn-ghost')+' btn-xs" data-act="salon-fav" data-code="'+esc(l.code)+'" aria-label="'+tr('Preferito')+'">'+(isFav?'★':'☆')+'</button>'
+      +'<button class="btn btn-danger btn-xs" data-act="salon-del" data-code="'+esc(l.code)+'" title="'+tr('Elimina salone')+'">🗑 '+tr('Elimina salone')+'</button></span></div>';
   }).join(''):'<div class="empty"><span class="eic">🏷</span><b>'+tr('Nessun salone collegato')+'</b><p>'+tr('Scansiona il QR del salone o inserisci il codice per trovarlo qui e prenotare.')+'</p><div style="display:flex;gap:.6rem;justify-content:center;flex-wrap:wrap"><button class="btn btn-white btn-sm" data-act="scan-open">📷 Scansiona QR</button><button class="btn btn-ghost btn-sm w" data-act="scan-code">⌨ Inserisci codice</button></div></div>';
 }
 function renderSalonIdentity(){
@@ -7415,13 +7484,17 @@ document.addEventListener('click',function(e){
     case 'demo-open':openDemo(el.getAttribute('data-role'));break;
     case 'demo-scan':demoScan();break;
     case 'tab':closeAppNav();showTab(el.getAttribute('data-set'),el.getAttribute('data-tab'));break;
+    case 'new-booking':
+      if(isLinked()){showTab('c','book');focusClientSalon('book')}
+      else{showTab('c','scan');openScanner('cam')}
+      break;
     case 'overlay-close':closeOverlays();break;
     case 'faq':el.closest('.faq-item').classList.toggle('open');break;
-    case 'hero-scan':enterRole('client',function(){showView('client');showTab('c','book');openScanner('cam')});break;
+    case 'hero-scan':enterRole('client',function(){showView('client');showTab('c','scan');openScanner('cam')});break;
     case 'scan-open':openScanner('cam');break;
     case 'scan-photo':openScanner('photo');break;
     case 'scan-code':openScanner('code');break;
-    case 'try-scanner':enterRole('client',function(){showView('client');showTab('c','book');openScanner('cam')});break;
+    case 'try-scanner':enterRole('client',function(){showView('client');showTab('c','scan');openScanner('cam')});break;
     case 'qr-download':openDownload();break;
     case 'dl-size':dlSize=+el.getAttribute('data-px');renderDlPreview();break;
     case 'dl-logo':dlLogo=!dlLogo;renderDlPreview();break;
@@ -7447,6 +7520,18 @@ document.addEventListener('click',function(e){
       setFavorite(wasFav?'':fc);
       renderSalonList();renderSalonIdentity();
       toast(wasFav?tr('{salon} rimosso dai preferiti',{salon:rec.name||fc}):tr('{salon} salvato tra i preferiti',{salon:rec.name||fc}),'ok');
+      break}
+    case 'salon-del':{
+      var dc=String(el.getAttribute('data-code')||'').toUpperCase();
+      if(!dc)break;
+      var drec=(S.links||[]).filter(function(l){return String(l.code||'').toUpperCase()===dc})[0]||{};
+      openModal('<div class="modal-head"><h3>'+tr('Elimina salone')+'</h3><button class="ibtn" data-act="overlay-close" aria-label="'+tr('Chiudi')+'">✕</button></div><div class="modal-body"><p style="color:var(--mut);font-size:.9rem;margin-bottom:1rem">'+tr('Vuoi eliminare {salon} da «I miei saloni»? Potrai ricollegarlo scansionando di nuovo il QR.',{salon:drec.name||dc})+'</p><div class="modal-foot"><button class="btn btn-ghost btn-sm" data-act="overlay-close">'+tr('Annulla')+'</button><button class="btn btn-danger btn-sm" id="salonDelGo">'+tr('Elimina salone')+'</button></div></div>');
+      var dgo=$('#salonDelGo');
+      if(dgo)dgo.addEventListener('click',function(){
+        var gone=deleteSalonLink(dc);
+        closeOverlays();
+        toast(tr('{salon} eliminato da «I miei saloni»',{salon:(gone&&gone.name)||dc}),'ok');
+      });
       break}
     case 'fav-toggle':{
       var fc2=String(S.salon.code||'').toUpperCase();

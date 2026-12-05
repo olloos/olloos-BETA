@@ -626,6 +626,15 @@ noscript{display:block;padding:2rem;text-align:center;color:var(--amber)}
 .bookgate b{font-family:var(--disp);font-weight:600;font-size:1.15rem;display:block;margin-bottom:.35rem}
 .bookgate p{font-size:.86rem;color:var(--mut);max-width:340px;margin:0 auto 1.2rem}
 .bookgate .opts{display:flex;gap:.6rem;justify-content:center;flex-wrap:wrap}
+.scan-page{max-width:56rem;margin:0 auto}
+.scan-page .bookgate{padding:3rem 1.4rem;background:radial-gradient(120% 120% at 50% 0%,rgba(47,203,132,.08),rgba(255,255,255,.025))}
+.scan-page .bookgate .eic{font-size:3rem}
+.scan-steps{display:grid;grid-template-columns:repeat(3,1fr);gap:.75rem;margin-top:1.1rem}
+.scan-step{border:1px solid var(--line2);border-radius:var(--r1);padding:.9rem 1rem;background:rgba(255,255,255,.03);position:relative}
+.scan-step .n{display:inline-flex;align-items:center;justify-content:center;width:22px;height:22px;border-radius:50%;background:rgba(47,203,132,.16);border:1px solid rgba(95,227,161,.4);color:var(--br2);font-size:.7rem;font-weight:800;margin-bottom:.5rem}
+.scan-step b{display:block;font-size:.84rem;margin-bottom:.2rem}
+.scan-step span:last-child{font-size:.74rem;color:var(--mut);line-height:1.5}
+@media(max-width:680px){.scan-steps{grid-template-columns:1fr}}
 .fgroup{margin-bottom:1.1rem}
 .fgroup label{display:block;font-size:.67rem;font-weight:800;letter-spacing:.12em;text-transform:uppercase;color:var(--dim);margin-bottom:.45rem}
 .fgroup select,.fgroup input{width:100%;background:var(--bg0);border:1px solid var(--line2);border-radius:10px;color:var(--ink);padding:.7rem .9rem;font-size:.92rem;transition:border-color .2s}
@@ -1516,7 +1525,7 @@ noscript{display:block;padding:2rem;text-align:center;color:var(--amber)}
       <span class="clock" id="clockC">--:--:--</span>
     </header>
     <nav class="tabbar-in" id="clientTabs" aria-label="Sezioni Portale Cliente">
-      <button class="tab" data-act="tab" data-set="c" data-tab="book">📅 Prenota &amp; Salone</button>
+      <button class="tab" data-act="tab" data-set="c" data-tab="scan">📷 Scansiona salone</button>
       <button class="tab on-c" data-act="tab" data-set="c" data-tab="salons">🏷 I miei saloni</button>
       <button class="tab" data-act="tab" data-set="c" data-tab="mine">🗓 I miei Appuntamenti</button>
       <button class="tab" data-act="tab" data-set="c" data-tab="notif">🔔 Notifiche &amp; Chat <span class="nbadge w" id="badgeNotif">0</span></button>
@@ -1526,11 +1535,40 @@ noscript{display:block;padding:2rem;text-align:center;color:var(--amber)}
   </div>
 
   <main class="appmain">
+    <section class="panel" id="cp-scan">
+      <div class="phead">
+        <div><h2>Scansiona il salone</h2><p class="psub">Inquadra il QR del salone per collegarlo. Il salone viene salvato in «I miei saloni», dove puoi aprire la scheda, prenotare o eliminarlo.</p></div>
+        <div class="phead-actions">
+          <button class="btn btn-ghost btn-sm" data-act="tab" data-set="c" data-tab="salons">🏷 I miei saloni</button>
+        </div>
+      </div>
+      <div class="scan-page">
+        <div class="bookgate">
+          <span class="eic">📷</span>
+          <b>Collega il tuo salone</b>
+          <p>Inquadra il QR Code che trovi in reception, sullo schermo del salone o nel messaggio WhatsApp che ti hanno inviato.</p>
+          <div class="opts">
+            <button class="btn btn-white" data-act="scan-open">📷 Scansiona con la fotocamera</button>
+            <button class="btn btn-ghost w" data-act="scan-photo">🖼 Carica foto del QR</button>
+            <button class="btn btn-ghost w" data-act="scan-code">⌨ Inserisci codice</button>
+          </div>
+        </div>
+        <div class="scan-steps">
+          <div class="scan-step"><span class="n">1</span><b>Inquadra il QR</b><span>Usa la fotocamera oppure carica la foto del codice del salone.</span></div>
+          <div class="scan-step"><span class="n">2</span><b>Salva il salone</b><span>Il salone collegato finisce subito in «I miei saloni».</span></div>
+          <div class="scan-step"><span class="n">3</span><b>Apri o prenota</b><span>Dalla lista puoi aprire la scheda, prenotare o eliminare il salone.</span></div>
+        </div>
+      </div>
+    </section>
+
     <section class="panel" id="cp-book">
       <div class="queue-banner" id="queueBanner"></div>
       <div class="phead">
         <div><h2>Prenota il tuo Appuntamento</h2><p class="psub">Scansiona il QR del salone per collegarlo. Gli slot rispettano orari, chiusure, turni e ferie dell'operatore.</p></div>
-        <span class="pill st-inprogress" style="font-size:.68rem" id="baseCurrencyPill">Listino base: EUR</span>
+        <div class="phead-actions">
+          <button class="btn btn-ghost btn-sm" data-act="tab" data-set="c" data-tab="salons">← I miei saloni</button>
+          <span class="pill st-inprogress" style="font-size:.68rem" id="baseCurrencyPill">Listino base: EUR</span>
+        </div>
       </div>
       <div class="book-wrap">
         <div class="book-card">
@@ -1605,7 +1643,7 @@ noscript{display:block;padding:2rem;text-align:center;color:var(--amber)}
         </div>
         <div class="phead-actions">
           <button class="btn btn-ghost btn-sm w" data-act="scan-open">📷 Scansiona QR</button>
-          <button class="btn btn-white btn-sm" data-act="tab" data-set="c" data-tab="book">＋ Nuova Prenotazione</button>
+          <button class="btn btn-white btn-sm" data-act="new-booking">＋ Nuova Prenotazione</button>
         </div>
       </div>
       <div id="mineList"></div>
@@ -2151,6 +2189,21 @@ function setFavorite(code){
   (S.links||[]).forEach(function(l){l.favorite=(l.code===S.favorite)});
   rememberSalon(S.favorite,S.salon.name,salonAddr(),S.salon.photo,'favorite');
   save();
+}
+/* Elimina un salone da «I miei saloni». Se era quello attivo azzera il
+   collegamento, così al reload il salvataggio non lo riaggiunge. */
+function deleteSalonLink(code){
+  code=String(code||'').toUpperCase();
+  if(!code)return null;
+  var rec=(S.links||[]).filter(function(l){return String(l.code||'').toUpperCase()===code})[0]||null;
+  S.links=(S.links||[]).filter(function(l){return String(l.code||'').toUpperCase()!==code});
+  if(S.link&&String(S.link.code||'').toUpperCase()===code)S.link=null;
+  if(!S.links.length)S.link=null;
+  if(String(S.favorite||'').toUpperCase()===code)S.favorite='';
+  (S.links||[]).forEach(function(l){l.favorite=(String(l.code||'').toUpperCase()===String(S.favorite||'').toUpperCase())});
+  if(!isLinked())bookSel.slot=null;
+  save();renderAll();
+  return rec;
 }
 function normalizeRemoteSalon(data,fallbackCode){
   var d=data||{},code=String(d.code||fallbackCode||'').toUpperCase();
@@ -3363,7 +3416,7 @@ function enterRole(role,after){
 function openDemo(role,scan){
   switchMode('demo');
   showView(role);
-  if(scan&&role==='client'){showTab('c','book');openScanner('cam')}
+  if(scan&&role==='client'){showTab('c','scan');openScanner('cam')}
 }
 function demoScan(){openDemo('client',true)}
 function authField(label,id,type,extra){
@@ -3689,7 +3742,9 @@ function showView(v){
 }
 function showTab(set,tab){
   var tabsEl=set==='s'?'#salonTabs':'#clientTabs';
-  $$(tabsEl+' .tab').forEach(function(t){t.classList.remove('on-s','on-c');if(t.getAttribute('data-tab')===tab)t.classList.add(set==='s'?'on-s':'on-c')});
+  /* La scheda/booking del salone non è più un tab: resta evidenziato «I miei saloni». */
+  var activeTab=(set==='c'&&tab==='book')?'salons':tab;
+  $$(tabsEl+' .tab').forEach(function(t){t.classList.remove('on-s','on-c');if(t.getAttribute('data-tab')===activeTab)t.classList.add(set==='s'?'on-s':'on-c')});
   var prefix=set==='s'?'sp-':'cp-';
   $$('.panel[id^="'+prefix+'"]').forEach(function(p){p.classList.remove('active')});
   var p=$('#'+prefix+tab);if(p)p.classList.add('active');
@@ -4599,7 +4654,7 @@ function renderMine(){
       +'<div class="mine-acts"><span class="pill st-'+a.status+'"><span class="dot"></span>'+STLBL[a.status]+'</span>'
       +(isActive?'<button class="btn btn-danger btn-xs" data-act="mine-cancel" data-id="'+a.id+'">Disdici</button>':'<button class="btn btn-ghost btn-xs w" data-act="mine-rebook" data-id="'+a.id+'">Prenota di nuovo</button>')+'</div></div>';
   }
-  $('#mineList').innerHTML=active.length?active.map(card).join(''):'<div class="empty"><span class="eic">🗓</span><b>Nessun appuntamento in programma</b><p>Collega il salone con il QR e prenota il tuo prossimo trattamento in meno di un minuto.</p><div style="display:flex;gap:.6rem;justify-content:center;flex-wrap:wrap"><button class="btn btn-white btn-sm" data-act="scan-open">📷 Scansiona QR</button><button class="btn btn-ghost btn-sm w" data-act="tab" data-set="c" data-tab="book">＋ Nuova Prenotazione</button></div></div>';
+  $('#mineList').innerHTML=active.length?active.map(card).join(''):'<div class="empty"><span class="eic">🗓</span><b>Nessun appuntamento in programma</b><p>Collega il salone con il QR e prenota il tuo prossimo trattamento in meno di un minuto.</p><div style="display:flex;gap:.6rem;justify-content:center;flex-wrap:wrap"><button class="btn btn-white btn-sm" data-act="scan-open">📷 Scansiona QR</button><button class="btn btn-ghost btn-sm w" data-act="new-booking">＋ Nuova Prenotazione</button></div></div>';
   $('#histList').innerHTML=hist.length?hist.map(card).join(''):'<div class="empty" style="padding:1.6rem"><p style="margin:0">Lo storico è vuoto.</p></div>';
 }
 function timeAgo(ts){
@@ -4646,7 +4701,8 @@ function renderSalonList(){
       +'<div class="grow"><b>'+esc(l.name||tr('Salone senza nome'))+'</b><span>'+esc(l.code)+' · '+esc(l.addr||tr('Indirizzo da completare'))+' · '+esc(timeAgo(Number(l.ts)||Date.now()))+(isFav?' · ★ '+tr('Preferito'):'')+'</span></div>'
       +'<span class="scancta"><button class="btn btn-ghost btn-xs w" data-act="salon-open" data-code="'+esc(l.code)+'">'+tr('Apri scheda salone')+'</button>'
       +'<button class="btn btn-white btn-xs" data-act="salon-book" data-code="'+esc(l.code)+'">'+tr('Prenota')+'</button>'
-      +'<button class="btn '+(isFav?'btn-brand':'btn-ghost')+' btn-xs" data-act="salon-fav" data-code="'+esc(l.code)+'" aria-label="'+tr('Preferito')+'">'+(isFav?'★':'☆')+'</button></span></div>';
+      +'<button class="btn '+(isFav?'btn-brand':'btn-ghost')+' btn-xs" data-act="salon-fav" data-code="'+esc(l.code)+'" aria-label="'+tr('Preferito')+'">'+(isFav?'★':'☆')+'</button>'
+      +'<button class="btn btn-danger btn-xs" data-act="salon-del" data-code="'+esc(l.code)+'" title="'+tr('Elimina salone')+'">🗑 '+tr('Elimina salone')+'</button></span></div>';
   }).join(''):'<div class="empty"><span class="eic">🏷</span><b>'+tr('Nessun salone collegato')+'</b><p>'+tr('Scansiona il QR del salone o inserisci il codice per trovarlo qui e prenotare.')+'</p><div style="display:flex;gap:.6rem;justify-content:center;flex-wrap:wrap"><button class="btn btn-white btn-sm" data-act="scan-open">📷 Scansiona QR</button><button class="btn btn-ghost btn-sm w" data-act="scan-code">⌨ Inserisci codice</button></div></div>';
 }
 function renderSalonIdentity(){
@@ -5281,13 +5337,17 @@ document.addEventListener('click',function(e){
     case 'demo-open':openDemo(el.getAttribute('data-role'));break;
     case 'demo-scan':demoScan();break;
     case 'tab':closeAppNav();showTab(el.getAttribute('data-set'),el.getAttribute('data-tab'));break;
+    case 'new-booking':
+      if(isLinked()){showTab('c','book');focusClientSalon('book')}
+      else{showTab('c','scan');openScanner('cam')}
+      break;
     case 'overlay-close':closeOverlays();break;
     case 'faq':el.closest('.faq-item').classList.toggle('open');break;
-    case 'hero-scan':enterRole('client',function(){showView('client');showTab('c','book');openScanner('cam')});break;
+    case 'hero-scan':enterRole('client',function(){showView('client');showTab('c','scan');openScanner('cam')});break;
     case 'scan-open':openScanner('cam');break;
     case 'scan-photo':openScanner('photo');break;
     case 'scan-code':openScanner('code');break;
-    case 'try-scanner':enterRole('client',function(){showView('client');showTab('c','book');openScanner('cam')});break;
+    case 'try-scanner':enterRole('client',function(){showView('client');showTab('c','scan');openScanner('cam')});break;
     case 'qr-download':openDownload();break;
     case 'dl-size':dlSize=+el.getAttribute('data-px');renderDlPreview();break;
     case 'dl-logo':dlLogo=!dlLogo;renderDlPreview();break;
@@ -5313,6 +5373,18 @@ document.addEventListener('click',function(e){
       setFavorite(wasFav?'':fc);
       renderSalonList();renderSalonIdentity();
       toast(wasFav?tr('{salon} rimosso dai preferiti',{salon:rec.name||fc}):tr('{salon} salvato tra i preferiti',{salon:rec.name||fc}),'ok');
+      break}
+    case 'salon-del':{
+      var dc=String(el.getAttribute('data-code')||'').toUpperCase();
+      if(!dc)break;
+      var drec=(S.links||[]).filter(function(l){return String(l.code||'').toUpperCase()===dc})[0]||{};
+      openModal('<div class="modal-head"><h3>'+tr('Elimina salone')+'</h3><button class="ibtn" data-act="overlay-close" aria-label="'+tr('Chiudi')+'">✕</button></div><div class="modal-body"><p style="color:var(--mut);font-size:.9rem;margin-bottom:1rem">'+tr('Vuoi eliminare {salon} da «I miei saloni»? Potrai ricollegarlo scansionando di nuovo il QR.',{salon:drec.name||dc})+'</p><div class="modal-foot"><button class="btn btn-ghost btn-sm" data-act="overlay-close">'+tr('Annulla')+'</button><button class="btn btn-danger btn-sm" id="salonDelGo">'+tr('Elimina salone')+'</button></div></div>');
+      var dgo=$('#salonDelGo');
+      if(dgo)dgo.addEventListener('click',function(){
+        var gone=deleteSalonLink(dc);
+        closeOverlays();
+        toast(tr('{salon} eliminato da «I miei saloni»',{salon:(gone&&gone.name)||dc}),'ok');
+      });
       break}
     case 'fav-toggle':{
       var fc2=String(S.salon.code||'').toUpperCase();
