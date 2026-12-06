@@ -2172,6 +2172,14 @@ function rememberSalon(code,name,addr,photo,method){
   code=String(code||'').toUpperCase();
   if(!code)return;
   if(!Array.isArray(S.links))S.links=[];
+  /* Se lo stesso salone era salvato con un codice vecchio (QR rigenerato),
+     il nuovo collegamento sostituisce il link obsoleto invece di duplicarlo. */
+  if(name){
+    var lowName=String(name).toLowerCase();
+    S.links=S.links.filter(function(l){
+      return l&&(String(l.code||'').toUpperCase()===code||!l.stale||String(l.name||'').toLowerCase()!==lowName);
+    });
+  }
   var found=S.links.filter(function(l){return l.code===code})[0];
   if(found){
     if(name)found.name=name;
@@ -2299,7 +2307,14 @@ function openScannedSalon(code,intent){
       ?tr('Prenotazione aperta: {salon} · scegli servizio e orario',{salon:sa.name})
       :tr('Scheda aggiornata: {salon}',{salon:sa.name}),'ok');
   }).catch(function(err){
-    var msg=(err&&err.code==='incomplete')
+    var notFound=!!(err&&err.code==='not_found');
+    if(notFound){
+      (S.links||[]).forEach(function(l){if(String(l.code||'').toUpperCase()===code)l.stale=true});
+      save();renderAll();
+    }
+    var msg=notFound
+      ?tr('Il codice del salone non è più valido. Scansiona il nuovo QR o inserisci il codice aggiornato.')
+      :(err&&err.code==='incomplete')
       ?tr('Il salone non ha ancora compilato la scheda. Chiedi al salone di completare il profilo.')
       :((err&&err.message)||tr('Impossibile aprire la scheda del salone.'));
     toast(msg,'err');
@@ -3252,6 +3267,9 @@ function refreshLinkedSalon(){
     ||links.filter(function(x){return x.favorite})[0]
     ||links[0];
   if(!l)return Promise.resolve(false);
+  /* Già segnalato come obsoleto: non ritentare a ogni refresh, l'utente
+     deve scansionare il nuovo QR o inserire il codice aggiornato. */
+  if(l.stale)return Promise.resolve(false);
   var before=JSON.stringify({salon:S.salon,services:S.services,operators:S.operators,activeCode:S.activeCode});
   return SB.getSalonByCode(l.code).then(function(data){
     if(!data||!String(data.name||'').trim())return false;
@@ -3264,7 +3282,16 @@ function refreshLinkedSalon(){
     rememberSalon(norm.salon.code,norm.salon.name,salonAddr(),norm.salon.photo);
     save();renderAll();
     return true;
-  }).catch(function(){return false});
+  }).catch(function(err){
+    /* Un link con un codice non più valido (il salone ha rigenerato il QR)
+       non deve sparire in silenzio: lo segnaliamo in «I miei saloni». */
+    if(err&&err.code==='not_found'&&!l.stale){
+      l.stale=true;
+      save();renderAll();
+      toast(tr('Il salone {salon} ha cambiato codice: scansiona il nuovo QR o inserisci il codice aggiornato.',{salon:l.name||l.code}),'err');
+    }
+    return false;
+  });
 }
 var salonRefreshBusy=false;
 function refreshSalonState(){
@@ -4696,13 +4723,19 @@ function renderSalonList(){
   });
   listEl.innerHTML=list.length?list.map(function(l){
     var isFav=l.code===fav;
-    return '<div class="salon-link-row">'
+    var stale=!!l.stale;
+    return '<div class="salon-link-row'+(stale?' off':'')+'">'
       +avatarHtml(l.photo,l.name||l.code,40,12,'.85rem')
-      +'<div class="grow"><b>'+esc(l.name||tr('Salone senza nome'))+'</b><span>'+esc(l.code)+' · '+esc(l.addr||tr('Indirizzo da completare'))+' · '+esc(timeAgo(Number(l.ts)||Date.now()))+(isFav?' · ★ '+tr('Preferito'):'')+'</span></div>'
-      +'<span class="scancta"><button class="btn btn-ghost btn-xs w" data-act="salon-open" data-code="'+esc(l.code)+'">'+tr('Apri scheda salone')+'</button>'
-      +'<button class="btn btn-white btn-xs" data-act="salon-book" data-code="'+esc(l.code)+'">'+tr('Prenota')+'</button>'
-      +'<button class="btn '+(isFav?'btn-brand':'btn-ghost')+' btn-xs" data-act="salon-fav" data-code="'+esc(l.code)+'" aria-label="'+tr('Preferito')+'">'+(isFav?'★':'☆')+'</button>'
-      +'<button class="btn btn-danger btn-xs" data-act="salon-del" data-code="'+esc(l.code)+'" title="'+tr('Elimina salone')+'">🗑 '+tr('Elimina salone')+'</button></span></div>';
+      +'<div class="grow"><b>'+esc(l.name||tr('Salone senza nome'))+'</b><span>'+esc(l.code)+' · '+(stale?esc(tr('Codice non più valido: scansiona il nuovo QR del salone')):esc(l.addr||tr('Indirizzo da completare'))+' · '+esc(timeAgo(Number(l.ts)||Date.now())))+(isFav?' · ★ '+tr('Preferito'):'')+'</span></div>'
+      +'<span class="scancta">'
+      +(stale
+        ?'<button class="btn btn-brand btn-xs" data-act="scan-code">'+tr('Ricollega salone')+'</button>'
+          +'<button class="btn btn-danger btn-xs" data-act="salon-del" data-code="'+esc(l.code)+'" title="'+tr('Elimina salone')+'">🗑 '+tr('Elimina salone')+'</button>'
+        :'<button class="btn btn-ghost btn-xs w" data-act="salon-open" data-code="'+esc(l.code)+'">'+tr('Apri scheda salone')+'</button>'
+          +'<button class="btn btn-white btn-xs" data-act="salon-book" data-code="'+esc(l.code)+'">'+tr('Prenota')+'</button>'
+          +'<button class="btn '+(isFav?'btn-brand':'btn-ghost')+' btn-xs" data-act="salon-fav" data-code="'+esc(l.code)+'" aria-label="'+tr('Preferito')+'">'+(isFav?'★':'☆')+'</button>'
+          +'<button class="btn btn-danger btn-xs" data-act="salon-del" data-code="'+esc(l.code)+'" title="'+tr('Elimina salone')+'">🗑 '+tr('Elimina salone')+'</button>')
+      +'</span></div>';
   }).join(''):'<div class="empty"><span class="eic">🏷</span><b>'+tr('Nessun salone collegato')+'</b><p>'+tr('Scansiona il QR del salone o inserisci il codice per trovarlo qui e prenotare.')+'</p><div style="display:flex;gap:.6rem;justify-content:center;flex-wrap:wrap"><button class="btn btn-white btn-sm" data-act="scan-open">📷 Scansiona QR</button><button class="btn btn-ghost btn-sm w" data-act="scan-code">⌨ Inserisci codice</button></div></div>';
 }
 function renderSalonIdentity(){
