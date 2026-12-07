@@ -1781,6 +1781,7 @@ noscript{display:block;padding:2rem;text-align:center;color:var(--amber)}
 <script src="i18n/dynamic-04.js"></script>
 <script src="i18n/dynamic-05.js"></script>
 <script src="i18n/dynamic-06.js"></script>
+<script src="i18n/fix-01.js"></script>
 <script src="i18n/ai-01.js"></script>
 <script src="i18n/ai-02.js"></script>
 <script src="i18n/ai-03.js"></script>
@@ -2397,7 +2398,7 @@ function nextClosure(){
 }
 function hoursSummary(dateStr){
   var c=salonClosureOf(dateStr);
-  if(c)return tr('Chiuso · {label}',{label:(c.label||tr('Ferie'))});
+  if(c)return tr('Chiuso · {label}',{label:tr(c.label||tr('Ferie'))});
   if(weekdayClosed(dateStr))return tr('Chiuso');
   var b=salonBands();
   if(!b.length)return tr('Nessuna fascia attiva');
@@ -3963,7 +3964,7 @@ function annualClosuresHtml(o){
   var cs=((o&&o.closures)||S.salon.closures||[]).slice().sort(function(a,b){return String(a.from)<String(b.from)?-1:1});
   if(!cs.length)return '<p class="hint">'+esc(tr('Nessuna chiusura programmata'))+'</p>';
   return '<div class="closures-mini">'+cs.map(function(v){
-    return '<span class="closure-chip'+(v.yearly?' yearly':'')+'"><b>'+esc(v.label||tr('Ferie'))+'</b><small>'+esc(vacRangeLabel(v))+(v.yearly?' · ↻ '+tr('Annuale'):'')+'</small></span>';
+    return '<span class="closure-chip'+(v.yearly?' yearly':'')+'"><b>'+esc(tr(v.label||tr('Ferie')))+'</b><small>'+esc(v.yearly?tr('{range} · ↻ Annuale',{range:vacRangeLabel(v)}):vacRangeLabel(v))+'</small></span>';
   }).join('')+'</div>';
 }
 function renderSocialEditor(){
@@ -4091,7 +4092,7 @@ function renderProfile(){
   $('#pfPreview').innerHTML='<div class="pv-mini"><div class="art">'+(PF.photo?'<img src="'+PF.photo+'" alt="">':SALON_ART)+'</div><div class="body">'
     +'<h4>'+esc(PF.name||'Nome del salone')+'</h4>'
     +'<p class="a">'+esc(salonAddrOf(PF)||'Indirizzo non inserito')+' · 0% commissioni</p>'
-    +'<p class="h">Oggi: '+esc(hoursSummary(todayStr()))+'</p>'
+    +'<p class="h">'+esc(tr('Oggi: {hours}',{hours:hoursSummary(todayStr())}))+'</p>'
     +(PF.desc?'<p class="d">'+esc(PF.desc)+'</p>':'')
     +'<div class="contactchips">'+contactChipsOf(PF)+'</div>'
     +'<p class="v">'+(PF.legal?esc(PF.legal)+' · ':'')+'P.IVA '+(PF.vat?esc(PF.vat.toUpperCase()):'—')+'</p></div></div>';
@@ -4384,7 +4385,7 @@ function renderThreadList(){
   });
   $('#threadList').innerHTML=list.map(function(c){
     var lm=lastMsg(c.id),un=unreadFor('salon',c.id);
-    var prev=lm?((lm.from==='salon'?tr('Tu: '):'')+lm.text):tr('Nessun messaggio — inizia tu');
+    var prev=lm?((lm.from==='salon'?tr('Tu: '):'')+tr(lm.text)):tr('Nessun messaggio — inizia tu');
     if(prev.length>44)prev=prev.slice(0,44)+'…';
     return '<button class="thread-item'+(c.id===chatSel?' on':'')+'" data-act="thread-select" data-id="'+c.id+'">'
       +clientAvatarHtml(c,36,10,'.72rem')
@@ -4489,7 +4490,7 @@ function renderClosureNotice(){
   var el=$('#closureNotice'),nc=nextClosure();
   if(!nc||(nc.days>60&&!nc.active)){el.innerHTML='';return}
   var btn='<button class="btn btn-ghost btn-xs" data-act="tab" data-set="s" data-tab="hours">'+tr('Gestisci →')+'</button>';
-  var label=esc(nc.v.label||tr('Ferie'));
+  var label=esc(tr(nc.v.label||tr('Ferie')));
   var daysTxt=nc.days===1?tr('tra {n} giorno',{n:nc.days}):tr('tra {n} giorni',{n:nc.days});
   el.innerHTML=nc.active
     ?'<span class="nic">🏖</span><span class="grow"><b>'+tr('Oggi il salone è chiuso')+'</b> '+tr('per «{label}» · riapre il {date}',{label:label,date:fmtDate(nextOpenDay(todayStr()))})+'</span>'+btn
@@ -4533,14 +4534,14 @@ function renderAgenda(){
     if(!c||!s||!o)return'';
     var nx=NEXT[a.status],un=unreadFor('salon',c.id);
     return '<div class="arow'+(a.status==='inprogress'?' ip':'')+((a.status==='completed'||a.status==='archived')?' done':'')+'" id="arow-'+a.id+'" data-act="appt-open" data-id="'+a.id+'">'
-      +'<span class="chk" data-stop><input type="checkbox" class="row-check" data-id="'+a.id+'"'+(selected.has(a.id)?' checked':'')+' aria-label="Seleziona '+esc(c.name)+'"></span>'
+      +'<span class="chk" data-stop><input type="checkbox" class="row-check" data-id="'+a.id+'"'+(selected.has(a.id)?' checked':'')+' aria-label="'+esc(tr('Seleziona {name}',{name:c.name}))+'"></span>'
       +'<span class="atime">'+a.time+'<small>'+relDay(a.date)+' · '+s.dur+'\u2032</small></span>'
       +'<span class="awho"><b>'+esc(c.name)+(c.vip?'<span class="vipchip">VIP</span>':'')+'</b><span>'+esc(s.name)+' · <span class="price">'+eur(s.price)+'</span> · '+esc(o.name.split(' ')[0])+'</span></span>'
       +'<span class="aop"><span class="avatar '+avClass(o.id)+'">'+initials(o.name)+'</span>'+esc(o.name.split(' ')[0])+'</span>'
       +'<span class="pill st-'+a.status+'"><span class="dot"></span>'+STLBL[a.status]+'</span>'
       +'<span class="aacts" data-stop>'
       +(nx?'<button class="btn '+nx.cls+' btn-xs" data-act="appt-next" data-id="'+a.id+'">'+nx.lbl+'</button>':'')
-      +'<button class="ibtn w" data-act="appt-chat" data-id="'+a.id+'" aria-label="Chat con '+esc(c.name)+'" style="position:relative">💬'+(un?'<span class="nbadge" style="position:absolute;top:-7px;right:-7px;min-width:15px;height:15px;font-size:.58rem">'+un+'</span>':'')+'</button>'
+      +'<button class="ibtn w" data-act="appt-chat" data-id="'+a.id+'" aria-label="'+esc(tr('Chat con {name}',{name:c.name}))+'" style="position:relative">💬'+(un?'<span class="nbadge" style="position:absolute;top:-7px;right:-7px;min-width:15px;height:15px;font-size:.58rem">'+un+'</span>':'')+'</button>'
       +'<button class="ibtn danger" data-act="appt-del" data-id="'+a.id+'" aria-label="Elimina">🗑</button></span></div>';
   }).join('');
 }
@@ -4556,12 +4557,12 @@ function renderTeam(){
     var vNow=vacOf(o,t);
     var vNext=!vNow?(o.vacations||[]).filter(function(v){return !v.yearly&&v.from>t}).sort(function(a,b){return a.from<b.from?-1:1})[0]:null;
     var statusLbl=vNow?'In ferie':(o.active?'Attivo':'In pausa'),statusCls=vNow?'vac':(o.active?'on':'off');
-    var vacLine=vNow?'<div class="vacline">🏖 In ferie · '+esc(vNow.label||'Ferie')+' · fino al '+(vNow.yearly?fmtMD(vNow.to):fmtDate(vNow.to))+'</div>'
-      :(vNext?'<div class="vacline">🏖 Ferie in programma: '+fmtDate(vNext.from)+' → '+fmtDate(vNext.to)+'</div>':'');
+    var vacLine=vNow?'<div class="vacline">'+esc(tr('🏖 In ferie · {label} · fino al {date}',{label:tr(vNow.label||tr('Ferie')),date:(vNow.yearly?fmtMD(vNow.to):fmtDate(vNow.to))}))+'</div>'
+      :(vNext?'<div class="vacline">'+esc(tr('🏖 Ferie in programma: {from} → {to}',{from:fmtDate(vNext.from),to:fmtDate(vNext.to)}))+'</div>':'');
     return '<div class="tcard"><div class="thead"><div class="avatar '+avClass(o.id)+'">'+initials(o.name)+'</div><div><b>'+esc(o.name)+'</b><span class="role">'+esc(o.role)+'</span></div></div>'
-      +'<div class="tmeta"><span>🕐 Turno '+pad(o.start)+':00 – '+pad(o.end)+':00</span><span>📅 '+n+' appuntamenti oggi</span></div>'+vacLine
-      +'<div class="tfoot"><span style="display:flex;align-items:center;gap:.55rem"><button class="switch'+(o.active&&!vNow?' on':'')+'" data-act="op-toggle" data-id="'+o.id+'"'+(vNow?' disabled':'')+' aria-label="Disponibilità '+esc(o.name)+'"></button><span class="statlabel '+statusCls+'">'+statusLbl+'</span></span>'
-      +'<span class="tacts"><button class="ibtn sky" data-act="vac-open" data-id="'+o.id+'" aria-label="Ferie di '+esc(o.name)+'">🏖</button><button class="ibtn" data-act="op-edit" data-id="'+o.id+'" aria-label="Modifica">✎</button><button class="ibtn danger" data-act="op-del" data-id="'+o.id+'" aria-label="Elimina">🗑</button></span></div></div>';
+      +'<div class="tmeta"><span>'+esc(tr('🕐 Turno {from} – {to}',{from:pad(o.start)+':00',to:pad(o.end)+':00'}))+'</span><span>'+esc(tr('📅 {n} appuntamenti oggi',{n:n}))+'</span></div>'+vacLine
+      +'<div class="tfoot"><span style="display:flex;align-items:center;gap:.55rem"><button class="switch'+(o.active&&!vNow?' on':'')+'" data-act="op-toggle" data-id="'+o.id+'"'+(vNow?' disabled':'')+' aria-label="'+esc(tr('Disponibilità {name}',{name:o.name}))+'"></button><span class="statlabel '+statusCls+'">'+statusLbl+'</span></span>'
+      +'<span class="tacts"><button class="ibtn sky" data-act="vac-open" data-id="'+o.id+'" aria-label="'+esc(tr('Ferie di {name}',{name:o.name}))+'">🏖</button><button class="ibtn" data-act="op-edit" data-id="'+o.id+'" aria-label="Modifica">✎</button><button class="ibtn danger" data-act="op-del" data-id="'+o.id+'" aria-label="Elimina">🗑</button></span></div></div>';
   }).join('')||'<div class="empty"><span class="eic">👥</span><b>Nessun operatore</b><p>Aggiungi il primo membro del team.</p></div>';
 }
 function fillTimeSelects(){
@@ -4586,7 +4587,7 @@ function renderHours(){
   var b=salonBands(),pause=(h.morning.on&&h.afternoon.on)?'\n'+tr('Pausa: {from}–{to}',{from:h.morning.end,to:h.afternoon.start}):'';
   var closedNames=S.salon.closedDays.slice().sort(function(a,c){return ((a+6)%7)-((c+6)%7)}).map(function(d){return window.I18N?I18N.weekdayFull(d):DAYS_FULL[d]});
   var nc=nextClosure();
-  var nextTxt=nc?'\n'+tr('Prossima chiusura: «{label}» {when}',{label:(nc.v.label||tr('Ferie')),when:(nc.active?tr('in corso, riapre il {date}',{date:fmtDate(nextOpenDay(todayStr()))}):fmtDate(nc.start)+' → '+fmtDate(nc.end))}):'\n'+tr('Nessuna chiusura annuale in programma');
+  var nextTxt=nc?'\n'+tr('Prossima chiusura: «{label}» {when}',{label:tr(nc.v.label||tr('Ferie')),when:(nc.active?tr('in corso, riapre il {date}',{date:fmtDate(nextOpenDay(todayStr()))}):fmtDate(nc.start)+' → '+fmtDate(nc.end))}):'\n'+tr('Nessuna chiusura annuale in programma');
   $('#hoursPreview').textContent=tr('Apertura: {bands}',{bands:(b.length?b.map(function(x){return m2s(x[0])+'–'+m2s(x[1])}).join(' · '):tr('nessuna fascia attiva'))})+pause+'\n'+tr('Chiuso: {days}',{days:(closedNames.length?closedNames.join(', '):tr('nessun giorno'))})+nextTxt;
   renderClosures();renderVacOverview();
 }
@@ -4623,8 +4624,8 @@ function renderClients(){
     var st=clientStats(c.id),un=unreadFor('salon',c.id);
     return '<div class="trow">'+clientAvatarHtml(c,38,11,'.78rem')
       +'<div><b>'+esc(c.name)+(c.vip?'<span class="vipchip">VIP</span>':'')+'</b><span class="sub">'+esc(c.phone)+(c.email?' · '+esc(c.email):'')+'</span></div>'
-      +'<div class="num">'+st.n+'<small>visite · '+eur(st.spend)+'</small></div>'
-      +'<span class="aacts"><button class="ibtn w" data-act="client-chat" data-id="'+c.id+'" aria-label="Chat con '+esc(c.name)+'" style="position:relative">💬'+(un?'<span class="nbadge" style="position:absolute;top:-7px;right:-7px;min-width:15px;height:15px;font-size:.58rem">'+un+'</span>':'')+'</button><button class="ibtn" data-act="cl-vip" data-id="'+c.id+'" aria-label="Toggle VIP">★</button><button class="ibtn" data-act="cl-edit" data-id="'+c.id+'" aria-label="Modifica">✎</button><button class="ibtn danger" data-act="cl-del" data-id="'+c.id+'" aria-label="Elimina">🗑</button></span></div>';
+      +'<div class="num">'+st.n+'<small>'+esc(tr('visite · {price}',{price:eur(st.spend)}))+'</small></div>'
+      +'<span class="aacts"><button class="ibtn w" data-act="client-chat" data-id="'+c.id+'" aria-label="'+esc(tr('Chat con {name}',{name:c.name}))+'" style="position:relative">💬'+(un?'<span class="nbadge" style="position:absolute;top:-7px;right:-7px;min-width:15px;height:15px;font-size:.58rem">'+un+'</span>':'')+'</button><button class="ibtn" data-act="cl-vip" data-id="'+c.id+'" aria-label="Toggle VIP">★</button><button class="ibtn" data-act="cl-edit" data-id="'+c.id+'" aria-label="Modifica">✎</button><button class="ibtn danger" data-act="cl-del" data-id="'+c.id+'" aria-label="Elimina">🗑</button></span></div>';
   }).join('')||'<div class="empty"><span class="eic">🗂</span><b>Nessun cliente trovato</b><p>Prova un\u2019altra ricerca o aggiungi un nuovo cliente.</p><button class="btn btn-brand btn-sm" data-act="new-cl">＋ Nuovo Cliente</button></div>';
 }
 function renderServices(){
@@ -4632,7 +4633,7 @@ function renderServices(){
     return '<div class="trow svc" draggable="true" data-id="'+s.id+'">'
       +'<span class="drag" title="Trascina per riordinare">⠿</span>'
       +'<span class="svc-dot" style="background:'+s.color+';color:'+s.color+'"></span>'
-      +'<div class="svcinfo"><b>'+esc(s.name)+'</b><span class="sub">'+s.dur+' minuti</span></div>'
+      +'<div class="svcinfo"><b>'+esc(s.name)+'</b><span class="sub">'+esc(tr('{dur} minuti',{dur:s.dur}))+'</span></div>'
       +'<div class="num">'+eur(s.price)+'<small>a seduta</small></div>'
       +'<span class="aacts">'
       +'<button class="ibtn" data-act="sv-up" data-id="'+s.id+'" aria-label="Sposta su"'+(i===0?' disabled style="opacity:.3;pointer-events:none"':'')+'>↑</button>'
@@ -4653,18 +4654,19 @@ function renderQueue(){
   var el=$('#queueBanner'),closure=salonClosureOf(todayStr());
   if(closure){
     el.classList.add('closed');
-    el.innerHTML='<div class="qic">🏖</div><div class="qtxt"><div class="qkick"><span class="dot"></span>Chiusura programmata</div><h3>Oggi il salone è chiuso <span class="star">·</span></h3><p class="qsub">«'+esc(closure.label||'Ferie')+'» · '+vacRangeLabel(closure)+' · riapre il '+fmtDate(nextOpenDay(todayStr()))+'</p></div>';
+    el.innerHTML='<div class="qic">🏖</div><div class="qtxt"><div class="qkick"><span class="dot"></span>'+esc(tr('Chiusura programmata'))+'</div><h3>'+esc(tr('Oggi il salone è chiuso'))+' <span class="star">·</span></h3><p class="qsub">'+esc(tr('«{label}» · {range} · riapre il {date}',{label:tr(closure.label||tr('Ferie')),range:vacRangeLabel(closure),date:fmtDate(nextOpenDay(todayStr()))}))+'</p></div>';
     return;
   }
   el.classList.remove('closed');
   var me=S.appointments.filter(function(a){return a.clientId===DEMO_CLIENT&&a.date===todayStr()&&(a.status==='confirmed'||a.status==='inprogress'||a.status==='pending')}).sort(function(a,b){return s2m(a.time)-s2m(b.time)})[0];
-  if(!me){el.innerHTML='<div class="qic">🕐</div><div class="qtxt"><div class="qkick"><span class="dot"></span>Avviso coda live</div><h3>Nessuna coda oggi</h3><p class="qsub">Prenota il tuo momento: gli slot si aggiornano in tempo reale.</p></div>';return}
+  if(!me){el.innerHTML='<div class="qic">🕐</div><div class="qtxt"><div class="qkick"><span class="dot"></span>'+esc(tr('Avviso coda live'))+'</div><h3>'+esc(tr('Nessuna coda oggi'))+'</h3><p class="qsub">'+esc(tr('Prenota il tuo momento: gli slot si aggiornano in tempo reale.'))+'</p></div>';return}
   var ahead=S.appointments.filter(function(a){return a.id!==me.id&&a.operatorId===me.operatorId&&a.date===me.date&&s2m(a.time)<s2m(me.time)&&(a.status==='confirmed'||a.status==='inprogress')}).length;
   var sv=getSv(me.serviceId),op=getOp(me.operatorId),total=Math.max(ahead+1,2);
-  el.innerHTML='<div class="qic">🕐</div><div class="qtxt"><div class="qkick"><span class="dot"></span>Avviso coda live · in aggiornamento</div>'
-    +'<h3>'+(ahead===0?'Sei la prossima!':'Hai davanti '+(ahead===1?'solo <span class="star">1 persona</span>':'<span class="star">'+ahead+' persone</span>'))+'</h3>'
-    +'<p class="qsub">'+esc(sv?sv.name:'')+' · oggi alle '+me.time+' con '+esc(op?op.name:'')+' · '+esc(S.salon.name)+'</p></div>'
-    +'<div class="qprog"><div class="pv-bar"><i style="width:'+Math.round(100*(total-ahead)/total)+'%"></i></div><span>'+(total-ahead)+' di '+total+' in coda</span></div>';
+  var qhead=ahead===0?tr('Sei la prossima!'):(ahead===1?tr('Hai davanti solo 1 persona'):tr('Hai davanti {n} persone',{n:ahead}));
+  el.innerHTML='<div class="qic">🕐</div><div class="qtxt"><div class="qkick"><span class="dot"></span>'+esc(tr('Avviso coda live · in aggiornamento'))+'</div>'
+    +'<h3>'+qhead+'</h3>'
+    +'<p class="qsub">'+esc(tr('{service} · oggi alle {time} con {op} · {salon}',{service:(sv?sv.name:''),time:me.time,op:(op?op.name:''),salon:S.salon.name}))+'</p></div>'
+    +'<div class="qprog"><div class="pv-bar"><i style="width:'+Math.round(100*(total-ahead)/total)+'%"></i></div><span>'+esc(tr('{a} di {b} in coda',{a:(total-ahead),b:total}))+'</span></div>';
 }
 function renderLinkState(){
   var row=$('#linkRow'),gate=$('#bookGate'),wrap=$('#bookFormWrap'),linked=isLinked();
@@ -4672,11 +4674,11 @@ function renderLinkState(){
   row.classList.toggle('off',!linked);
   if(linked){
     var d=new Date(S.link.ts||Date.now());
-    var via=S.link.method==='photo'?'foto del QR':S.link.method==='code'?'codice digitato':S.link.method==='history'?'dallo storico':'scansione QR';
+    var via=S.link.method==='photo'?tr('foto del QR'):S.link.method==='code'?tr('codice digitato'):S.link.method==='history'?tr('dallo storico'):tr('scansione QR');
     var otp=mode==='demo'?' · OTP ✓ '+pad(d.getHours())+':'+pad(d.getMinutes()):' · '+pad(d.getHours())+':'+pad(d.getMinutes());
     row.innerHTML=salonAvatar(40,12,'.85rem')
-      +'<div class="grow"><b>'+esc(S.salon.name)+'</b><span>Collegato via '+via+' · '+esc(S.link.code)+otp+'</span></div>'
-      +'<span class="pill st-inprogress" style="font-size:.66rem"><span class="dot"></span>Privato</span>'
+      +'<div class="grow"><b>'+esc(S.salon.name)+'</b><span>'+esc(tr('Collegato via {via} · {code}{otp}',{via:via,code:S.link.code,otp:otp}))+'</span></div>'
+      +'<span class="pill st-inprogress" style="font-size:.66rem"><span class="dot"></span>'+esc(tr('Privato'))+'</span>'
       +'<span class="scancta"><button class="btn btn-ghost btn-xs w" data-act="scan-open">📷 Scansiona di nuovo</button><button class="btn btn-ghost btn-xs" data-act="unlink-salon">Scollega</button></span>';
   }else{
     row.innerHTML='<span class="avatar av-white" style="width:40px;height:40px;border-radius:12px;font-size:1.1rem">📷</span>'
@@ -4743,7 +4745,7 @@ function renderMine(){
     if(!op&&!a.opName)return'';
     var isActive=['pending','confirmed','inprogress'].indexOf(a.status)>=0;
     return '<div class="mine-card" id="mine-'+a.id+'"><div class="mine-date"><b>'+d.getDate()+'</b><span>'+relDay(a.date).split(' ')[0]+' · '+a.time+'</span></div>'
-      +'<div class="mine-info"><b>'+esc(sv?sv.name:a.svName)+' · '+(sv?eur(sv.price):'')+'</b><span>con '+esc(op?op.name:a.opName)+' · '+(sv?sv.dur:'')+' minuti · '+esc(a.salonName||S.salon.name)+'</span>'
+      +'<div class="mine-info"><b>'+esc(sv?sv.name:a.svName)+' · '+(sv?eur(sv.price):'')+'</b><span>'+esc(tr('con {op} · {dur} minuti · {salon}',{op:(op?op.name:a.opName),dur:(sv?sv.dur:''),salon:(a.salonName||S.salon.name)}))+'</span>'
       +(a.status==='pending'?'<span style="color:var(--amber)"><br>⏳ '+tr('In attesa di conferma dal salone')+'</span>':'')
       +'</div>'
       +'<div class="mine-acts"><span class="pill st-'+a.status+'"><span class="dot"></span>'+STLBL[a.status]+'</span>'
@@ -4771,7 +4773,7 @@ function renderNotifs(){
 }
 function renderAiSelects(){
   var sel=$('#aiClientSel'),v=sel.value;
-  sel.innerHTML=S.clients.map(function(c){return '<option value="'+c.id+'">Sintesi: '+esc(c.name)+'</option>'}).join('');
+  sel.innerHTML=S.clients.map(function(c){return '<option value="'+c.id+'">'+esc(tr('Sintesi: {name}',{name:c.name}))+'</option>'}).join('');
   if(Array.prototype.some.call(sel.options,function(o){return o.value===v}))sel.value=v;
   else if(getCl(DEMO_CLIENT))sel.value=DEMO_CLIENT;
 }
@@ -5392,19 +5394,19 @@ function aiSalon(q){
     return tr('Incasso di oggi\n\n• Completati: {done} servizi → {inc} incassati\n• Potenziale giornata: {pot} ({n} turni)\n• Da confermare: {pending}',{done:done.length,inc:eur(inc),pot:eur(pot),n:today.length,pending:cnt('pending')});
   }
   if(aiHas(q,['ferie','vacanze','chiusure','natale','agosto'])){
-    var cl=(S.salon.closures||[]).map(function(v){return tr('• {label}: {range}{yearly}',{label:(v.label||tr('Chiusura')),range:vacRangeLabel(v),yearly:(v.yearly?tr(' (ogni anno)'):'')})});
+    var cl=(S.salon.closures||[]).map(function(v){return tr('• {label}: {range}{yearly}',{label:tr(v.label||tr('Chiusura')),range:vacRangeLabel(v),yearly:(v.yearly?tr(' (ogni anno)'):'')})});
     var lines=[],off=[];
     S.operators.forEach(function(o){
       var vs=o.vacations||[];if(!vs.length)return;
       if(inVacation(o,t))off.push(o.name);
-      vs.forEach(function(v){lines.push(tr('• {name} — {label}: {range}{yearly}',{name:o.name,label:(v.label||tr('Ferie')),range:vacRangeLabel(v),yearly:(v.yearly?tr(' (ogni anno)'):'')}))});
+      vs.forEach(function(v){lines.push(tr('• {name} — {label}: {range}{yearly}',{name:o.name,label:tr(v.label||tr('Ferie')),range:vacRangeLabel(v),yearly:(v.yearly?tr(' (ogni anno)'):'')}))});
     });
     var nc=nextClosure();
     return tr('Ferie & chiusure\n\nCHIUSURE SALONE:\n{closures}\n\nFERIE TEAM:\n{team}\n\nOggi in ferie: {off}\nProssima chiusura: {next}',{
       closures:(cl.length?cl.join('\n'):tr('• nessuna')),
       team:(lines.length?lines.join('\n'):tr('• nessuna')),
       off:(off.length?off.join(', '):tr('nessuno')),
-      next:(nc?tr('«{label}» {when}',{label:(nc.v.label||tr('Ferie')),when:(nc.active?tr('in corso'):fmtDate(nc.start)+' → '+fmtDate(nc.end))}):tr('nessuna'))
+      next:(nc?tr('«{label}» {when}',{label:tr(nc.v.label||tr('Ferie')),when:(nc.active?tr('in corso'):fmtDate(nc.start)+' → '+fmtDate(nc.end))}):tr('nessuna'))
     });
   }
   if(aiHas(q,['sintesi','scheda','cliente'])){
