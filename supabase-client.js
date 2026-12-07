@@ -468,6 +468,64 @@
     }, 'Conferma lettura non riuscita.');
   }
 
+  /* Web Push: salva/cancella l'iscrizione del dispositivo dell'utente. */
+  function savePushSubscription(sub, userAgent) {
+    var id = userId();
+    if (!id) return Promise.reject(new Error('Sessione non valida.'));
+    if (!sub || !sub.endpoint || !sub.keys || !sub.keys.p256dh || !sub.keys.auth) {
+      return Promise.reject(new Error('Iscrizione push non valida.'));
+    }
+    return authedRequest('/rest/v1/push_subscriptions', {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        'Prefer': 'resolution=merge-duplicates,return=minimal'
+      },
+      body: {
+        user_id: id,
+        endpoint: String(sub.endpoint),
+        p256dh: String(sub.keys.p256dh),
+        auth: String(sub.keys.auth),
+        user_agent: String(userAgent || '').slice(0, 300),
+        updated_at: new Date().toISOString()
+      }
+    });
+  }
+
+  function deletePushSubscription(endpoint) {
+    var ep = String(endpoint == null ? '' : endpoint);
+    if (!ep) return Promise.resolve(true);
+    return authedRequest('/rest/v1/push_subscriptions?endpoint=eq.' + encodeURIComponent(ep), {
+      method: 'DELETE'
+    });
+  }
+
+  /* Avvisa l'altra parte (push/email) tramite edge function.
+     Non blocca mai l'azione principale: se la funzione non è configurata
+     l'app continua a funzionare con notifiche interne. */
+  function sendNotify(payload) {
+    if (!configured() || !readSession()) return Promise.resolve(false);
+    var p = payload || {};
+    var body = {
+      title: String(p.title || 'OLLOOS').slice(0, 120),
+      body: String(p.body || '').slice(0, 500)
+    };
+    if (p.to) body.to = String(p.to);
+    if (p.salonCode) body.salon_code = String(p.salonCode);
+    if (p.url) body.url = String(p.url).slice(0, 300);
+    if (p.kind) body.kind = String(p.kind).slice(0, 40);
+    return authedRequest('/functions/v1/notify', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: body
+    }).then(function (res) {
+      return !!(res && res.ok);
+    }).catch(function (err) {
+      console.warn('OLLOOS · invio push/email non disponibile', err && err.message);
+      return false;
+    });
+  }
+
   /* Recupero password: link inviato via email, poi nuova password impostata
      direttamente nell'app quando il link viene riaperto. */
   function recoveryRedirect() {
@@ -572,6 +630,9 @@
     pushChatMessage: pushChatMessage,
     pushChatReply: pushChatReply,
     syncChatRead: syncChatRead,
+    savePushSubscription: savePushSubscription,
+    deletePushSubscription: deletePushSubscription,
+    sendNotify: sendNotify,
     resetPassword: resetPassword,
     consumeRecoveryParams: consumeRecoveryParams,
     updatePassword: updatePassword,

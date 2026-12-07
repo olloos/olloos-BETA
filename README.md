@@ -80,6 +80,7 @@ Servi la cartella con un qualsiasi static server (es. `npx serve .` o l’antepr
 2. In **Settings → Environment Variables** aggiungi:
    - `SUPABASE_URL` = Project URL di Supabase
    - `SUPABASE_ANON_KEY` = anon public key
+   - `VAPID_PUBLIC_KEY` = chiave pubblica VAPID per le Web Push (facoltativa ma consigliata)
 3. Fai **Deploy**. Vercel eseguirà `npm run build`, generando `config.js`.
 4. Il rewrite `/s/:code` in `vercel.json` serve ai link privati QR.
 
@@ -116,6 +117,44 @@ Supabase gestisce una sessione per browser: uscendo da un account reale vengono 
 4. Registra un salone reale con un’altra email: il badge diventa **REALE** e il profilo riporta la ragione sociale inserita.
 5. Ricarica la pagina: la sessione reale e i dati sincronizzati devono essere ripristinati.
 6. Esci: la sessione Supabase viene revocata e torna la demo.
+
+---
+
+## 7. Notifiche: suono, push ed email
+
+Il dashboard salone e il portale cliente hanno tre preferenze indipendenti, salvate nello stato dell’utente (`prefs.push`, `prefs.email`, `prefs.sound`):
+
+- **🔊 Suono**: campanella sintetizzata via Web Audio + vibrazione su mobile. Si attiva al primo gesto dell’utente (i browser bloccano l’audio automatico). Il pulsante **🔔 Prova notifica** verifica subito suono e avviso.
+- **🔔 Push**: avviso desktop con Notification API e service worker (`sw.js`). Le notifiche in background usano Web Push.
+- **✉ Email**: invio tramite Resend quando configurato.
+
+In locale, se apri il sito da `file://`, registra il service worker solo servendo la cartella via HTTP (`npx serve .`).
+
+### Web Push (VAPID)
+
+1. Genera una coppia di chiavi VAPID (ad esempio con `npx web-push generate-vapid-keys`).
+2. Imposta su Vercel (o in `.env.local`) la sola chiave **pubblica**: `VAPID_PUBLIC_KEY`.
+3. Imposta come secret della Edge Function Supabase la chiave **privata** e il subject:
+   ```bash
+   supabase secrets set VAPID_PUBLIC_KEY=... VAPID_PRIVATE_KEY=... VAPID_SUBJECT="mailto:postmaster@olloos.com"
+   ```
+4. Pubblica la funzione:
+   ```bash
+   supabase functions deploy notify
+   ```
+5. Applica `supabase/schema.sql` al progetto: crea `push_subscriptions` con RLS per utente e la RPC `get_salon_owner`.
+
+La funzione `notify` richiede un JWT valido e risolve sempre il destinatario lato server (`to` utente oppure `salon_code` → proprietario del salone). Le iscrizioni scadute (404/410) vengono rimosse automaticamente.
+
+### Email (Resend)
+
+Senza chiave l’invio email viene saltato senza errori (`email_skipped: "resend_not_configured"`). Per attivarlo:
+
+```bash
+supabase secrets set RESEND_API_KEY=re_... RESEND_FROM="OLLOOS <notifiche@tuo-dominio.it>"
+```
+
+Il dominio del mittente deve essere verificato su Resend. Le email usano l’indirizzo del profilo del destinatario e rispettano la preferenza `prefs.email`.
 
 ---
 

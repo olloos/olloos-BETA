@@ -1835,3 +1835,62 @@ grant execute on function public.push_chat_message(text, jsonb) to authenticated
 grant execute on function public.push_chat_reply(text, text, jsonb) to authenticated;
 grant execute on function public.sync_chat_read(text, text, text) to authenticated;
 grant execute on function public.save_client_state(jsonb) to authenticated;
+
+-- ============================================================================
+-- WEB PUSH · iscrizioni dei dispositivi + risoluzione proprietario salone
+-- La tabella è gestita dal client autenticato (solo le proprie righe).
+-- La edge function "notify" usa la service role per leggere tutte le
+-- iscrizioni del destinatario e inviare push/email.
+-- ============================================================================
+
+create table if not exists public.push_subscriptions (
+  endpoint text primary key,
+  user_id uuid not null references auth.users(id) on delete cascade,
+  p256dh text not null,
+  auth text not null,
+  user_agent text not null default '',
+  created_at timestamptz not null default now(),
+  updated_at timestamptz not null default now()
+);
+
+create index if not exists idx_push_subscriptions_user on public.push_subscriptions(user_id);
+
+alter table public.push_subscriptions enable row level security;
+
+drop policy if exists push_subscriptions_select on public.push_subscriptions;
+create policy push_subscriptions_select on public.push_subscriptions
+  for select using (auth.uid() = user_id);
+
+drop policy if exists push_subscriptions_insert on public.push_subscriptions;
+create policy push_subscriptions_insert on public.push_subscriptions
+  for insert with check (auth.uid() = user_id);
+
+drop policy if exists push_subscriptions_update on public.push_subscriptions;
+create policy push_subscriptions_update on public.push_subscriptions
+  for update using (auth.uid() = user_id) with check (auth.uid() = user_id);
+
+drop policy if exists push_subscriptions_delete on public.push_subscriptions;
+create policy push_subscriptions_delete on public.push_subscriptions
+  for delete using (auth.uid() = user_id);
+
+grant select, insert, update, delete on public.push_subscriptions to anon, authenticated;
+
+-- Risolve il proprietario di un salone dal codice pubblico. Usata solo
+-- dalla edge function con service role: il client non può chiamarla.
+create or replace function public.get_salon_owner(p_code text)
+returns uuid
+language sql
+stable
+security definer
+set search_path = public
+as $$
+  select us.user_id
+  from public.user_states us
+  join public.profiles p on p.id = us.user_id and p.role = 'salon'
+  where upper(trim(us.state->'salon'->>'code')) = upper(trim(coalesce(p_code, '')))
+    and coalesce(us.state->>'demo', '') <> 'true'
+  limit 1;
+$$;
+
+revoke all on function public.get_salon_owner(text) from public, anon, authenticated;
+grant execute on function public.get_salon_owner(text) to service_role;

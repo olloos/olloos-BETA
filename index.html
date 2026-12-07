@@ -1204,6 +1204,12 @@ noscript{display:block;padding:2rem;text-align:center;color:var(--amber)}
         <div><h2>Chat con i Clienti</h2><p class="psub">Scrivi come salone: il cliente legge nella sua finestra chat. Due schede aperte (Salone ⇄ Cliente) = messaggi in tempo reale.</p></div>
         <div class="phead-actions"><button class="btn btn-ghost btn-sm" data-act="chat-toggle">🗔 Finestra flottante</button></div>
       </div>
+      <div class="prefrow">
+        <div class="pref"><span>🔔 Push</span><button class="switch on" data-act="pref" data-key="push" aria-label="Notifiche push"></button></div>
+        <div class="pref"><span>✉ Email</span><button class="switch on" data-act="pref" data-key="email" aria-label="Notifiche email"></button></div>
+        <div class="pref"><span>🔊 Suono</span><button class="switch on" data-act="pref" data-key="sound" aria-label="Suono notifiche"></button></div>
+        <button class="btn btn-ghost btn-sm" data-act="notif-test">🔔 Prova notifica</button>
+      </div>
       <div class="chat-wrap">
         <aside class="thread-panel">
           <div class="searchwrap">
@@ -1662,6 +1668,8 @@ noscript{display:block;padding:2rem;text-align:center;color:var(--amber)}
       <div class="prefrow">
         <div class="pref"><span>🔔 Push</span><button class="switch on" id="prefPush" data-act="pref" data-key="push" aria-label="Notifiche push"></button></div>
         <div class="pref"><span>✉ Email</span><button class="switch on" id="prefEmail" data-act="pref" data-key="email" aria-label="Notifiche email"></button></div>
+        <div class="pref"><span>🔊 Suono</span><button class="switch on" id="prefSound" data-act="pref" data-key="sound" aria-label="Suono notifiche"></button></div>
+        <button class="btn btn-ghost btn-sm" data-act="notif-test">🔔 Prova notifica</button>
       </div>
       <div class="notif-wrap">
         <div class="notif-list" id="notifList"></div>
@@ -1978,7 +1986,7 @@ function seed(){
     activeCode:'OLLOOS-BRERA-01',
     favorite:'OLLOOS-BRERA-01',
     links:[{code:'OLLOOS-BRERA-01',name:'Atelier Brera Milano',addr:'Via Solferino 18, 20121 Milano MI',photo:null,method:'qr',favorite:true,ts:Date.now()-3600e3*26}],
-    prefs:{push:true,email:true},
+    prefs:{push:true,email:true,sound:true},
     typing:{salon:0,client:0},
     operators:[
       {id:'op1',name:'Sofia Ricci',role:'Colore & Balayage',start:9,end:18,active:true,vacations:[{id:'v1',label:'Ferie estive',from:Y+'-07-01',to:Y+'-07-14',yearly:true}]},
@@ -2048,7 +2056,7 @@ function emptyState(){
     activeCode:code,
     favorite:'',
     links:[],
-    prefs:{push:true,email:true},
+    prefs:{push:true,email:true,sound:true},
     typing:{salon:0,client:0},
     operators:[],services:[],clients:[],appointments:[],messages:[],notifications:[],
     deletedAppointments:[]
@@ -2092,6 +2100,8 @@ function migrate(s){
   if(s.favorite===undefined)s.favorite=(s.links.filter(function(l){return l.favorite})[0]||{}).code||'';
   s.links.forEach(function(l){l.favorite=(l.code===s.favorite)});
   s.operators.forEach(function(o){if(!Array.isArray(o.vacations))o.vacations=[]});
+  if(!s.prefs)s.prefs={push:true,email:true,sound:true};
+  if(s.prefs.sound===undefined)s.prefs.sound=true;
   if(!s.typing)s.typing={salon:0,client:0};
   if(!Array.isArray(s.deletedAppointments))s.deletedAppointments=[];
   s.messages.forEach(function(m){if(m.readBySalon===undefined)m.readBySalon=true;if(m.readByClient===undefined)m.readByClient=true});
@@ -2103,7 +2113,7 @@ function load(){
     if(raw){var s=JSON.parse(raw);
       if(s&&s.appointments&&s.salon&&s.services&&s.operators&&s.clients){
         if(mode==='real'&&isDemoState(s))return null;
-        s.prefs=s.prefs||{push:true,email:true};
+        s.prefs=s.prefs||{push:true,email:true,sound:true};
         s.messages=s.messages||[];
         s.notifications=s.notifications||[];
         return migrate(s);
@@ -3131,14 +3141,22 @@ function applyRemoteState(state){
   if(!state||!state.salon||!state.appointments||!state.services||!state.operators||!state.clients)return false;
   if(isDemoState(state))return false;
   S=migrate(state);
-  S.prefs=S.prefs||{push:true,email:true};
+  S.prefs=S.prefs||{push:true,email:true,sound:true};
   S.messages=S.messages||[];
   S.notifications=S.notifications||[];
   try{localStorage.setItem(REAL_KEY,JSON.stringify(S))}catch(e){memStores.real=clone(S)}
   profileDirty=false;
   if(typeof pfInit==='function')pfInit();
+  notifyBaselineReady=true;
   renderAll();aiSeedLogs();
   return true;
+}
+function clientUidFromId(cid){
+  var s=String(cid||'');
+  if(s.indexOf('cli-')!==0)return '';
+  var h=s.slice(4);
+  if(!/^[0-9a-fA-F]{32}$/.test(h))return '';
+  return h.slice(0,8)+'-'+h.slice(8,12)+'-'+h.slice(12,16)+'-'+h.slice(16,20)+'-'+h.slice(20);
 }
 function syncBookingToSalon(a){
   if(mode!=='real'||!sbReady()||!SB.session()||!SB.pushAppointment||!a)return Promise.resolve(false);
@@ -3146,6 +3164,12 @@ function syncBookingToSalon(a){
   if(!code)return Promise.resolve(false);
   var me=getCl(DEMO_CLIENT)||S.clients[0]||{};
   return SB.pushAppointment(code,a,{name:me.name||'',phone:me.phone||'',email:me.email||'',photo:me.photo||''}).then(function(){
+    if(SB.sendNotify)SB.sendNotify({
+      salonCode:code,
+      title:tr('📅 Nuova prenotazione'),
+      body:(me.name||tr('Cliente'))+' · '+(a.svName||'')+' · '+a.date+' '+a.time,
+      kind:'booking'
+    });
     return true;
   }).catch(function(err){
     console.warn('OLLOOS · invio prenotazione al salone non riuscito',err);
@@ -3167,7 +3191,14 @@ function syncStatusToClient(a,status){
   var code=a.salonCode||(S.salon&&S.salon.code)||'';
   if(!code)return Promise.resolve(false);
   return SB.syncAppointmentStatus(code,a.id,status).then(function(res){
-    return !!(res&&res.client);
+    var delivered=!!(res&&res.client);
+    var to=clientUidFromId(a.clientId);
+    if(delivered&&to&&SB.sendNotify){
+      var labels={confirmed:['✅ Appuntamento confermato','Il salone ha confermato '],cancelled:['↩ Appuntamento annullato','Il salone ha annullato '],completed:['🎉 Servizio completato','Servizio completato: '],archived:['📦 Appuntamento archiviato','Appuntamento archiviato: ']};
+      var lab=labels[status]||['📅 Appuntamento aggiornato','Appuntamento aggiornato: '];
+      SB.sendNotify({to:to,title:tr(lab[0]),body:tr(lab[1])+(a.svName||tr('servizio'))+' · '+a.date+' '+a.time,kind:'appointment'});
+    }
+    return delivered;
   }).catch(function(err){
     console.warn('OLLOOS · aggiornamento stato al cliente non riuscito',err);
     return false;
@@ -3210,6 +3241,9 @@ function mergeRemoteClient(c){
   });
   return changed;
 }
+var _incomingCapture={messages:[],notifications:[]};
+var notifyBaselineReady=false;
+function resetIncomingCapture(){_incomingCapture={messages:[],notifications:[]}}
 function mergeRemoteMessages(list){
   if(!Array.isArray(S.messages))S.messages=[];
   var known={},changed=false;
@@ -3225,6 +3259,7 @@ function mergeRemoteMessages(list){
       return;
     }
     S.messages.push(m);known[m.id]=1;changed=true;
+    _incomingCapture.messages.push(m);
   });
   if(S.messages.length>400)S.messages=S.messages.slice(-400);
   return changed;
@@ -3236,6 +3271,7 @@ function mergeRemoteNotifications(list){
   (list||[]).forEach(function(n){
     if(!n||!n.id||known[n.id])return;
     S.notifications.push(n);known[n.id]=1;changed=true;
+    _incomingCapture.notifications.push(n);
   });
   return changed;
 }
@@ -3248,12 +3284,18 @@ function refreshClientState(){
     clientRefreshBusy=false;
     if(!st||isDemoState(st)||!st.salon)return false;
     var changed=false;
+    resetIncomingCapture();
     (st.appointments||[]).forEach(function(r){if(mergeRemoteAppointment(r))changed=true});
     if(mergeRemoteMessages(st.messages))changed=true;
     if(mergeRemoteNotifications(st.notifications))changed=true;
     if(changed){
       S.notifications.sort(function(a,b){return (b.ts||0)-(a.ts||0)});
       save();renderAll();
+    }
+    var im=_incomingCapture.messages.filter(function(m){return m&&m.from==='salon'});
+    if((typeof notifyBaselineReady==='undefined'||notifyBaselineReady)&&typeof incomingNotify==='function'){
+      if(im.length)incomingNotify('message',im,'client');
+      else if(_incomingCapture.notifications.length)incomingNotify('notification',_incomingCapture.notifications,'client');
     }
     return changed;
   }).catch(function(){clientRefreshBusy=false;return false});
@@ -3302,15 +3344,21 @@ function refreshSalonState(){
     salonRefreshBusy=false;
     if(!st||isDemoState(st)||!st.salon)return false;
     var changed=false;
+    resetIncomingCapture();
     (st.appointments||[]).forEach(function(a){if(mergeRemoteAppointment(a))changed=true});
     (st.clients||[]).forEach(function(c){if(mergeRemoteClient(c))changed=true});
     if(mergeRemoteMessages(st.messages))changed=true;
     if(mergeRemoteNotifications(st.notifications))changed=true;
     if(changed){S.notifications.sort(function(a,b){return (b.ts||0)-(a.ts||0)});save();renderAll();}
+    var im=_incomingCapture.messages.filter(function(m){return m&&m.from==='client'});
+    if((typeof notifyBaselineReady==='undefined'||notifyBaselineReady)&&typeof incomingNotify==='function'){
+      if(im.length)incomingNotify('message',im,'salon');
+      else if(_incomingCapture.notifications.length)incomingNotify('notification',_incomingCapture.notifications,'salon');
+    }
     return changed;
   }).catch(function(){salonRefreshBusy=false;return false});
 }
-var autoRefreshBusy=false,lastAutoSync=0;
+var autoRefreshBusy=false,lastAutoSync=0,hiddenRefreshAt=0;
 function updateAutoSyncPill(busy){
   var active=mode==='real'&&sbReady()&&SB.session()&&!!realRole;
   $$('[data-sync-pill]').forEach(function(p){
@@ -3325,7 +3373,11 @@ function updateAutoSyncPill(busy){
   });
 }
 function autoRefresh(){
-  if(mode!=='real'||!sbReady()||!SB.session()||!realRole||document.hidden||autoRefreshBusy||recoveryApplied)return Promise.resolve(false);
+  if(mode!=='real'||!sbReady()||!SB.session()||!realRole||autoRefreshBusy||recoveryApplied)return Promise.resolve(false);
+  /* Con la scheda in background rallenta, ma non smettere di controllare:
+     così il suono di notifica arriva anche se il dash non è in primo piano. */
+  if(document.hidden&&Date.now()-hiddenRefreshAt<15000)return Promise.resolve(false);
+  if(document.hidden)hiddenRefreshAt=Date.now();
   autoRefreshBusy=true;updateAutoSyncPill(true);
   var jobs=[];
   if(realRole==='salon')jobs.push(refreshSalonState());
@@ -3367,6 +3419,7 @@ function finishRealAuth(role,profile,after,loginOnly){
     }
     remoteSyncReady=true;
     updateAutoSyncPill(false);
+    if(S.prefs&&S.prefs.push&&notificationPermission()==='granted'&&mode==='real'&&SB.session())ensurePushSubscription();
     return role==='client'?refreshLinkedSalon().then(function(){return syncProfileToSalons()}):Promise.resolve(false);
   }).then(function(){
     if(role==='salon')salonAutoAgendaDay();
@@ -4280,7 +4333,14 @@ function sendChat(from,cid,text){
     if(!isLinked()||typeof SB.pushChatMessage!=='function')return;
     var salonCode=realSalonCode();
     if(!salonCode)return;
-    SB.pushChatMessage(salonCode,payload).catch(function(err){
+    SB.pushChatMessage(salonCode,payload).then(function(){
+      if(SB.sendNotify)SB.sendNotify({
+        salonCode:salonCode,
+        title:tr('💬 Nuovo messaggio da un cliente'),
+        body:String(msg.text||'').slice(0,160),
+        kind:'chat'
+      });
+    }).catch(function(err){
       console.warn('OLLOOS · invio messaggio al salone non riuscito',err);
     });
   }else{
@@ -4288,7 +4348,15 @@ function sendChat(from,cid,text){
     if(String(cid||'').indexOf('cli-')!==0||typeof SB.pushChatReply!=='function')return;
     var ownCode=String((S.salon&&S.salon.code)||'').trim().toUpperCase();
     if(!ownCode)return;
-    SB.pushChatReply(ownCode,cid,payload).catch(function(err){
+    SB.pushChatReply(ownCode,cid,payload).then(function(){
+      var to=clientUidFromId(cid);
+      if(to&&SB.sendNotify)SB.sendNotify({
+        to:to,
+        title:tr('💬 Il salone ti ha risposto'),
+        body:String(msg.text||'').slice(0,160),
+        kind:'chat'
+      });
+    }).catch(function(err){
       console.warn('OLLOOS · invio risposta al cliente non riuscito',err);
     });
   }
@@ -4695,8 +4763,11 @@ function renderNotifs(){
   var list=S.notifications.slice().sort(function(a,b){return b.ts-a.ts});
   $('#notifList').innerHTML=list.map(function(n){return '<div class="notif'+(n.read?'':' unread')+'"><span class="nic">'+n.icon+'</span><div style="flex:1"><p>'+esc(n.text)+'</p><span class="nt">'+timeAgo(n.ts)+'</span></div>'+(n.read?'':'<span class="udot"></span>')+'</div>'}).join('')
     ||'<div class="empty"><span class="eic">🔔</span><b>Nessuna notifica</b><p>Tutto tranquillo: le novità appariranno qui.</p></div>';
-  $('#prefPush').classList.toggle('on',S.prefs.push);
-  $('#prefEmail').classList.toggle('on',S.prefs.email);
+  $$('[data-act="pref"]').forEach(function(b){
+    var k=b.getAttribute('data-key');
+    b.classList.toggle('on',!!(S.prefs&&S.prefs[k]));
+  });
+  updateTitleBadge();
 }
 function renderAiSelects(){
   var sel=$('#aiClientSel'),v=sel.value;
@@ -4774,6 +4845,180 @@ function renderAll(){
   $$('.modechip').forEach(function(e){e.textContent=mode==='demo'?tr('DEMO'):tr('REALE');e.classList.toggle('real',mode==='real')});
   if(curView==='salon'&&$('#sp-qr').classList.contains('active'))drawQR($('#qrCanvas'),240);
   if(vacOpId){var vo=getOp(vacOpId);if(vo&&$('#vacList'))renderVacList(vo);else vacOpId=null}
+}
+
+/* ---------- notifiche: suono, avvisi desktop e push ---------- */
+var _audioCtx=null,_lastChime=0,_notifTitleBase=null;
+function audioCtx(){
+  if(_audioCtx)return _audioCtx;
+  var AC=window.AudioContext||window.webkitAudioContext;
+  if(!AC)return null;
+  try{_audioCtx=new AC()}catch(e){return null}
+  return _audioCtx;
+}
+function unlockAudio(){
+  var c=audioCtx();
+  if(c&&c.state==='suspended'){try{c.resume()}catch(e){}}
+}
+function playChime(force){
+  if(!force&&(!S||!S.prefs||S.prefs.sound===false))return;
+  var now=Date.now();
+  if(now-_lastChime<650)return;
+  _lastChime=now;
+  var c=audioCtx();
+  if(!c)return;
+  if(c.state==='suspended'){try{c.resume()}catch(e){}}
+  var t=c.currentTime;
+  [[880,0,.18],[1174.66,.12,.24]].forEach(function(n){
+    var o=c.createOscillator(),g=c.createGain();
+    o.type='sine';
+    o.frequency.setValueAtTime(n[0],t+n[1]);
+    g.gain.setValueAtTime(.0001,t+n[1]);
+    g.gain.exponentialRampToValueAtTime(.18,t+n[1]+.015);
+    g.gain.exponentialRampToValueAtTime(.0001,t+n[1]+n[2]);
+    o.connect(g);g.connect(c.destination);
+    o.start(t+n[1]);o.stop(t+n[1]+n[2]+.03);
+  });
+  try{if(navigator.vibrate)navigator.vibrate([35,45,35])}catch(e){}
+}
+function notificationSupported(){return typeof window!=='undefined'&&'Notification' in window}
+function notificationPermission(){return notificationSupported()?Notification.permission:'unsupported'}
+function showDesktopNotification(title,body,tag){
+  if(!notificationSupported()||Notification.permission!=='granted')return false;
+  var opts={
+    body:String(body||'').slice(0,240),
+    tag:tag||('olloos-'+((S&&S.salon&&S.salon.code)||'dash')),
+    renotify:true,
+    silent:true,
+    data:{url:(window.location&&window.location.origin?window.location.origin+window.location.pathname:'/')}
+  };
+  try{
+    if(navigator.serviceWorker&&navigator.serviceWorker.ready){
+      navigator.serviceWorker.ready.then(function(reg){
+        try{reg.showNotification(title,opts)}catch(e){}
+      }).catch(function(){});
+      return true;
+    }
+  }catch(e){}
+  try{new Notification(title,opts);return true}catch(e){return false}
+}
+function notifyIncoming(opts){
+  opts=opts||{};
+  var pref=(S&&S.prefs)||{};
+  if(pref.sound!==false)playChime(true);
+  if(pref.push!==false)showDesktopNotification(opts.title||'OLLOOS',opts.body||'',opts.tag);
+}
+function requestNotificationPermission(){
+  if(!notificationSupported())return Promise.resolve('unsupported');
+  if(Notification.permission==='granted')return Promise.resolve('granted');
+  if(Notification.permission==='denied')return Promise.resolve('denied');
+  try{
+    var r=Notification.requestPermission();
+    if(r&&typeof r.then==='function')return r.catch(function(){return Notification.permission});
+  }catch(e){}
+  return Promise.resolve(Notification.permission);
+}
+function testNotification(){
+  unlockAudio();
+  requestNotificationPermission().then(function(perm){
+    playChime(true);
+    var title=tr('OLLOOS · notifica di prova');
+    var body=tr('Se senti questo suono e vedi questo avviso, le notifiche sono attive anche fuori dalla scheda.');
+    if(perm==='granted')showDesktopNotification(title,body,'olloos-test');
+    toast(perm==='granted'?tr('Notifica di prova inviata: suono e avviso attivi.')
+      :perm==='denied'?tr('Suono attivo. Avvisi bloccati dal browser: riabilitali dalle impostazioni del sito.')
+      :tr('Suono attivo. Consenti gli avvisi per ricevere le notifiche anche fuori dalla scheda.'),perm==='denied'?'info':'ok');
+  });
+}
+function urlBase64ToUint8Array(base64String){
+  var padding='='.repeat((4-base64String.length%4)%4);
+  var base64=(base64String+padding).replace(/-/g,'+').replace(/_/g,'/');
+  var raw=window.atob(base64),out=new Uint8Array(raw.length);
+  for(var i=0;i<raw.length;i++)out[i]=raw.charCodeAt(i);
+  return out;
+}
+function vapidPublicKey(){
+  return String((window.OLLOOS_CONFIG&&window.OLLOOS_CONFIG.VAPID_PUBLIC_KEY)||'');
+}
+function pushSupported(){
+  return !!(('serviceWorker' in navigator)&&('PushManager' in window)&&vapidPublicKey());
+}
+function registerServiceWorker(){
+  if(!('serviceWorker' in navigator))return Promise.resolve(null);
+  return navigator.serviceWorker.register('sw.js').then(function(reg){return reg}).catch(function(err){
+    console.warn('OLLOOS · service worker non registrato',err);return null;
+  });
+}
+function ensurePushSubscription(){
+  if(!pushSupported()||!SB||!SB.savePushSubscription)return Promise.resolve(false);
+  return registerServiceWorker().then(function(reg){
+    if(!reg)return false;
+    return reg.pushManager.getSubscription().then(function(sub){
+      if(sub)return sub;
+      return reg.pushManager.subscribe({userVisibleOnly:true,applicationServerKey:urlBase64ToUint8Array(vapidPublicKey())});
+    }).then(function(sub){
+      var json=sub.toJSON();
+      return SB.savePushSubscription(json,navigator.userAgent).then(function(){return true});
+    });
+  }).catch(function(err){
+    console.warn('OLLOOS · push non attivata',err);return false;
+  });
+}
+function disablePushSubscription(){
+  if(!('serviceWorker' in navigator))return Promise.resolve(false);
+  return navigator.serviceWorker.ready.then(function(reg){return reg.pushManager.getSubscription()}).then(function(sub){
+    if(!sub)return Promise.resolve(false);
+    var endpoint=sub.endpoint;
+    return sub.unsubscribe().then(function(){return SB&&SB.deletePushSubscription?SB.deletePushSubscription(endpoint):null}).catch(function(){return null});
+  }).catch(function(){return false});
+}
+function enablePushPreference(){
+  unlockAudio();
+  return requestNotificationPermission().then(function(perm){
+    if(perm!=='granted'){
+      toast(perm==='denied'
+        ?tr('Avvisi bloccati dal browser: riabilitali dalle impostazioni del sito per ricevere le notifiche.')
+        :tr('Consenti gli avvisi del browser per ricevere le notifiche push.'),'info');
+      return false;
+    }
+    return ensurePushSubscription().then(function(ok){
+      if(ok)toast(tr('Notifiche push attivate su questo dispositivo.'),'ok');
+      else toast(tr('Suono e avvisi nel dashboard attivi. Le push in background richiedono la configurazione del server.'),'info');
+      return ok;
+    });
+  });
+}
+function updateTitleBadge(){
+  if(typeof document==='undefined')return;
+  if(_notifTitleBase===null)_notifTitleBase=document.title.replace(/^\(\d+\)\s*/,'');
+  var base=_notifTitleBase||'OLLOOS';
+  var n=0;
+  try{
+    n=(S.notifications||[]).filter(function(x){return !x.read}).length;
+    if(realRole==='salon'&&typeof unreadFor==='function')n+=unreadFor('salon',null);
+    else if(realRole==='client'&&typeof unreadFor==='function')n+=unreadFor('client',DEMO_CLIENT);
+  }catch(e){}
+  document.title=(n?('('+n+') '):'')+base;
+}
+/* Trasforma le novità arrivate dal server in un solo avviso sonoro/desktop. */
+function incomingNotify(kind,list,role){
+  list=list||[];
+  if(!list.length)return;
+  var title,body,tag;
+  if(kind==='message'){
+    var m=list[list.length-1]||{};
+    title=tr('💬 Nuovo messaggio');
+    body=String(m.text||'').slice(0,160);
+    tag='olloos-chat';
+  }else{
+    var n=list[0]||{};
+    title=tr('🔔 Nuova notifica');
+    body=String(n.text||'').slice(0,180);
+    tag='olloos-notif';
+  }
+  if(role==='salon'&&kind==='message')title=tr('💬 Nuovo messaggio da un cliente');
+  if(role==='client'&&kind==='message')title=tr('💬 Il salone ti ha risposto');
+  notifyIncoming({title:title,body:body,tag:tag});
 }
 
 /* ---------- mutations ---------- */
@@ -5630,7 +5875,17 @@ document.addEventListener('click',function(e){
       break}
     case 'ai-c-chip':aiAppend('aiCLog',el.textContent.trim(),true);aiAppend('aiCLog',aiClient(el.getAttribute('data-q')));break;
     case 'mark-read':S.notifications.forEach(function(n){n.read=true});markThreadRead('client',DEMO_CLIENT);save();renderAll();toast('Notifiche segnate come lette','ok');break;
-    case 'pref':{var k=el.getAttribute('data-key');S.prefs[k]=!S.prefs[k];save();renderNotifs();toast(tr('Preferenza {pref} {state}',{pref:tr(k==='push'?'Push':'Email'),state:tr(S.prefs[k]?'attivata':'disattivata')}),'info');break}
+    case 'pref':{
+      var k=el.getAttribute('data-key');
+      var on=!S.prefs[k];
+      S.prefs[k]=on;
+      if(k==='push'){if(on)enablePushPreference();else disablePushSubscription();}
+      if(k==='sound'&&on){unlockAudio();playChime(true);}
+      save();renderNotifs();
+      var pname=k==='push'?'Push':k==='email'?'Email':'Suono';
+      toast(tr('Preferenza {pref} {state}',{pref:tr(pname),state:tr(on?'attivata':'disattivata')}),'info');
+      break}
+    case 'notif-test':testNotification();break;
     case 'slot-pick':bookSel.slot=el.getAttribute('data-t');renderSlots();break;
     case 'slot-nextopen':{
       var d=$('#bkDate');d.value=nextOpenDay(d.value||todayStr());
@@ -5817,6 +6072,11 @@ document.addEventListener('olloos:locale',function(){
 });
 
 /* init */
+['pointerdown','keydown','touchstart'].forEach(function(ev){
+  window.addEventListener(ev,unlockAudio,{once:true,passive:true});
+});
+if(mode==='real'&&SB.session()&&S.prefs&&S.prefs.push&&notificationPermission()==='granted')ensurePushSubscription();
+registerServiceWorker();
 fillTimeSelects();
 pfInit();
 renderAll();

@@ -26,6 +26,10 @@ loadEnvFile(path.join(__dirname, '.env'));
 const url = (process.env.SUPABASE_URL || '').trim().replace(/\/+$/, '');
 const anonKey = (process.env.SUPABASE_ANON_KEY || '').trim();
 const hasEnv = Boolean(url && anonKey);
+/* La chiave VAPID pubblica non è un segreto: può restare come default così
+   il Web Push funziona anche se la variabile non è impostata su Vercel. */
+const vapidPublic = (process.env.VAPID_PUBLIC_KEY
+  || 'BFZhFIo24p2y_J3fUHH04TiUtTYDMzixOUxAROcNhSvZrtDYIxv_9odkMyTxPY-ewdOMmCUWWnPpy7tdWFEKHnM').trim();
 
 if (!hasEnv && fs.existsSync(configFile)) {
   const current = fs.readFileSync(configFile, 'utf8');
@@ -44,7 +48,8 @@ if (!hasEnv) {
 const content = `// Generato automaticamente da build.js. Non modificare a mano.
 window.OLLOOS_CONFIG = {
   SUPABASE_URL: ${JSON.stringify(url)},
-  SUPABASE_ANON_KEY: ${JSON.stringify(anonKey)}
+  SUPABASE_ANON_KEY: ${JSON.stringify(anonKey)},
+  VAPID_PUBLIC_KEY: ${JSON.stringify(vapidPublic)}
 };
 `;
 
