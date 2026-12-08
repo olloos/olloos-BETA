@@ -2411,7 +2411,7 @@ function toast(msg,type,undoFn){
   var w=$('#toastWrap'),el=document.createElement('div');
   el.className='toast '+type;
   var life=undoFn?6000:4200;
-  el.innerHTML='<span class="tic">'+(type==='ok'?'✓':type==='err'?'⚠':'ℹ')+'</span><p>'+esc(msg)+'</p>'+(undoFn?'<button class="undo">Annulla</button>':'')+'<span class="tbar" style="animation-duration:'+life+'ms"></span>';
+  el.innerHTML='<span class="tic">'+(type==='ok'?'✓':type==='err'?'⚠':'ℹ')+'</span><p>'+esc(tr(msg))+'</p>'+(undoFn?'<button class="undo">'+esc(tr('Annulla'))+'</button>':'')+'<span class="tbar" style="animation-duration:'+life+'ms"></span>';
   w.appendChild(el);
   var kill=function(){el.classList.add('out');setTimeout(function(){el.remove()},320)};
   var tm=setTimeout(kill,life);
@@ -2677,11 +2677,11 @@ function buildPosterCanvas(scale,withLogo){
   x.fillStyle='#5FE3A1';x.font='700 '+(38*s)+'px ui-monospace, Menlo, Consolas, monospace';
   x.fillText(S.salon.code,W/2,1330*s);
   x.fillStyle='#FFFFFF';x.font='600 '+(44*s)+'px Poppins, Inter, sans-serif';
-  x.fillText('Scansiona e prenota',W/2,1420*s);
+  x.fillText(tr('Scansiona e prenota'),W/2,1420*s);
   x.fillStyle='#9BB0AA';x.font='400 '+(28*s)+'px Inter, sans-serif';
-  x.fillText('Apri la dashboard OLLOOS · premi «Scansiona QR»',W/2,1470*s);
+  x.fillText(tr('Apri la dashboard OLLOOS · premi «Scansiona QR»'),W/2,1470*s);
   x.fillStyle='#5FE3A1';x.font='600 '+(26*s)+'px Inter, sans-serif';
-  x.fillText('0% commissioni · nessuna vetrina pubblica',W/2,1512*s);
+  x.fillText(tr('0% commissioni · nessuna vetrina pubblica'),W/2,1512*s);
   x.strokeStyle='rgba(255,255,255,.14)';x.lineWidth=2*s;
   x.beginPath();x.moveTo(140*s,1560*s);x.lineTo(W-140*s,1560*s);x.stroke();
   x.fillStyle='#DCE7E3';x.font='400 '+(27*s)+'px Inter, sans-serif';
@@ -2707,9 +2707,9 @@ function posterSvgString(withLogo){
     +'<g fill="#07090A">'+qrRectsSvg(q,quiet,cell,qx,qy)+'</g>'
     +(withLogo===false?'':logoSvgGroup(qx+qsize/2,qy+qsize/2,cell*4.4,'lg'))
     +'<text x="'+(W/2)+'" y="1330" text-anchor="middle" fill="#5FE3A1" font-family="ui-monospace,Menlo,Consolas,monospace" font-weight="700" font-size="38">'+esc(S.salon.code)+'</text>'
-    +'<text x="'+(W/2)+'" y="1420" text-anchor="middle" fill="#FFFFFF" font-family="Poppins,Inter,sans-serif" font-weight="600" font-size="44">Scansiona e prenota</text>'
-    +'<text x="'+(W/2)+'" y="1470" text-anchor="middle" fill="#9BB0AA" font-family="Inter,sans-serif" font-size="28">Apri la dashboard OLLOOS · premi «Scansiona QR»</text>'
-    +'<text x="'+(W/2)+'" y="1512" text-anchor="middle" fill="#5FE3A1" font-family="Inter,sans-serif" font-weight="600" font-size="26">0% commissioni · nessuna vetrina pubblica</text>'
+    +'<text x="'+(W/2)+'" y="1420" text-anchor="middle" fill="#FFFFFF" font-family="Poppins,Inter,sans-serif" font-weight="600" font-size="44">'+esc(tr('Scansiona e prenota'))+'</text>'
+    +'<text x="'+(W/2)+'" y="1470" text-anchor="middle" fill="#9BB0AA" font-family="Inter,sans-serif" font-size="28">'+esc(tr('Apri la dashboard OLLOOS · premi «Scansiona QR»'))+'</text>'
+    +'<text x="'+(W/2)+'" y="1512" text-anchor="middle" fill="#5FE3A1" font-family="Inter,sans-serif" font-weight="600" font-size="26">'+esc(tr('0% commissioni · nessuna vetrina pubblica'))+'</text>'
     +'<line x1="140" y1="1560" x2="'+(W-140)+'" y2="1560" stroke="rgba(255,255,255,.14)" stroke-width="2"/>'
     +(T.addr?'<text x="'+(W/2)+'" y="1608" text-anchor="middle" fill="#DCE7E3" font-family="Inter,sans-serif" font-size="27">'+esc(T.addr)+'</text>':'')
     +(T.tel?'<text x="'+(W/2)+'" y="1650" text-anchor="middle" fill="#9BB0AA" font-family="Inter,sans-serif" font-size="25">'+esc(T.tel)+'</text>':'')
@@ -2783,7 +2783,7 @@ function renderDlPreview(){
   var cv=$('#dlCanvas');if(!cv)return;
   drawQR(cv,240,dlLogo);
   var info=$('#dlMeta');
-  if(info)info.innerHTML='PNG '+dlSize+'×'+dlSize+' px · ≈'+cmAt300(dlSize)+' cm a 300 DPI<br>'+(dlLogo?'Con logo OLLOOS al centro':'Senza logo · massima leggibilità');
+  if(info)info.innerHTML='PNG '+dlSize+'×'+dlSize+' px · ≈'+cmAt300(dlSize)+' '+esc(tr('cm a 300 DPI'))+'<br>'+(dlLogo?esc(tr('Con logo OLLOOS al centro')):esc(tr('Senza logo · massima leggibilità')));
   $$('#dlSizes button').forEach(function(b){b.classList.toggle('on',+b.getAttribute('data-px')===dlSize)});
   var lt=$('#dlLogoToggle');if(lt)lt.classList.toggle('on',dlLogo);
   var pp=$('#dlPosterPrev');if(pp)pp.innerHTML=posterSvgString(dlLogo);
@@ -3888,17 +3888,17 @@ function slotsFor(date,opId,svId,excludeId,allowPast){
 }
 function slotsReason(date,opId){
   var c=salonClosureOf(date);
-  if(c)return 'Il salone è chiuso per «'+(c.label||'ferie')+'» ('+vacRangeLabel(c)+').';
+  if(c)return tr('Il salone è chiuso per «{label}» ({range}).',{label:tr(c.label||'ferie'),range:vacRangeLabel(c)});
   if(weekdayClosed(date))return (window.I18N?I18N.t('Il salone è chiuso in questa data ({day}).',{day:I18N.weekdayFull(parseD(date).getDay())}):'Il salone è chiuso in questa data ('+DAYS_FULL[parseD(date).getDay()]+').');
   var op=getOp(opId);
-  if(!op)return 'Nessun operatore disponibile in questa data.';
-  if(inVacation(op,date)){var v=vacOf(op,date);return op.name.split(' ')[0]+' è in ferie'+(v?' («'+(v.label||'Ferie')+'», '+vacRangeLabel(v)+')':'')+' in questa data.'}
-  if(!salonBands().length)return 'Nessuna fascia oraria attiva: configura gli orari del salone.';
+  if(!op)return tr('Nessun operatore disponibile in questa data.');
+  if(inVacation(op,date)){var v=vacOf(op,date);var first=op.name.split(' ')[0];return v?tr('{name} è in ferie («{label}», {range}) in questa data.',{name:first,label:tr(v.label||'Ferie'),range:vacRangeLabel(v)}):tr('{name} è in ferie in questa data.',{name:first})}
+  if(!salonBands().length)return tr('Nessuna fascia oraria attiva: configura gli orari del salone.');
   if(date===todayStr()){
     var last=Math.min(Math.max.apply(null,salonBands().map(function(b){return b[1]})),op.end*60);
     if(nowM()>=last)return tr('Per oggi gli orari sono terminati. Scegli un altro giorno o tocca «Prossimo giorno aperto».');
   }
-  return 'Tutto prenotato o fuori turno per questa data.';
+  return tr('Tutto prenotato o fuori turno per questa data.');
 }
 
 /* ---------- SOCIAL / ORARI: helper condivisi ---------- */
@@ -4843,7 +4843,7 @@ function renderAll(){
   renderKPIs();renderClosureNotice();renderAgenda();renderTeam();renderHours();renderClients();renderServices();
   renderOperatorFilter();renderAiSelects();renderWaPreview();
   renderLinkState();renderSalonList();renderQueue();fillBookingSelects();renderSlots();renderMine();renderNotifs();renderChatAll();
-  renderSalonIdentity();renderProfile();renderClientProfile();renderPrices();renderArchive();
+  renderSalonIdentity();renderProfile();renderClientProfile();renderPrices();renderArchive();updateTitleBadge();
   $$('.modechip').forEach(function(e){e.textContent=mode==='demo'?tr('DEMO'):tr('REALE');e.classList.toggle('real',mode==='real')});
   if(curView==='salon'&&$('#sp-qr').classList.contains('active'))drawQR($('#qrCanvas'),240);
   if(vacOpId){var vo=getOp(vacOpId);if(vo&&$('#vacList'))renderVacList(vo);else vacOpId=null}
@@ -4992,8 +4992,8 @@ function enablePushPreference(){
 }
 function updateTitleBadge(){
   if(typeof document==='undefined')return;
-  if(_notifTitleBase===null)_notifTitleBase=document.title.replace(/^\(\d+\)\s*/,'');
-  var base=_notifTitleBase||'OLLOOS';
+  if(_notifTitleBase===null)_notifTitleBase='OLLOOS — Il tuo salone, i tuoi clienti, zero commissioni';
+  var base=tr(_notifTitleBase||'OLLOOS');
   var n=0;
   try{
     n=(S.notifications||[]).filter(function(x){return !x.read}).length;
@@ -5056,7 +5056,7 @@ function isApptDeleted(id){
 function deleteAppt(id){
   var a=getAp(id);if(!a)return;
   var c=getCl(a.clientId);
-  snapshotUndo('Appuntamento di '+(c?c.name:'cliente')+' eliminato');
+  snapshotUndo(tr('Appuntamento di {name} eliminato',{name:c?c.name:tr('cliente')}));
   syncStatusToClient(a,'cancelled');
   markApptDeleted(id);
   S.appointments=S.appointments.filter(function(x){return x.id!==id});
@@ -5270,7 +5270,8 @@ function personForm(title,fields,onSubmit,submitLbl){
 function openOpForm(existing){
   var o=existing||{name:'',role:'',start:9,end:18,active:true,vacations:[]};
   function hrs(v){var out='';for(var h=7;h<=21;h++)out+='<option value="'+h+'"'+(h===v?' selected':'')+'>'+pad(h)+':00</option>';return out}
-  var vacBtn=existing?'<div style="margin-bottom:1rem"><button type="button" class="btn btn-ghost btn-sm" data-act="vac-open" data-id="'+existing.id+'">🏖 Gestisci ferie annuali ('+(existing.vacations||[]).length+' periodi)</button></div>':'';
+  var vacN=(existing&&existing.vacations)?existing.vacations.length:0;
+  var vacBtn=existing?'<div style="margin-bottom:1rem"><button type="button" class="btn btn-ghost btn-sm" data-act="vac-open" data-id="'+existing.id+'">'+esc(vacN===1?tr('🏖 Gestisci ferie annuali ({n} periodo)',{n:vacN}):tr('🏖 Gestisci ferie annuali ({n} periodi)',{n:vacN}))+'</button></div>':'';
   personForm(existing?'Modifica Operatore':'Nuovo Operatore',
     '<div class="fgroup"><label>Nome e cognome</label><input id="fmName" required value="'+esc(o.name)+'"></div>'
     +'<div class="fgroup"><label>Ruolo / specializzazione</label><input id="fmRole" required value="'+esc(o.role)+'"></div>'
@@ -5292,7 +5293,7 @@ function renderVacList(op){
 function openVacModal(opId){
   var op=getOp(opId);if(!op)return;
   vacOpId=opId;
-  openModal('<div class="modal-head"><h3>🏖 Ferie · '+esc(op.name)+'</h3><button class="ibtn" data-act="overlay-close" aria-label="Chiudi">✕</button></div><div class="modal-body">'
+  openModal('<div class="modal-head"><h3>'+esc(tr('🏖 Ferie · {name}',{name:op.name}))+'</h3><button class="ibtn" data-act="overlay-close" aria-label="'+esc(tr('Chiudi'))+'">✕</button></div><div class="modal-body">'
     +'<div class="otphint">Nei giorni di ferie l\u2019operatore non riceve prenotazioni. Spunta «Ripeti ogni anno» per le ferie annuali ricorrenti.</div>'
     +'<div id="vacList"></div>'
     +'<form id="vacForm" style="margin-top:1rem">'
@@ -5740,19 +5741,19 @@ document.addEventListener('click',function(e){
       break}
     case 'bulk-archive':{
       var ids=Array.from(selected);if(!ids.length)break;
-      snapshotUndo(ids.length+' appuntamenti archiviati');
+      snapshotUndo(tr('{n} appuntamenti archiviati',{n:ids.length}));
       var archived=[];ids.forEach(function(i){var a=getAp(i);if(a){a.status='archived';archived.push(a)}});
       selected.clear();save();renderAll();archived.forEach(function(a){syncStatusAfterLocalEdit(a,a.status)});break}
     case 'bulk-delete':{
       var n2=selected.size;if(!n2)break;
-      snapshotUndo(n2+' appuntamenti eliminati');
+      snapshotUndo(tr('{n} appuntamenti eliminati',{n:n2}));
       selected.forEach(function(i){var a=getAp(i);if(a){syncStatusToClient(a,'cancelled');markApptDeleted(i)}});
       S.appointments=S.appointments.filter(function(a){return !selected.has(a.id)});
       selected.clear();save();renderAll();break}
     case 'close-day':{
       var t=todayStr(),done=S.appointments.filter(function(a){return a.date===t&&a.status==='completed'});
       if(!done.length){toast('Nessun appuntamento completato da archiviare oggi','info');break}
-      snapshotUndo('Giornata chiusa: '+done.length+' turni archiviati');
+      snapshotUndo(tr('Giornata chiusa: {n} turni archiviati',{n:done.length}));
       done.forEach(function(a){a.status='archived'});
       pushNotif('🌙',tr('Giornata chiusa: {n} appuntamenti archiviati. A domani!',{n:done.length}));
       save();renderAll();done.forEach(function(a){syncStatusAfterLocalEdit(a,a.status)});break}
@@ -5760,23 +5761,23 @@ document.addEventListener('click',function(e){
     case 'ar-export-csv':exportArchive('csv');break;
     case 'ar-export-json':exportArchive('json');break;
     case 'new-appt':openNewAppt();break;
-    case 'op-toggle':{var o=getOp(id);if(o){if(inVacation(o,todayStr())){toast(tr('{name} è in ferie oggi: gestisci i periodi dal profilo 🏖',{name:o.name}),'info');break}o.active=!o.active;save();renderAll();toast(o.name+' → '+tr(o.active?'Attivo':'In pausa'),'info')}break}
+    case 'op-toggle':{var o=getOp(id);if(o){if(inVacation(o,todayStr())){toast(tr('{name} è in ferie oggi: gestisci i periodi dal profilo 🏖',{name:o.name}),'info');break}o.active=!o.active;save();renderAll();toast(tr('{name} · {state}',{name:o.name,state:tr(o.active?'Attivo':'In pausa')}),'info')}break}
     case 'op-edit':openOpForm(getOp(id));break;
     case 'op-del':{
       var o2=getOp(id);if(!o2)break;
-      if(S.appointments.some(function(a){return a.operatorId===id})){toast(o2.name+' ha appuntamenti collegati: mettilo in pausa o in ferie','err');break}
-      snapshotUndo('Operatore '+o2.name+' rimosso');
+      if(S.appointments.some(function(a){return a.operatorId===id})){toast(tr('{name} ha appuntamenti collegati: mettilo in pausa o in ferie',{name:o2.name}),'err');break}
+      snapshotUndo(tr('Operatore {name} rimosso',{name:o2.name}));
       S.operators=S.operators.filter(function(x){return x.id!==id});save();renderAll();break}
     case 'new-op':openOpForm(null);break;
     case 'vac-open':openVacModal(id);break;
     case 'vac-del':{
       var vop=getOp(el.getAttribute('data-op'));if(!vop)break;
       var vv=(vop.vacations||[]).find(function(x){return x.id===id});if(!vv)break;
-      snapshotUndo('Ferie «'+(vv.label||'Ferie')+'» rimosse');
+      snapshotUndo(tr('Ferie «{label}» rimosse',{label:tr(vv.label||'Ferie')}));
       vop.vacations=vop.vacations.filter(function(x){return x.id!==id});save();renderAll();break}
     case 'closure-del':{
       var cv=(S.salon.closures||[]).find(function(x){return x.id===id});if(!cv)break;
-      snapshotUndo('Chiusura «'+(cv.label||'Chiusura')+'» rimossa');
+      snapshotUndo(tr('Chiusura «{label}» rimossa',{label:tr(cv.label||'Chiusura')}));
       S.salon.closures=S.salon.closures.filter(function(x){return x.id!==id});save();renderAll();break}
     case 'closure-preset':{
       var cp=closurePresets()[el.getAttribute('data-p')];if(!cp)break;
@@ -5843,13 +5844,13 @@ document.addEventListener('click',function(e){
     case 'copy-vat':{
       var fisc=[S.salon.legal||S.salon.name,'P.IVA '+(S.salon.vat||'—'),S.salon.sdi?'SDI/PEC '+S.salon.sdi:'',salonAddr()].filter(Boolean).join(' · ');
       copyText(fisc,'Dati fiscali copiati');break}
-    case 'cl-vip':{var c=getCl(id);if(c){c.vip=!c.vip;save();renderAll();toast(c.name+(c.vip?' → VIP ⭐':' → standard'),'info')}break}
+    case 'cl-vip':{var c=getCl(id);if(c){c.vip=!c.vip;save();renderAll();toast(c.vip?tr('{name} · VIP ⭐',{name:c.name}):tr('{name} · standard',{name:c.name}),'info')}break}
     case 'cl-edit':openClForm(getCl(id));break;
     case 'cl-del':{
       var c2=getCl(id);if(!c2)break;
       if(id===DEMO_CLIENT){toast('Non puoi eliminare il cliente demo del portale','err');break}
       var nap=S.appointments.filter(function(a){return a.clientId===id}).length;
-      snapshotUndo('Cliente '+c2.name+' eliminato'+(nap?' con '+nap+' appuntamenti':''));
+      snapshotUndo(tr('Cliente {name} eliminato',{name:c2.name})+(nap?' '+tr('con {n} appuntamenti',{n:nap}):''));
       S.appointments=S.appointments.filter(function(a){return a.clientId!==id});
       S.messages=S.messages.filter(function(m){return m.clientId!==id});
       S.clients=S.clients.filter(function(x){return x.id!==id});
@@ -5862,7 +5863,7 @@ document.addEventListener('click',function(e){
     case 'sv-del':{
       var s=getSv(id);if(!s)break;
       if(S.appointments.some(function(a){return a.serviceId===id})){toast(tr('«{name}» è presente negli appuntamenti: mantienilo per lo storico',{name:s.name}),'err');break}
-      snapshotUndo('Servizio «'+s.name+'» eliminato');
+      snapshotUndo(tr('Servizio «{name}» eliminato',{name:s.name}));
       S.services=S.services.filter(function(x){return x.id!==id});save();renderAll();break}
     case 'new-sv':openSvForm(null);break;
     case 'copy-link':copyText(salonUrl(S.salon.code),'Link privato copiato');break;

@@ -166,8 +166,12 @@
 
   function applyDoc() {
     if (document.title) {
-      if (docSrc.title == null) docSrc.title = document.title;
-      document.title = translateText(docSrc.title);
+      var curTitle = document.title;
+      if (docSrc.title == null) docSrc.title = curTitle;
+      else if (curTitle !== docSrc.titleOut) docSrc.title = curTitle;
+      var outTitle = translateText(docSrc.title);
+      if (outTitle !== curTitle) document.title = outTitle;
+      docSrc.titleOut = outTitle;
     }
     var md = document.querySelector('meta[name="description"]');
     if (md) {
@@ -216,9 +220,9 @@
   function scheduleApply() {
     if (scheduled) return;
     scheduled = true;
-    var run = function () { scheduled = false; apply(document.body); };
-    if (window.requestAnimationFrame) window.requestAnimationFrame(run);
-    else setTimeout(run, 0);
+    /* setTimeout instead of requestAnimationFrame: rAF is paused in
+       background tabs, which left freshly rendered strings untranslated. */
+    setTimeout(function () { scheduled = false; apply(document.body); }, 16);
   }
 
   function observe() {
