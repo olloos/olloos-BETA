@@ -1898,3 +1898,11 @@ $$;
 
 revoke all on function public.get_salon_owner(text) from public, anon, authenticated;
 grant execute on function public.get_salon_owner(text) to service_role;
+
+-- Permessi minimi per le edge function (service role):
+--  · "ai" legge profilo e stato SOLO del chiamante per costruire il contesto;
+--  · "notify" legge profilo/preferenze del destinatario e gestisce le
+--    iscrizioni push (rimuove quelle scadute).
+grant select on public.profiles to service_role;
+grant select on public.user_states to service_role;
+grant select, delete on public.push_subscriptions to service_role;
