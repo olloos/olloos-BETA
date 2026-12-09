@@ -1506,6 +1506,7 @@ noscript{display:block;padding:2rem;text-align:center;color:var(--amber)}
         <button class="aichip" data-act="ai-s-chip" data-q="sintesi">🗂 Sintesi cliente</button>
         <button class="aichip" data-act="ai-s-chip" data-q="bozza">💬 Bozza WhatsApp</button>
         <button class="aichip" data-act="ai-s-chip" data-q="incasso">💶 Incasso di oggi</button>
+        <button class="aichip" data-act="ai-s-chip" data-q="ollos">ℹ️ Come funziona OLLOOS</button>
       </div>
       <div class="chatbox">
         <div class="chathead" id="aiSHead"></div>
@@ -1753,6 +1754,7 @@ noscript{display:block;padding:2rem;text-align:center;color:var(--amber)}
         <button class="aichip w" data-act="ai-c-chip" data-q="orario">🕐 Trova orario libero</button>
         <button class="aichip w" data-act="ai-c-chip" data-q="contatti">📍 Indirizzo &amp; contatti</button>
         <button class="aichip w" data-act="ai-c-chip" data-q="disdetta">📋 Regole disdetta</button>
+        <button class="aichip w" data-act="ai-c-chip" data-q="ollos">ℹ️ Come funziona OLLOOS</button>
       </div>
       <div class="chatbox">
         <div class="chathead" id="aiCHead"></div>
@@ -5425,6 +5427,9 @@ function aiHas(q,words){
   return false;
 }
 function aiSalon(q){
+  if(aiHas(q,['ollos','funziona','piattaforma','come si usa'])){
+    return tr('OLLOOS è la Control Room del tuo salone, senza intermediari e con 0% di commissioni.\n\n• Agenda & Turni: appuntamenti, stati, conferme e chiusura giornata.\n• Chat Clienti, Team, Orari & Ferie, Clienti, Archivio (CSV/JSON).\n• Servizi con durata e prezzo, QR & Link scaricabile, Profilo Attività.\n• Ogni prenotazione ha un codice univoco OL-XXXXXX.\n• Salone e cliente vedono gli stessi dati in tempo reale.\n\nVuoi approfondire una sezione?');
+  }
   var t=todayStr();
   var today=S.appointments.filter(function(a){return a.date===t&&a.status!=='cancelled'});
   function cnt(st){return today.filter(function(a){return a.status===st}).length}
@@ -5509,6 +5514,9 @@ function aiSalon(q){
   });
 }
 function aiClient(q){
+  if(aiHas(q,['ollos','funziona','piattaforma','come si usa'])){
+    return tr('OLLOOS collega direttamente te e il tuo salone, senza intermediari e con 0% di commissioni.\n\n1. Collega il salone da «Scansiona salone» con QR, foto o codice.\n2. Prenota servizio, operatore e orario da «I miei saloni».\n3. Gestisci appuntamenti, chat e notifiche; ogni prenotazione ha un codice OL-XXXXXX.\n\nVuoi sapere come prenotare o come collegare il salone?');
+  }
   if(aiHas(q,['qr','scansione','collega'])){
     return tr('Collegare il salone\n\n1. Premi «📷 Scansiona QR» in alto nella tua dashboard\n2. Inquadra il QR che vedi in reception o sullo schermo del salone\n3. Conferma il codice OTP a 6 cifre: sei collegata\n\nSenza fotocamera? Usa «Foto» e carica l’immagine del QR, oppure «Codice» e digita {code}.\nStato attuale: {state}',{
       code:S.salon.code,
