@@ -251,5 +251,9 @@ window.OLLOOS_TR = Object.assign(window.OLLOOS_TR || {}, {
   "Servizio «{name}» eliminato":{en:"Service «{name}» deleted",fr:"Service « {name} » supprimé",es:"Servicio «{name}» eliminado",pt:"Serviço «{name}» eliminado",de:"Leistung «{name}» gelöscht",ar:"تم حذف خدمة «{name}»"},
   "a":{en:"to",fr:"à",es:"a",pt:"para",de:"an",ar:"إلى"},
   "Chiudi chat":{en:"Close chat",fr:"Fermer le chat",es:"Cerrar chat",pt:"Fechar chat",de:"Chat schließen",ar:"إغلاق الدردشة"},
-  "Sofia ti ha risposto in chat riguardo al colore":{en:"Sofia replied in chat about the colour",fr:"Sofia vous a répondu dans le chat à propos de la couleur",es:"Sofia te ha respondido en el chat sobre el color",pt:"A Sofia respondeu no chat sobre a cor",de:"Sofia hat dir im Chat zur Farbe geantwortet",ar:"ردّت صوفيا في الدردشة بخصوص الصباغة"}
+  "Sofia ti ha risposto in chat riguardo al colore":{en:"Sofia replied in chat about the colour",fr:"Sofia vous a répondu dans le chat à propos de la couleur",es:"Sofia te ha respondido en el chat sobre el color",pt:"A Sofia respondeu no chat sobre a cor",de:"Sofia hat dir im Chat zur Farbe geantwortet",ar:"ردّت صوفيا في الدردشة بخصوص الصباغة"},
+  "Codice prenotazione":{en:"Booking code",fr:"Code de réservation",es:"Código de reserva",pt:"Código de marcação",de:"Buchungscode",ar:"رمز الحجز"},
+  "Copia codice":{en:"Copy code",fr:"Copier le code",es:"Copiar código",pt:"Copiar código",de:"Code kopieren",ar:"نسخ الرمز"},
+  "Codice: {code}":{en:"Code: {code}",fr:"Code : {code}",es:"Código: {code}",pt:"Código: {code}",de:"Code: {code}",ar:"الرمز: {code}"},
+  "Codice copiato":{en:"Code copied",fr:"Code copié",es:"Código copiado",pt:"Código copiado",de:"Code kopiert",ar:"تم نسخ الرمز"}
 });

@@ -860,7 +860,12 @@ begin
     'svName', left(coalesce(p_appointment->>'svName', ''), 80),
     'opName', left(coalesce(p_appointment->>'opName', ''), 80),
     'salonName', left(coalesce(p_appointment->>'salonName', ''), 120),
-    'salonCode', left(coalesce(p_appointment->>'salonCode', ''), 40)
+    'salonCode', left(coalesce(p_appointment->>'salonCode', ''), 40),
+    -- codice prenotazione univoco generato dal client; fallback deterministico lato server
+    'bookingCode', left(coalesce(
+      nullif(p_appointment->>'bookingCode', ''),
+      'OL-' || upper(substr(md5(v_id), 1, 6))
+    ), 24)
   );
 
   update public.user_states
@@ -897,7 +902,8 @@ begin
           'text', 'Nuova prenotazione: ' || coalesce(nullif(p_client->>'name', ''), 'Cliente')
                   || ' · ' || coalesce(nullif(p_appointment->>'svName', ''), 'servizio')
                   || ' il ' || v_date || ' alle ' || v_time
-                  || ' con ' || coalesce(nullif(p_appointment->>'opName', ''), 'operatore'),
+                  || ' con ' || coalesce(nullif(p_appointment->>'opName', ''), 'operatore')
+                  || ' · ' || coalesce(nullif(p_appointment->>'bookingCode', ''), 'OL-' || upper(substr(md5(v_id), 1, 6))),
           'ts', (extract(epoch from now()) * 1000)::bigint,
           'read', false
         )) || coalesce(state->'notifications', '[]'::jsonb)

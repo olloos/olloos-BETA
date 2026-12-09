@@ -318,6 +318,12 @@ noscript{display:block;padding:2rem;text-align:center;color:var(--amber)}
 .awho b{display:block;font-size:.94rem;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .awho span{font-size:.76rem;color:var(--mut)}
 .awho .price{color:var(--br2);font-weight:700}
+.awho .bcode{font-family:var(--mono);font-weight:700;color:var(--br2);letter-spacing:.04em}
+.bcode{font-family:var(--mono);font-weight:700;color:var(--br2);letter-spacing:.05em}
+.bcode-row{display:flex;align-items:center;gap:.6rem;padding:.55rem .8rem;margin:.2rem 0 .8rem;border:1px dashed rgba(47,203,132,.45);border-radius:12px;background:rgba(47,203,132,.06);color:var(--mut)}
+.bcode-row span{flex:1;text-transform:uppercase;letter-spacing:.1em;font-size:.64rem}
+.bcode-row .bcode{font-size:1rem;letter-spacing:.12em}
+.mine-info .bcode-line{display:block;margin-top:.2rem;font-family:var(--mono);font-size:.74rem;color:var(--br2);letter-spacing:.06em}
 .aop{display:flex;align-items:center;gap:.5rem;font-size:.78rem;color:var(--mut)}
 .aop .avatar{width:28px;height:28px;border-radius:8px;font-size:.62rem}
 .aacts{display:flex;gap:.4rem;align-items:center}
@@ -1373,13 +1379,14 @@ noscript{display:block;padding:2rem;text-align:center;color:var(--amber)}
           <div class="qr-note"><b>Prova la scansione senza secondo telefono:</b> premi «Scarica QR», salva il PNG, poi apri la dashboard cliente → «📷 Scansiona QR» → scheda «Foto» e carica il file. Il codice viene letto e il salone collegato davvero.</div>
           <h3>Messaggio WhatsApp / SMS</h3>
           <p class="hint">Copia il testo e invialo ai tuoi clienti. Le variabili vengono sostituite automaticamente.</p>
-          <textarea id="waTemplate">Ciao {cliente}, ti aspettiamo da {salone}! Il tuo {servizio} è previsto per {data} alle {ora}. Inquadra il QR in reception con la tua dashboard OLLOOS oppure apri: {link} — zero attese, zero commissioni.</textarea>
+          <textarea id="waTemplate">Ciao {cliente}, ti aspettiamo da {salone}! Il tuo {servizio} è previsto per {data} alle {ora}. Inquadra il QR in reception con la tua dashboard OLLOOS oppure apri: {link} — codice prenotazione: {codice}. Zero attese, zero commissioni.</textarea>
           <div class="wa-vars">
             <button data-act="wa-var" data-var="{cliente}">{cliente}</button>
             <button data-act="wa-var" data-var="{salone}">{salone}</button>
             <button data-act="wa-var" data-var="{data}">{data}</button>
             <button data-act="wa-var" data-var="{ora}">{ora}</button>
             <button data-act="wa-var" data-var="{servizio}">{servizio}</button>
+            <button data-act="wa-var" data-var="{codice}">{codice}</button>
             <button data-act="wa-var" data-var="{link}">{link}</button>
           </div>
           <div class="wa-preview" id="waPreview"></div>
@@ -1824,6 +1831,38 @@ function fmtDate(s){if(window.I18N)return I18N.date(s);var d=parseD(s);return DA
 function fmtMD(s){if(window.I18N)return I18N.date(s,'md');var d=parseD(s);return d.getDate()+' '+MON[d.getMonth()]}
 function relDay(s){var t=window.I18N?I18N.t:function(x){return x};return s===todayStr()?t('Oggi'):s===tomorrowStr()?t('Domani'):fmtDate(s)}
 function uid(){return 'id'+Date.now().toString(36)+Math.random().toString(36).slice(2,7)}
+/* Codice prenotazione leggibile e univoco: OL-XXXXXX (niente I/O/0/1 per evitare errori). */
+var BOOKING_ALPHA='ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
+function bookingCodeTaken(code,list){
+  return (list||[]).some(function(a){return a&&a.bookingCode===code});
+}
+function newBookingCode(list){
+  list=list||(typeof S!=='undefined'&&S?S.appointments:[])||[];
+  for(var attempt=0;attempt<40;attempt++){
+    var code='OL-';
+    if(typeof window!=='undefined'&&window.crypto&&crypto.getRandomValues){
+      var buf=new Uint32Array(6);crypto.getRandomValues(buf);
+      for(var i=0;i<6;i++)code+=BOOKING_ALPHA[buf[i]%BOOKING_ALPHA.length];
+    }else{
+      for(var j=0;j<6;j++)code+=BOOKING_ALPHA[Math.floor(Math.random()*BOOKING_ALPHA.length)];
+    }
+    if(!bookingCodeTaken(code,list))return code;
+  }
+  return 'OL-'+Date.now().toString(36).toUpperCase();
+}
+function ensureBookingCodes(state){
+  if(!state||!Array.isArray(state.appointments))return state;
+  var seen={};
+  state.appointments.forEach(function(a){
+    if(!a)return;
+    var code=String(a.bookingCode||'').trim();
+    if(code&&!seen[code]){a.bookingCode=code;seen[code]=1;return}
+    var next=newBookingCode(state.appointments);
+    while(seen[next])next=newBookingCode(state.appointments);
+    a.bookingCode=next;seen[next]=1;
+  });
+  return state;
+}
 function clone(o){return JSON.parse(JSON.stringify(o))}
 function eur(n){return window.I18N?I18N.money(n):'€'+Number(n).toFixed(0)}
 function tr(s,v){return window.I18N?I18N.t(s,v):s}
@@ -2117,7 +2156,7 @@ function load(){
         s.prefs=s.prefs||{push:true,email:true,sound:true};
         s.messages=s.messages||[];
         s.notifications=s.notifications||[];
-        return migrate(s);
+        var sm=migrate(s);ensureBookingCodes(sm);return sm;
       }
     }
   }catch(e){}
@@ -2149,6 +2188,7 @@ function flushRemoteSave(){
   return remoteSave(S).then(function(){return true}).catch(function(err){console.warn('OLLOOS · sync remoto non riuscito',err);return false});
 }
 var S=load()||(mode==='real'?emptyState():seed());
+ensureBookingCodes(S);
 if(mode==='real'&&sbReady()&&SB.session()){
   var _ownerUid=SB.userId();
   if(_ownerUid)prepareRealStateForUser(_ownerUid);
@@ -3142,6 +3182,7 @@ function applyRemoteState(state){
   if(!state||!state.salon||!state.appointments||!state.services||!state.operators||!state.clients)return false;
   if(isDemoState(state))return false;
   S=migrate(state);
+  ensureBookingCodes(S);
   S.prefs=S.prefs||{push:true,email:true,sound:true};
   S.messages=S.messages||[];
   S.notifications=S.notifications||[];
@@ -3168,7 +3209,7 @@ function syncBookingToSalon(a){
     if(SB.sendNotify)SB.sendNotify({
       salonCode:code,
       title:tr('📅 Nuova prenotazione'),
-      body:(me.name||tr('Cliente'))+' · '+(a.svName||'')+' · '+a.date+' '+a.time,
+      body:(me.name||tr('Cliente'))+' · '+(a.svName||'')+' · '+a.date+' '+a.time+(a.bookingCode?' · '+a.bookingCode:''),
       kind:'booking'
     });
     return true;
@@ -3197,7 +3238,7 @@ function syncStatusToClient(a,status){
     if(delivered&&to&&SB.sendNotify){
       var labels={confirmed:['✅ Appuntamento confermato','Il salone ha confermato '],cancelled:['↩ Appuntamento annullato','Il salone ha annullato '],completed:['🎉 Servizio completato','Servizio completato: '],archived:['📦 Appuntamento archiviato','Appuntamento archiviato: ']};
       var lab=labels[status]||['📅 Appuntamento aggiornato','Appuntamento aggiornato: '];
-      SB.sendNotify({to:to,title:tr(lab[0]),body:tr(lab[1])+(a.svName||tr('servizio'))+' · '+a.date+' '+a.time,kind:'appointment'});
+      SB.sendNotify({to:to,title:tr(lab[0]),body:tr(lab[1])+(a.svName||tr('servizio'))+' · '+a.date+' '+a.time+(a.bookingCode?' · '+a.bookingCode:''),kind:'appointment'});
     }
     return delivered;
   }).catch(function(err){
@@ -3212,14 +3253,18 @@ function syncStatusAfterLocalEdit(a,status){
   if(mode!=='real'||realRole!=='salon'||!sbReady()||!SB.session())return Promise.resolve(false);
   return flushRemoteSave().then(function(){return syncStatusToClient(a,status)});
 }
-var SYNC_APPT_FIELDS=['status','date','time','operatorId','serviceId','notes','svName','opName','salonCode','salonName','price','clientId'];
+var SYNC_APPT_FIELDS=['status','date','time','operatorId','serviceId','notes','svName','opName','salonCode','salonName','price','clientId','bookingCode'];
 var APPT_STATUS_RANK={pending:0,confirmed:1,inprogress:2,completed:3,archived:4,cancelled:5};
 function mergeRemoteAppointment(r){
   if(!r||!r.id)return false;
   if(typeof isApptDeleted==='function'&&isApptDeleted(r.id))return false;
   var a=getAp(r.id);
-  if(!a){S.appointments.push(r);return true}
+  if(!a){
+    if(!r.bookingCode)r.bookingCode=(typeof newBookingCode==='function')?newBookingCode(S.appointments):('OL-'+String(r.id||'X').replace(/[^a-z0-9]/gi,'').toUpperCase().slice(-6));
+    S.appointments.push(r);return true
+  }
   var changed=false;
+  if(!a.bookingCode&&!r.bookingCode){a.bookingCode=(typeof newBookingCode==='function')?newBookingCode(S.appointments):('OL-'+String(a.id||'X').replace(/[^a-z0-9]/gi,'').toUpperCase().slice(-6));changed=true}
   SYNC_APPT_FIELDS.forEach(function(k){
     if(r[k]===undefined||JSON.stringify(r[k])===JSON.stringify(a[k]))return;
     if(k==='status'){
@@ -4536,7 +4581,7 @@ function renderAgenda(){
     return '<div class="arow'+(a.status==='inprogress'?' ip':'')+((a.status==='completed'||a.status==='archived')?' done':'')+'" id="arow-'+a.id+'" data-act="appt-open" data-id="'+a.id+'">'
       +'<span class="chk" data-stop><input type="checkbox" class="row-check" data-id="'+a.id+'"'+(selected.has(a.id)?' checked':'')+' aria-label="'+esc(tr('Seleziona {name}',{name:c.name}))+'"></span>'
       +'<span class="atime">'+a.time+'<small>'+relDay(a.date)+' · '+s.dur+'\u2032</small></span>'
-      +'<span class="awho"><b>'+esc(c.name)+(c.vip?'<span class="vipchip">VIP</span>':'')+'</b><span>'+esc(s.name)+' · <span class="price">'+eur(s.price)+'</span> · '+esc(o.name.split(' ')[0])+'</span></span>'
+      +'<span class="awho"><b>'+esc(c.name)+(c.vip?'<span class="vipchip">VIP</span>':'')+'</b><span>'+esc(s.name)+' · <span class="price">'+eur(s.price)+'</span> · '+esc(o.name.split(' ')[0])+' · <span class="bcode">'+esc(a.bookingCode||'')+'</span></span></span>'
       +'<span class="aop"><span class="avatar '+avClass(o.id)+'">'+initials(o.name)+'</span>'+esc(o.name.split(' ')[0])+'</span>'
       +'<span class="pill st-'+a.status+'"><span class="dot"></span>'+STLBL[a.status]+'</span>'
       +'<span class="aacts" data-stop>'
@@ -4645,7 +4690,7 @@ function renderServices(){
 function renderWaPreview(){
   var next=S.appointments.filter(function(a){return a.date>=todayStr()&&a.status!=='cancelled'&&a.status!=='archived'}).sort(function(a,b){return a.date===b.date?s2m(a.time)-s2m(b.time):(a.date<b.date?-1:1)})[0];
   var c=next?getCl(next.clientId):null,sv=next?getSv(next.serviceId):null;
-  var map={'{cliente}':c?c.name.split(' ')[0]:'Chiara','{salone}':S.salon.name,'{data}':next?relDay(next.date).toLowerCase():'oggi','{ora}':next?next.time:'11:30','{servizio}':sv?sv.name:'Taglio & Piega','{link}':salonUrl(S.salon.code)};
+  var map={'{cliente}':c?c.name.split(' ')[0]:'Chiara','{salone}':S.salon.name,'{data}':next?relDay(next.date).toLowerCase():'oggi','{ora}':next?next.time:'11:30','{servizio}':sv?sv.name:'Taglio & Piega','{link}':salonUrl(S.salon.code),'{codice}':next?(next.bookingCode||''):''};
   var txt=$('#waTemplate').value;
   Object.keys(map).forEach(function(k){txt=txt.split(k).join(map[k])});
   $('#waPreview').textContent=txt;
@@ -4746,6 +4791,7 @@ function renderMine(){
     var isActive=['pending','confirmed','inprogress'].indexOf(a.status)>=0;
     return '<div class="mine-card" id="mine-'+a.id+'"><div class="mine-date"><b>'+d.getDate()+'</b><span>'+relDay(a.date).split(' ')[0]+' · '+a.time+'</span></div>'
       +'<div class="mine-info"><b>'+esc(sv?sv.name:a.svName)+' · '+(sv?eur(sv.price):'')+'</b><span>'+esc(tr('con {op} · {dur} minuti · {salon}',{op:(op?op.name:a.opName),dur:(sv?sv.dur:''),salon:(a.salonName||S.salon.name)}))+'</span>'
+      +'<span class="bcode-line">'+tr('Codice: {code}',{code:esc(a.bookingCode||'—')})+'</span>'
       +(a.status==='pending'?'<span style="color:var(--amber)"><br>⏳ '+tr('In attesa di conferma dal salone')+'</span>':'')
       +'</div>'
       +'<div class="mine-acts"><span class="pill st-'+a.status+'"><span class="dot"></span>'+STLBL[a.status]+'</span>'
@@ -5152,7 +5198,7 @@ function renderArchive(){
     var c=getCl(a.clientId),s=getSv(a.serviceId),o=getOp(a.operatorId);
     return '<div class="ar-row"><span class="pill st-'+a.status+'"><span class="dot"></span>'+tr(STLBL[a.status]||a.status)+'</span>'
       +'<span><b>'+esc(fmtDate(a.date))+' · '+esc(a.time)+' · '+esc((s?s.name:a.svName)||'')+'</b>'
-      +'<small>'+esc(c?c.name:(a.clientName||''))+' · '+esc((o?o.name:a.opName)||'')+(s?' · '+eur(s.price):'')+'</small></span>'
+      +'<small>'+esc(c?c.name:(a.clientName||''))+' · '+esc((o?o.name:a.opName)||'')+(s?' · '+eur(s.price):'')+' · <span class="bcode">'+esc(a.bookingCode||'')+'</span></small></span>'
       +'<span class="atime">'+esc(a.date)+'</span><span class="atime">'+esc(a.time)+'</span></div>';
   }).join(''):'<div class="empty"><span class="eic">📦</span><b>'+tr('Nessun appuntamento in questo periodo')+'</b><p>'+tr('Cambia le date o lo stato, poi scarica l’archivio.')+'</p></div>';
 }
@@ -5166,7 +5212,7 @@ function exportArchive(kind){
       date:a.date,time:a.time,client:c?c.name:(a.clientName||''),phone:c?c.phone:'',email:c?c.email:'',
       service:(s?s.name:a.svName)||'',operator:(o?o.name:a.opName)||'',duration:s?s.dur:'',
       price:s?s.price:'',currency:(window.I18N?I18N.getCurrency():'EUR'),status:a.status,
-      statusLabel:tr(STLBL[a.status]||a.status),notes:a.notes||'',salon:S.salon.name,code:S.salon.code
+      statusLabel:tr(STLBL[a.status]||a.status),notes:a.notes||'',salon:S.salon.name,code:S.salon.code,bookingCode:a.bookingCode||''
     };
   });
   if(kind==='json'){
@@ -5174,10 +5220,10 @@ function exportArchive(kind){
       exportedAt:new Date().toISOString(),count:list.length,total:archiveTotals(list).total,appointments:rowsData};
     download('olloos-archivio-'+stamp+'.json',new Blob([JSON.stringify(payload,null,2)],{type:'application/json;charset=utf-8'}));
   }else{
-    var header=[tr('Data'),tr('Ora'),tr('Cliente'),tr('Telefono'),tr('Email'),tr('Servizio'),tr('Operatore'),tr('Durata (min)'),tr('Prezzo'),tr('Stato'),tr('Note'),tr('Salone'),tr('Codice')];
+    var header=[tr('Data'),tr('Ora'),tr('Cliente'),tr('Telefono'),tr('Email'),tr('Servizio'),tr('Operatore'),tr('Durata (min)'),tr('Prezzo'),tr('Stato'),tr('Note'),tr('Salone'),tr('Codice'),tr('Codice prenotazione')];
     var rows=[header];
     rowsData.forEach(function(x){
-      rows.push([x.date,x.time,x.client,x.phone,x.email,x.service,x.operator,x.duration,x.price+' '+x.currency,x.statusLabel,x.notes,x.salon,x.code]);
+      rows.push([x.date,x.time,x.client,x.phone,x.email,x.service,x.operator,x.duration,x.price+' '+x.currency,x.statusLabel,x.notes,x.salon,x.code,x.bookingCode]);
     });
     var csv='\uFEFF'+rows.map(function(row){return row.map(function(v){return '"'+String(v==null?'':v).replace(/"/g,'""')+'"'}).join(';')}).join('\r\n');
     download('olloos-archivio-'+stamp+'.csv',new Blob([csv],{type:'text/csv;charset=utf-8'}));
@@ -5231,14 +5277,15 @@ function openNewAppt(preClient){
     var time=$('#fmTime').value;
     if(!time){toast('Nessuno slot libero per questa combinazione','err');return}
     var a={id:uid(),clientId:$('#fmClient').value,serviceId:$('#fmService').value,operatorId:$('#fmOperator').value,date:$('#fmDate').value,time:time,status:$('#fmStatus').value,notes:$('#fmNotes').value.trim()};
+    a.bookingCode=newBookingCode();
     var svc=getSv(a.serviceId),opx=getOp(a.operatorId);
     a.svName=svc?svc.name:'';a.opName=opx?opx.name:'';a.salonName=S.salon.name;a.salonCode=S.salon.code;
     S.appointments.push(a);
     var c=getCl(a.clientId),sv=getSv(a.serviceId);
-    pushNotif('📅',tr('Nuovo appuntamento: {client} · {service} {day} alle {time}',{client:(c?c.name:''),service:(sv?sv.name:''),day:relDay(a.date).toLowerCase(),time:a.time}));
+    pushNotif('📅',tr('Nuovo appuntamento: {client} · {service} {day} alle {time}',{client:(c?c.name:''),service:(sv?sv.name:''),day:relDay(a.date).toLowerCase(),time:a.time})+' · '+a.bookingCode);
     save();closeOverlays();renderAll();flashRow(a.id);
     syncStatusAfterLocalEdit(a,a.status);
-    toast(tr('Appuntamento creato per {name}',{name:(c?c.name:tr('cliente'))}),'ok');
+    toast(tr('Appuntamento creato per {name}',{name:(c?c.name:tr('cliente'))})+' · '+a.bookingCode,'ok');
   });
 }
 function openApptDrawer(id){
@@ -5246,6 +5293,7 @@ function openApptDrawer(id){
   var c=getCl(a.clientId),sv=getSv(a.serviceId);
   openDrawer('<div class="drawer-head"><div><h3>'+esc(c?c.name:'Cliente')+'</h3><span class="sub">'+relDay(a.date)+' · '+a.time+' · '+(sv?sv.dur:'')+'\u2032</span></div><button class="ibtn" data-act="overlay-close" aria-label="Chiudi">✕</button></div>'
     +'<div class="dsec" style="display:flex;justify-content:space-between;align-items:center"><span class="pill st-'+a.status+'"><span class="dot"></span>'+STLBL[a.status]+'</span><b style="color:var(--br2);font-family:var(--disp);font-size:1.3rem">'+eur(sv?sv.price:0)+'</b></div>'
+    +'<div class="bcode-row"><span>'+tr('Codice prenotazione')+'</span><b class="bcode">'+esc(a.bookingCode||'—')+'</b><button type="button" class="ibtn" data-act="copy-bcode" data-id="'+a.id+'" aria-label="'+esc(tr('Copia codice'))+'">⧉</button></div>'
     +'<form id="editApptForm">'+apptForm(a)
     +'<div class="modal-foot"><button type="button" class="btn btn-ghost btn-sm" data-act="appt-chat" data-id="'+a.id+'">💬 Chat</button><button type="button" class="btn btn-danger btn-sm" data-act="appt-del" data-id="'+a.id+'">🗑 Elimina</button><button type="submit" class="btn btn-brand btn-sm">Salva modifiche</button></div></form>');
   bindApptForm(a);
@@ -5870,6 +5918,10 @@ document.addEventListener('click',function(e){
     case 'reception':openReception();break;
     case 'wa-var':{var ta=$('#waTemplate'),v=el.getAttribute('data-var'),sPos=ta.selectionStart||ta.value.length;ta.value=ta.value.slice(0,sPos)+v+ta.value.slice(sPos);ta.focus();renderWaPreview();break}
     case 'copy-wa':copyText($('#waPreview').textContent,'Messaggio copiato');break;
+    case 'copy-bcode':{
+      var ca=getAp(id);
+      if(ca&&ca.bookingCode)copyText(ca.bookingCode,tr('Codice copiato'));
+      break}
     case 'ai-s-chip':aiAppend('aiSLog',el.textContent.trim(),true);aiAppend('aiSLog',aiSalon(el.getAttribute('data-q')));break;
     case 'ai-s-copy':{
       var msgs=$$('#aiSLog .msg.ai'),last=msgs[msgs.length-1];
@@ -5900,12 +5952,13 @@ document.addEventListener('click',function(e){
       if(!sv||!op){toast('Seleziona servizio e operatore','err');break}
       if(slotsFor(date,op.id,sv.id,null,false).indexOf(bookSel.slot)<0){toast('Slot non più disponibile: scegline un altro','err');renderSlots();break}
       var na={id:uid(),clientId:DEMO_CLIENT,serviceId:sv.id,operatorId:op.id,date:date,time:bookSel.slot,status:'pending',notes:'',svName:sv.name,opName:op.name,salonName:S.salon.name,salonCode:S.salon.code};
+      na.bookingCode=newBookingCode();
       S.appointments.push(na);
-      pushNotif('⏳',tr('Richiesta inviata: {service} {day} alle {time} con {op}. Attendi la conferma del salone.',{service:sv.name,day:relDay(date).toLowerCase(),time:na.time,op:op.name}));
+      pushNotif('⏳',tr('Richiesta inviata: {service} {day} alle {time} con {op}. Attendi la conferma del salone.',{service:sv.name,day:relDay(date).toLowerCase(),time:na.time,op:op.name})+' · '+na.bookingCode);
       var slot=bookSel.slot;bookSel.slot=null;
       save();renderAll();showTab('c','mine');burstAt(el);
       syncBookingToSalon(na);
-      toast(tr('Richiesta inviata a {salon}: {service} alle {time}. Ti confermiamo qui.',{salon:S.salon.name,service:sv.name,time:slot}),'ok');
+      toast(tr('Richiesta inviata a {salon}: {service} alle {time}. Ti confermiamo qui.',{salon:S.salon.name,service:sv.name,time:slot})+' · '+na.bookingCode,'ok');
       setTimeout(function(){var m2=$('#mine-'+na.id);if(m2){m2.classList.add('flash');m2.scrollIntoView({behavior:'smooth',block:'center'})}},80);
       break}
     case 'mine-cancel':{
@@ -6025,7 +6078,7 @@ $('#winInput').addEventListener('input',function(){noteTyping(curView==='salon'?
 
 window.addEventListener('storage',function(e){
   if(e.key===KEY&&e.newValue){
-    try{S=migrate(JSON.parse(e.newValue));if(!profileDirty)pfSyncInputs();renderAll()}catch(_){}
+    try{S=migrate(JSON.parse(e.newValue));ensureBookingCodes(S);if(!profileDirty)pfSyncInputs();renderAll()}catch(_){}
   }
 });
 
