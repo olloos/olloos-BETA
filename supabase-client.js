@@ -470,16 +470,25 @@
 
   /* AI Agent: inoltra una domanda all'edge function "ai".
      Il contesto lo costruisce il server leggendo solo lo stato dell'utente. */
-  function askAi(message) {
+  function askAi(message, history) {
     var text = String(message == null ? '' : message).trim().slice(0, 500);
     if (!text) return Promise.reject(new Error('Domanda vuota.'));
     if (!configured() || !readSession()) return Promise.reject(new Error('Sessione non valida.'));
     var lang = 'it';
     try { if (window.I18N && typeof I18N.getLang === 'function') lang = I18N.getLang(); } catch (e) {}
+    var turns = [];
+    if (Array.isArray(history)) {
+      turns = history.slice(-10).map(function (h) {
+        return {
+          role: (h && (h.role === 'assistant' || h.role === 'model')) ? 'assistant' : 'user',
+          text: String((h && h.text) || '').slice(0, 500)
+        };
+      }).filter(function (h) { return h.text; });
+    }
     return authedRequest('/functions/v1/ai', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      body: { message: text, lang: String(lang || 'it').slice(0, 8) }
+      body: { message: text, lang: String(lang || 'it').slice(0, 8), history: turns }
     }).then(function (res) {
       if (!res || !res.reply) {
         var err = new Error('Risposta AI non disponibile.');
