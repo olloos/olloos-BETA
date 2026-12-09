@@ -1494,10 +1494,9 @@ begin
   if trim(v_text) = '' then
     return jsonb_build_object('error', 'empty_message');
   end if;
-  v_ts := case
-            when p_message->>'ts' ~ '^\d+$' then (p_message->>'ts')::bigint
-            else (extract(epoch from now()) * 1000)::bigint
-          end;
+  /* L'orario ufficiale lo decide il server: i dispositivi possono avere
+     l'orologio sfasato e far apparire i messaggi nel futuro o fuori ordine. */
+  v_ts := (extract(epoch from now()) * 1000)::bigint;
 
   v_client_id := 'cli-' || replace(v_uid::text, '-', '');
   select * into v_profile from public.profiles where id = v_uid;
@@ -1569,7 +1568,7 @@ begin
       where e->>'id' = v_msg_id
     );
 
-  return jsonb_build_object('ok', true);
+  return jsonb_build_object('ok', true, 'ts', v_ts);
 end;
 $$;
 
@@ -1636,10 +1635,9 @@ begin
   if trim(v_text) = '' then
     return jsonb_build_object('error', 'empty_message');
   end if;
-  v_ts := case
-            when p_message->>'ts' ~ '^\d+$' then (p_message->>'ts')::bigint
-            else (extract(epoch from now()) * 1000)::bigint
-          end;
+  /* L'orario ufficiale lo decide il server: i dispositivi possono avere
+     l'orologio sfasato e far apparire i messaggi nel futuro o fuori ordine. */
+  v_ts := (extract(epoch from now()) * 1000)::bigint;
 
   select state into v_client_state from public.user_states where user_id = v_client_uid;
   if v_client_state is null then
@@ -1683,7 +1681,7 @@ begin
       where e->>'id' = v_msg_id
     );
 
-  return jsonb_build_object('ok', true, 'client', true);
+  return jsonb_build_object('ok', true, 'client', true, 'ts', v_ts);
 end;
 $$;
 

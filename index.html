@@ -4361,6 +4361,15 @@ function markThreadRead(role,cid){
     console.warn('OLLOOS · conferma lettura chat non riuscita',err);
   });
 }
+/* L'orario ufficiale del messaggio è quello del server: se il dispositivo del
+   mittente ha l'orologio sfasato, il messaggio non deve apparire nel futuro o
+   fuori ordine rispetto alle risposte. */
+function applyServerTs(msg,res){
+  var ts=res&&Number(res.ts);
+  if(!msg||!ts||ts<=0||ts===msg.ts)return;
+  msg.ts=ts;
+  save();renderAll();
+}
 function sendChat(from,cid,text){
   text=text.trim();if(!text)return;
   markThreadRead(from,cid);
@@ -4379,7 +4388,8 @@ function sendChat(from,cid,text){
     if(!isLinked()||typeof SB.pushChatMessage!=='function')return;
     var salonCode=realSalonCode();
     if(!salonCode)return;
-    SB.pushChatMessage(salonCode,payload).then(function(){
+    SB.pushChatMessage(salonCode,payload).then(function(res){
+      applyServerTs(msg,res);
       if(SB.sendNotify)SB.sendNotify({
         salonCode:salonCode,
         title:tr('💬 Nuovo messaggio da un cliente'),
@@ -4394,7 +4404,8 @@ function sendChat(from,cid,text){
     if(String(cid||'').indexOf('cli-')!==0||typeof SB.pushChatReply!=='function')return;
     var ownCode=String((S.salon&&S.salon.code)||'').trim().toUpperCase();
     if(!ownCode)return;
-    SB.pushChatReply(ownCode,cid,payload).then(function(){
+    SB.pushChatReply(ownCode,cid,payload).then(function(res){
+      applyServerTs(msg,res);
       var to=clientUidFromId(cid);
       if(to&&SB.sendNotify)SB.sendNotify({
         to:to,
