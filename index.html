@@ -5555,6 +5555,34 @@ function aiAppend(logId,text,me){
     log.scrollTop=log.scrollHeight;
   },700);
 }
+function aiReply(logId,text){
+  var log=$('#'+logId);if(!log)return;
+  log.insertAdjacentHTML('beforeend','<div class="msg them ai" data-raw="'+esc(text)+'"><span>'+esc(text).replace(/\n/g,'<br>')+'</span></div>');
+  log.scrollTop=log.scrollHeight;
+}
+var aiBusy={aiSLog:false,aiCLog:false};
+function aiLocalAnswer(logId,q){return logId==='aiSLog'?aiSalon(q):aiClient(q)}
+/* Prova prima il vero AI Agent (edge function "ai"); se non è configurato o
+   non risponde, usa il risponditore locale sui dati del profilo. */
+function aiAsk(logId,question,localKey){
+  var log=$('#'+logId);if(!log)return;
+  var q=String(question||'').trim();if(!q)return;
+  if(aiBusy[logId])return;
+  aiBusy[logId]=true;
+  aiAppend(logId,q,true);
+  var t=typingIn(log);
+  function done(text){
+    if(t&&t.parentNode)t.remove();
+    aiBusy[logId]=false;
+    aiReply(logId,text||aiLocalAnswer(logId,localKey||q));
+  }
+  var api=window.OLLOOS_SUPABASE;
+  if(api&&typeof api.askAi==='function'){
+    api.askAi(q).then(function(res){done(res&&res.reply?String(res.reply):'')}).catch(function(){done('')});
+  }else{
+    setTimeout(function(){done('')},700);
+  }
+}
 
 /* ---------- reception ---------- */
 function openReception(){
@@ -5933,13 +5961,13 @@ document.addEventListener('click',function(e){
       var ca=getAp(id);
       if(ca&&ca.bookingCode)copyText(ca.bookingCode,tr('Codice copiato'));
       break}
-    case 'ai-s-chip':aiAppend('aiSLog',el.textContent.trim(),true);aiAppend('aiSLog',aiSalon(el.getAttribute('data-q')));break;
+    case 'ai-s-chip':aiAsk('aiSLog',el.textContent.trim(),el.getAttribute('data-q'));break;
     case 'ai-s-copy':{
       var msgs=$$('#aiSLog .msg.ai'),last=msgs[msgs.length-1];
       if(last)copyText(last.getAttribute('data-raw')||last.textContent,'Risposta AI copiata');
       else toast('Nessuna risposta da copiare','info');
       break}
-    case 'ai-c-chip':aiAppend('aiCLog',el.textContent.trim(),true);aiAppend('aiCLog',aiClient(el.getAttribute('data-q')));break;
+    case 'ai-c-chip':aiAsk('aiCLog',el.textContent.trim(),el.getAttribute('data-q'));break;
     case 'mark-read':S.notifications.forEach(function(n){n.read=true});markThreadRead('client',DEMO_CLIENT);save();renderAll();toast('Notifiche segnate come lette','ok');break;
     case 'pref':{
       var k=el.getAttribute('data-key');
@@ -6096,11 +6124,11 @@ window.addEventListener('storage',function(e){
 /* AI */
 $('#aiSForm').addEventListener('submit',function(e){
   e.preventDefault();var inp=$('#aiSInput'),txt=inp.value.trim();if(!txt)return;
-  inp.value='';aiAppend('aiSLog',txt,true);aiAppend('aiSLog',aiSalon(txt));
+  inp.value='';aiAsk('aiSLog',txt);
 });
 $('#aiCForm').addEventListener('submit',function(e){
   e.preventDefault();var inp=$('#aiCInput'),txt=inp.value.trim();if(!txt)return;
-  inp.value='';aiAppend('aiCLog',txt,true);aiAppend('aiCLog',aiClient(txt));
+  inp.value='';aiAsk('aiCLog',txt);
 });
 
 /* clock */

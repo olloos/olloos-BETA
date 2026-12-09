@@ -468,6 +468,28 @@
     }, 'Conferma lettura non riuscita.');
   }
 
+  /* AI Agent: inoltra una domanda all'edge function "ai".
+     Il contesto lo costruisce il server leggendo solo lo stato dell'utente. */
+  function askAi(message) {
+    var text = String(message == null ? '' : message).trim().slice(0, 500);
+    if (!text) return Promise.reject(new Error('Domanda vuota.'));
+    if (!configured() || !readSession()) return Promise.reject(new Error('Sessione non valida.'));
+    var lang = 'it';
+    try { if (window.I18N && typeof I18N.getLang === 'function') lang = I18N.getLang(); } catch (e) {}
+    return authedRequest('/functions/v1/ai', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: { message: text, lang: String(lang || 'it').slice(0, 8) }
+    }).then(function (res) {
+      if (!res || !res.reply) {
+        var err = new Error('Risposta AI non disponibile.');
+        err.code = (res && res.error) || 'empty';
+        throw err;
+      }
+      return res;
+    });
+  }
+
   /* Web Push: salva/cancella l'iscrizione del dispositivo dell'utente. */
   function savePushSubscription(sub, userAgent) {
     var id = userId();
@@ -630,6 +652,7 @@
     pushChatMessage: pushChatMessage,
     pushChatReply: pushChatReply,
     syncChatRead: syncChatRead,
+    askAi: askAi,
     savePushSubscription: savePushSubscription,
     deletePushSubscription: deletePushSubscription,
     sendNotify: sendNotify,
