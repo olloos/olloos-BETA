@@ -2361,6 +2361,7 @@ function realLinkSalon(code,method,raw){
     pushNotif('🔗',tr('Salone collegato: {salon} · codice {code}',{salon:sa.name,code:sa.code}));
     save();
     syncProfileToSalons();
+    refreshLiveBusy(true);
     toast(tr('Salone «{salon}» collegato · ora puoi prenotare o salvarlo tra i preferiti',{salon:sa.name}),'ok');
     setTimeout(function(){var el=$('#salonCardName');if(el)el.scrollIntoView({behavior:'smooth',block:'center'})},140);
     return sa;
@@ -3261,8 +3262,22 @@ function syncBookingToSalon(a){
       body:(me.name||tr('Cliente'))+' · '+(a.svName||'')+' · '+a.date+' '+a.time+(a.bookingCode?' · '+a.bookingCode:''),
       kind:'booking'
     });
+    refreshLiveBusy(true);
     return true;
   }).catch(function(err){
+    if(err&&err.code==='slot_taken'){
+      /* Un altro cliente ha preso lo slot nel frattempo: annulla l'invio
+         ottimistico e mostra subito la disponibilità aggiornata. */
+      S.appointments=(S.appointments||[]).filter(function(x){return x.id!==a.id});
+      S.notifications=(S.notifications||[]).filter(function(n){
+        return !(a.bookingCode&&String((n&&n.text)||'').indexOf(a.bookingCode)>=0);
+      });
+      bookSel.slot=null;
+      save();renderAll();
+      refreshLiveBusy(true).then(function(){if(typeof renderSlots==='function')renderSlots();});
+      toast(tr('Questo orario è appena stato prenotato da un altro cliente. Scegli un altro slot.'),'err');
+      return false;
+    }
     console.warn('OLLOOS · invio prenotazione al salone non riuscito',err);
     toast(tr('Prenotazione salvata sul tuo account, ma il salone non è stato avvisato. Riprova o contattalo.'),'err');
     return false;
@@ -3418,6 +3433,7 @@ function refreshLinkedSalon(){
     S.link={code:norm.salon.code,method:(S.link&&S.link.method)||l.method||'qr',ts:Date.now()};
     rememberSalon(norm.salon.code,norm.salon.name,salonAddr(),norm.salon.photo);
     save();renderAll();
+    refreshLiveBusy(true);
     return true;
   }).catch(function(err){
     /* Un link con un codice non più valido (il salone ha rigenerato il QR)
@@ -3431,6 +3447,25 @@ function refreshLinkedSalon(){
   });
 }
 var salonRefreshBusy=false;
+var liveBusyBusy=false;
+var lastLiveBusyAt=0;
+function refreshLiveBusy(force){
+  if(mode!=='real'||realRole!=='client'||!sbReady()||!SB.session()||!SB.getSalonAvailability)return Promise.resolve(false);
+  var code=String((S.salon&&S.salon.code)||(S.link&&S.link.code)||'').toUpperCase();
+  if(!code||liveBusyBusy)return Promise.resolve(false);
+  if(!force&&Date.now()-lastLiveBusyAt<12000)return Promise.resolve(false);
+  lastLiveBusyAt=Date.now();
+  liveBusyBusy=true;
+  return SB.getSalonAvailability(code).then(function(res){
+    liveBusyBusy=false;
+    if(!res||res.error||String(res.code||'').toUpperCase()!==code)return false;
+    var before=JSON.stringify(liveBusy);
+    liveBusy={code:code,items:Array.isArray(res.busy)?res.busy:[]};
+    var changed=JSON.stringify(liveBusy)!==before;
+    if(changed&&typeof renderSlots==='function'&&$('#bkSlots'))renderSlots();
+    return changed;
+  }).catch(function(){liveBusyBusy=false;return false});
+}
 function refreshSalonState(){
   if(mode!=='real'||realRole!=='salon'||!sbReady()||!SB.session()||salonRefreshBusy)return Promise.resolve(false);
   if(remoteSaveTimer)return Promise.resolve(false);
@@ -3476,7 +3511,7 @@ function autoRefresh(){
   autoRefreshBusy=true;updateAutoSyncPill(true);
   var jobs=[];
   if(realRole==='salon')jobs.push(refreshSalonState());
-  else{jobs.push(refreshClientState());jobs.push(refreshLinkedSalon())}
+  else{jobs.push(refreshClientState());jobs.push(refreshLinkedSalon());jobs.push(refreshLiveBusy())}
   return Promise.all(jobs).then(function(res){
     autoRefreshBusy=false;lastAutoSync=Date.now();updateAutoSyncPill(false);
     return res.some(Boolean);
@@ -3931,6 +3966,7 @@ function showTab(set,tab){
   if(set==='s'&&tab==='agenda')refreshSalonState();
   if(set==='s'&&tab==='archive'){refreshSalonState();renderArchive()}
   if(set==='c'&&(tab==='mine'||tab==='notif'))refreshClientState();
+  if(set==='c'&&tab==='book'){refreshLiveBusy(true).then(function(){if(typeof renderSlots==='function'&&$('#bkSlots'))renderSlots();})}
 }
 
 /* ---------- filters ---------- */
@@ -3960,6 +3996,22 @@ function syncViewChips(){
 }
 
 /* ---------- slots ---------- */
+var liveBusy={code:'',items:[]};
+/* Occupazione reale del salone attivo (anche prenotazioni di ALTRI clienti).
+   Il server espone solo orari/operatore/durata, mai dati personali. */
+function busyForSlot(date,opId,svDur,m,excludeId){
+  if(mode!=='real'||realRole!=='client')return false;
+  if(!liveBusy||!liveBusy.items||!liveBusy.items.length)return false;
+  var active=String((S&&S.salon&&S.salon.code)||'').toUpperCase();
+  if(liveBusy.code&&active&&liveBusy.code!==active)return false;
+  return liveBusy.items.some(function(x){
+    if(!x||String(x.operatorId)!==String(opId)||String(x.date)!==String(date))return false;
+    if(excludeId&&String(x.id)===String(excludeId))return false;
+    var st=s2m(x.time);if(isNaN(st))return false;
+    var dur=Math.max(5,Number(x.dur)||30);
+    return m<st+dur&&st<m+svDur;
+  });
+}
 function slotsFor(date,opId,svId,excludeId,allowPast){
   var sv=getSv(svId),op=getOp(opId);
   if(!sv||!op)return[];
@@ -3974,7 +4026,7 @@ function slotsFor(date,opId,svId,excludeId,allowPast){
       if(seen[m])continue;
       var clash=S.appointments.some(function(a){
         return a.id!==excludeId&&a.operatorId===opId&&a.date===date&&a.status!=='archived'&&a.status!=='cancelled'&&m<s2m(a.time)+apDur(a)&&s2m(a.time)<m+sv.dur;
-      });
+      })||busyForSlot(date,opId,sv.dur,m,excludeId);
       if(!clash){out.push(m2s(m));seen[m]=1}
     }
   });

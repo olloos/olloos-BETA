@@ -744,6 +744,70 @@ grant execute on function public.is_client_owner(uuid) to anon, authenticated;
 grant execute on function public.is_connected_to_salon(uuid) to anon, authenticated;
 grant execute on function public.get_my_queue_position(uuid) to anon, authenticated;
 grant execute on function public.get_salon_by_code(text) to anon, authenticated;
+
+-- ============================================================================
+-- DISPONIBILITÀ / OCCUPAZIONE DEL SALONE (SOLO ORARI, NESSUN DATO PERSONALE)
+-- Restituisce gli intervalli già occupati (data, ora, operatore, durata) così
+-- il calendario del cliente può nascondere gli slot presi anche da ALTRI
+-- clienti. Non espone nomi, contatti o note delle prenotazioni.
+-- ============================================================================
+create or replace function public.get_salon_availability(p_code text)
+returns jsonb
+language plpgsql
+stable
+security definer
+set search_path = public
+as $$
+declare
+  v_state jsonb;
+  v_services jsonb;
+  v_code text := upper(trim(p_code));
+begin
+  if p_code is null or trim(p_code) = '' then
+    return jsonb_build_object('error', 'missing_code');
+  end if;
+
+  select us.state into v_state
+  from public.user_states us
+  join public.profiles p on p.id = us.user_id and p.role = 'salon'
+  where upper(trim(us.state->'salon'->>'code')) = v_code
+    and coalesce(us.state->>'demo', '') <> 'true'
+  limit 1;
+
+  if v_state is null then
+    return jsonb_build_object('error', 'not_found');
+  end if;
+
+  v_services := coalesce(v_state->'services', '[]'::jsonb);
+
+  return jsonb_build_object(
+    'code', v_code,
+    'busy', coalesce((
+      select jsonb_agg(jsonb_build_object(
+        'id', a->>'id',
+        'date', a->>'date',
+        'time', a->>'time',
+        'operatorId', a->>'operatorId',
+        'serviceId', a->>'serviceId',
+        'dur', coalesce((
+          select greatest(5, coalesce((sv->>'dur')::int, 30))
+          from jsonb_array_elements(v_services) sv
+          where sv->>'id' = a->>'serviceId'
+          limit 1
+        ), 30)
+      ))
+      from jsonb_array_elements(coalesce(v_state->'appointments', '[]'::jsonb)) a
+      where coalesce(a->>'status', '') not in ('archived', 'cancelled')
+        and coalesce(a->>'date', '') >= to_char(
+          (now() at time zone 'Europe/Rome')::date - 1, 'YYYY-MM-DD'
+        )
+    ), '[]'::jsonb)
+  );
+end;
+$$;
+
+grant execute on function public.get_salon_availability(text) to anon, authenticated;
+
 -- ============================================================================
 -- SINCRONIZZAZIONE PRENOTAZIONI CLIENTE <-> SALONE
 -- ============================================================================
@@ -775,6 +839,9 @@ declare
   v_date text;
   v_time text;
   v_photo text;
+  v_dur integer;
+  v_start integer;
+  v_rows integer;
 begin
   if v_uid is null then
     return jsonb_build_object('error', 'auth_required');
@@ -828,6 +895,34 @@ begin
   -- idempotenza: stessa prenotazione inviata due volte
   if coalesce(v_state->'appointments', '[]'::jsonb) @> jsonb_build_array(jsonb_build_object('id', v_id)) then
     return jsonb_build_object('ok', true, 'duplicate', true);
+  end if;
+
+  -- durata richiesta e minuti di inizio (per il controllo sovrapposizioni)
+  select greatest(5, coalesce(max((s->>'dur')::int), 30)) into v_dur
+  from jsonb_array_elements(coalesce(v_state->'services', '[]'::jsonb)) s
+  where s->>'id' = p_appointment->>'serviceId';
+  v_dur := coalesce(v_dur, 30);
+  v_start := split_part(v_time, ':', 1)::int * 60 + split_part(v_time, ':', 2)::int;
+
+  -- Controllo rapido: lo slot è già occupato da un altro appuntamento attivo
+  -- dello stesso operatore? (il controllo atomico è ripetuto nella UPDATE)
+  if exists (
+    select 1
+    from jsonb_array_elements(coalesce(v_state->'appointments', '[]'::jsonb)) a
+    left join lateral (
+      select greatest(5, coalesce((sv->>'dur')::int, 30)) as dur
+      from jsonb_array_elements(coalesce(v_state->'services', '[]'::jsonb)) sv
+      where sv->>'id' = a->>'serviceId'
+      limit 1
+    ) d on true
+    where a->>'operatorId' = p_appointment->>'operatorId'
+      and a->>'date' = v_date
+      and coalesce(a->>'status', '') not in ('archived', 'cancelled')
+      and a->>'time' ~ '^\d{1,2}:\d{2}$'
+      and v_start < (split_part(a->>'time', ':', 1)::int * 60 + split_part(a->>'time', ':', 2)::int) + coalesce(d.dur, 30)
+      and (split_part(a->>'time', ':', 1)::int * 60 + split_part(a->>'time', ':', 2)::int) < v_start + v_dur
+  ) then
+    return jsonb_build_object('error', 'slot_taken');
   end if;
 
   -- un cliente stabile per questo account (nessun dato interno del cliente)
@@ -909,7 +1004,30 @@ begin
         )) || coalesce(state->'notifications', '[]'::jsonb)
       ),
       updated_at = now()
-  where user_id = v_owner;
+  where user_id = v_owner
+    -- Guardia atomica: se nel frattempo un altro cliente ha preso lo slot,
+    -- questa UPDATE non tocca la riga e la prenotazione viene rifiutata.
+    and not exists (
+      select 1
+      from jsonb_array_elements(coalesce(state->'appointments', '[]'::jsonb)) a
+      left join lateral (
+        select greatest(5, coalesce((sv->>'dur')::int, 30)) as dur
+        from jsonb_array_elements(coalesce(state->'services', '[]'::jsonb)) sv
+        where sv->>'id' = a->>'serviceId'
+        limit 1
+      ) d on true
+      where a->>'operatorId' = v_appt->>'operatorId'
+        and a->>'date' = v_date
+        and coalesce(a->>'status', '') not in ('archived', 'cancelled')
+        and a->>'time' ~ '^\d{1,2}:\d{2}$'
+        and v_start < (split_part(a->>'time', ':', 1)::int * 60 + split_part(a->>'time', ':', 2)::int) + coalesce(d.dur, 30)
+        and (split_part(a->>'time', ':', 1)::int * 60 + split_part(a->>'time', ':', 2)::int) < v_start + v_dur
+    );
+
+  get diagnostics v_rows = row_count;
+  if v_rows = 0 then
+    return jsonb_build_object('error', 'slot_taken');
+  end if;
 
   return jsonb_build_object('ok', true);
 end;

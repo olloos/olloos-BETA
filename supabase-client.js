@@ -345,6 +345,24 @@
     });
   }
 
+  function getSalonAvailability(code) {
+    var clean = String(code == null ? '' : code).trim();
+    if (!clean) return Promise.reject(new Error('Codice salone mancante.'));
+    return authedRequest('/rest/v1/rpc/get_salon_availability', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: { p_code: clean }
+    }).then(function (data) {
+      var result = Array.isArray(data) ? data[0] : data;
+      if (!result || result.error) {
+        var err = new Error('Impossibile leggere la disponibilità del salone.');
+        err.code = (result && result.error) || 'unknown';
+        throw err;
+      }
+      return result;
+    });
+  }
+
   function pushAppointment(code, appointment, client) {
     var clean = String(code == null ? '' : code).trim();
     if (!clean) return Promise.reject(new Error('Codice salone mancante.'));
@@ -654,6 +672,7 @@
     saveSalonState: saveSalonState,
     saveClientState: saveClientState,
     getSalonByCode: getSalonByCode,
+    getSalonAvailability: getSalonAvailability,
     pushAppointment: pushAppointment,
     cancelAppointment: cancelAppointment,
     syncAppointmentStatus: syncAppointmentStatus,
