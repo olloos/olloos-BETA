@@ -2089,8 +2089,49 @@ function isDemoState(s){
   if(sa.name==='Atelier Brera Milano'||sa.code==='OLLOOS-BRERA-01')return true;
   return (s.clients||[]).some(function(c){return c&&c.id==='cl4'&&c.name==='Chiara Rossi'});
 }
+var SALON_CODE_KEY='olloos_salon_code_v1';
+function salonCodeCache(){
+  try{var m=JSON.parse(localStorage.getItem(SALON_CODE_KEY)||'{}');return (m&&typeof m==='object')?m:{};}catch(e){return {};}
+}
+function cachedSalonCode(){
+  var uid='';
+  try{uid=String((sbReady()&&SB.userId&&SB.userId())||'');}catch(e){}
+  if(!uid)return '';
+  var map=salonCodeCache();
+  return String(map[uid]||'').trim().toUpperCase();
+}
+function rememberSalonCode(code){
+  code=String(code||'').trim().toUpperCase();
+  if(!code)return;
+  var uid='';
+  try{uid=String((sbReady()&&SB.userId&&SB.userId())||'');}catch(e){}
+  if(!uid)return;
+  var map=salonCodeCache();
+  if(String(map[uid]||'').toUpperCase()===code)return;
+  map[uid]=code;
+  try{localStorage.setItem(SALON_CODE_KEY,JSON.stringify(map));}catch(e){}
+}
+/* Il codice del QR è immutabile: se il server restituisce il codice canonico
+   (perché il client ne aveva uno rigenerato per errore), lo adottiamo ovunque. */
+function adoptSalonCode(code){
+  code=String(code||'').trim().toUpperCase();
+  if(!code||!S||!S.salon)return;
+  var prev=String(S.salon.code||'').trim().toUpperCase();
+  S.salon.code=code;
+  if(S.link&&typeof S.link==='object')S.link.code=code;
+  S.activeCode=code;
+  if(Array.isArray(S.links)){
+    S.links.forEach(function(l){if(l&&String(l.code||'').toUpperCase()===prev)l.code=code;});
+  }
+  if(String(S.favorite||'').toUpperCase()===prev)S.favorite=code;
+  rememberSalonCode(code);
+  if(prev!==code){
+    try{localStorage.setItem(KEY,JSON.stringify(S));}catch(e){memStores[mode]=clone(S);}
+    if(typeof renderAll==='function')renderAll();
+  }
+}
 function emptyState(){
-  var code='OLLOOS-'+uid().slice(-6).toUpperCase();
+  var code=cachedSalonCode()||('OLLOOS-'+uid().slice(-6).toUpperCase());
   return {
     demo:false,
     salon:{name:'',code:code,photo:null,legal:'',desc:'',street:'',city:'',zip:'',prov:'',fixed:'',mobile:'',email:'',web:'',insta:'',socials:[],vat:'',sdi:'',addr:'',owner:'',hours:defaultHours(),closedDays:[],closures:[]},
@@ -2170,7 +2211,12 @@ function remoteSave(state){
     var _uid=SB.userId&&SB.userId();
     if(_uid)state.ownerUid=String(_uid);
   }catch(e){}
-  if(realRole==='salon'&&SB&&typeof SB.saveSalonState==='function')return SB.saveSalonState(state);
+  if(realRole==='salon'&&SB&&typeof SB.saveSalonState==='function'){
+    return SB.saveSalonState(state).then(function(res){
+      if(res&&res.code)adoptSalonCode(res.code);
+      return res;
+    });
+  }
   if(realRole==='client'&&SB&&typeof SB.saveClientState==='function'){
     return SB.saveClientState(state).catch(function(err){
       console.warn('OLLOOS · salvataggio con merge non riuscito, uso upsert diretto',err);
@@ -3185,6 +3231,7 @@ function applyRemoteState(state){
   if(isDemoState(state))return false;
   S=migrate(state);
   ensureBookingCodes(S);
+  if(realRole==='salon'&&S.salon&&S.salon.code)rememberSalonCode(S.salon.code);
   S.prefs=S.prefs||{push:true,email:true,sound:true};
   S.messages=S.messages||[];
   S.notifications=S.notifications||[];

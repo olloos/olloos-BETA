@@ -1060,6 +1060,9 @@ declare
   v_clients jsonb;
   v_notifs jsonb;
   v_deleted jsonb;
+  v_code text;
+  v_incoming_code text;
+  v_links jsonb;
 begin
   if v_uid is null then
     return jsonb_build_object('error', 'auth_required');
@@ -1082,6 +1085,20 @@ begin
   select state into v_old from public.user_states where user_id = v_uid;
   v_old := coalesce(v_old, '{}'::jsonb);
   v_deleted := coalesce(p_state->'deletedAppointments', v_old->'deletedAppointments', '[]'::jsonb);
+
+  -- Il codice QR del salone è immutabile: una volta assegnato non cambia MAI,
+  -- né dopo un aggiornamento della piattaforma né salvando da un altro
+  -- dispositivo/browser con uno stato locale nuovo. Si conserva sempre il
+  -- codice già presente sul server; il codice inviato dal client è ignorato.
+  v_code := upper(trim(coalesce(v_old->'salon'->>'code', '')));
+  v_incoming_code := upper(trim(coalesce(p_state->'salon'->>'code', '')));
+  if v_code = '' then
+    v_code := v_incoming_code;
+  end if;
+  if v_code = '' then
+    -- fallback deterministico e stabile per account nuovi
+    v_code := 'OLLOOS-' || upper(substr(md5(v_uid::text), 1, 6));
+  end if;
 
   -- appuntamenti creati dai clienti: non possono sparire se lo stato locale è vecchio
   -- (tranne quelli eliminati esplicitamente dal salone)
@@ -1154,12 +1171,36 @@ begin
              v_deleted
            );
 
+  -- Forza il codice immutabile in tutti i punti che lo rappresentano.
+  v_new := jsonb_set(v_new, '{salon,code}', to_jsonb(v_code));
+  if jsonb_typeof(v_new->'link') = 'object' then
+    v_new := jsonb_set(v_new, '{link,code}', to_jsonb(v_code));
+  end if;
+  v_new := jsonb_set(v_new, '{activeCode}', to_jsonb(v_code));
+
+  -- Se lo stato locale conteneva un codice rigenerato per errore, sostituiscilo
+  -- anche nei collegamenti e nei preferiti, così nulla punta a un codice vecchio.
+  if v_incoming_code <> '' and v_incoming_code <> v_code then
+    select coalesce(jsonb_agg(
+             case when upper(coalesce(l->>'code', '')) = v_incoming_code
+                  then jsonb_set(l, '{code}', to_jsonb(v_code))
+                  else l end order by ord), '[]'::jsonb)
+    into v_links
+    from jsonb_array_elements(
+      case when jsonb_typeof(v_new->'links') = 'array' then v_new->'links' else '[]'::jsonb end
+    ) with ordinality as t(l, ord);
+    v_new := jsonb_set(v_new, '{links}', v_links);
+    if upper(coalesce(v_new->>'favorite', '')) = v_incoming_code then
+      v_new := jsonb_set(v_new, '{favorite}', to_jsonb(v_code));
+    end if;
+  end if;
+
   insert into public.user_states (user_id, state, updated_at)
   values (v_uid, v_new, now())
   on conflict (user_id) do update
     set state = excluded.state, updated_at = now();
 
-  return jsonb_build_object('ok', true, 'role', 'salon', 'restored_appointments', jsonb_array_length(v_appts));
+  return jsonb_build_object('ok', true, 'role', 'salon', 'restored_appointments', jsonb_array_length(v_appts), 'code', v_code);
 end;
 $$;
 
