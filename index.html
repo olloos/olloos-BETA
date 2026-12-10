@@ -2018,6 +2018,11 @@ function defaultHours(closedDays){
   }
   return syncLegacyHours({morning:normBand(HOUR_DEF.morning,HOUR_DEF.morning),afternoon:normBand(HOUR_DEF.afternoon,HOUR_DEF.afternoon),days:days});
 }
+function closedDaysFromHours(hours){
+  var out=[];
+  for(var d=0;d<7;d++){if(!bandsOfDay({hours:hours},d).length)out.push(d)}
+  return out;
+}
 /* Normalizza gli orari (nuovi per giorno + vecchio formato unico) senza
    perdere i dati: se manca "days" viene ricostruito dal formato precedente. */
 function ensureHours(hours,closedDays){
@@ -2207,6 +2212,7 @@ function migrate(s){
   if(!Array.isArray(sa.closedDays))sa.closedDays=[];
   sa.closedDays=sa.closedDays.map(function(x){return Number(x)}).filter(function(x){return x>=0&&x<=6});
   sa.hours=ensureHours(sa.hours,sa.closedDays);
+  sa.closedDays=closedDaysFromHours(sa.hours);
   if(!Array.isArray(sa.closures))sa.closures=[];
   if(sa.photo===undefined)sa.photo=null;
   if(sa.legal===undefined)sa.legal='';
@@ -2381,6 +2387,7 @@ function normalizeRemoteSalon(data,fallbackCode){
   var remoteIg=sa.socials.filter(function(x){return x.type==='instagram'})[0];
   if(!sa.insta&&remoteIg)sa.insta=remoteIg.url;
   sa.addr=salonAddrOf(sa);
+  sa.closedDays=closedDaysFromHours(sa.hours);
   return {
     salon:sa,
     services:(Array.isArray(d.services)?d.services:[]).map(function(s){return {id:String(s.id||uid()),name:s.name||'',dur:Math.max(5,Number(s.dur)||30),price:Number(s.price)||0,color:s.color||'#2FCB84'}}),
@@ -4833,9 +4840,8 @@ function syncHoursDays(){
   });
 }
 function syncClosedDaysFromHours(){
-  var h=S.salon.hours||defaultHours(),closed=[];
-  for(var d=0;d<7;d++){if(!bandsOfDay(S.salon,d).length)closed.push(d)}
-  S.salon.closedDays=closed;
+  var h=S.salon.hours||defaultHours();
+  S.salon.closedDays=closedDaysFromHours(h);
   S.salon.hours=syncLegacyHours(h);
 }
 function fillTimeSelects(){buildHoursDays()}
