@@ -65,8 +65,30 @@ function addrOf(s: any) {
     .filter(Boolean).join(", ");
 }
 
+const WEEKDAY_NAMES_IT = ["Domenica", "Lunedì", "Martedì", "Mercoledì", "Giovedì", "Venerdì", "Sabato"];
+
+function dayHoursOf(s: any, dow: number) {
+  const h = (s && s.hours) || {};
+  if (h.days && h.days[dow]) return h.days[dow];
+  return { morning: h.morning, afternoon: h.afternoon };
+}
+
+function bandsOfDayText(s: any, dow: number) {
+  const d = dayHoursOf(s, dow) || {};
+  const parts: string[] = [];
+  if (d.morning && d.morning.on) parts.push(`${d.morning.start}-${d.morning.end}`);
+  if (d.afternoon && d.afternoon.on) parts.push(`${d.afternoon.start}-${d.afternoon.end}`);
+  return parts;
+}
+
 function hoursText(s: any) {
   const h = (s && s.hours) || {};
+  if (h.days) {
+    return [1, 2, 3, 4, 5, 6, 0].map((dow) => {
+      const parts = bandsOfDayText(s, dow);
+      return `${WEEKDAY_NAMES_IT[dow]} ${parts.length ? parts.join(" / ") : "chiuso"}`;
+    }).join("; ");
+  }
   const parts: string[] = [];
   if (h.morning && h.morning.on) parts.push(`${h.morning.start}-${h.morning.end}`);
   if (h.afternoon && h.afternoon.on) parts.push(`${h.afternoon.start}-${h.afternoon.end}`);
@@ -186,11 +208,12 @@ function closureOf(s: any, dateStr: string) {
 
 function isSalonClosed(s: any, dateStr: string) {
   const closedDays = Array.isArray(s && s.closedDays) ? s.closedDays.map(Number) : [];
-  return closedDays.includes(weekdayOf(dateStr)) || !!closureOf(s, dateStr);
+  const dow = weekdayOf(dateStr);
+  return closedDays.includes(dow) || salonBands(s, dateStr).length === 0 || !!closureOf(s, dateStr);
 }
 
-function salonBands(s: any) {
-  const h = (s && s.hours) || {};
+function salonBands(s: any, dateStr: string) {
+  const d = dayHoursOf(s, weekdayOf(dateStr)) || {};
   const out: Array<[number, number]> = [];
   const add = (band: any) => {
     if (!band || !band.on) return;
@@ -198,8 +221,8 @@ function salonBands(s: any) {
     const b = hhmmToMin(band.end);
     if (a != null && b != null && b > a) out.push([a, b]);
   };
-  add(h.morning);
-  add(h.afternoon);
+  add(d.morning);
+  add(d.afternoon);
   return out;
 }
 
@@ -227,7 +250,7 @@ function slotsForSalon(
   const out: string[] = [];
   const seen: Record<number, boolean> = {};
 
-  for (const band of salonBands(s)) {
+  for (const band of salonBands(s, dateStr)) {
     const opStart = (Number(op.start) || 9) * 60;
     const opEnd = (Number(op.end) || 18) * 60;
     const from = Math.ceil(Math.max(band[0], opStart) / 30) * 30;

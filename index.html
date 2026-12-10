@@ -375,6 +375,12 @@ noscript{display:block;padding:2rem;text-align:center;color:var(--amber)}
 .bandlbl{font-weight:600;font-size:.86rem;min-width:112px;font-family:var(--disp)}
 .bandsep{color:var(--dim)}
 .bandrow .fsel{width:auto}
+.hours-days{display:flex;flex-direction:column;gap:.55rem}
+.dayhours{border:1px solid var(--line2);border-radius:12px;padding:.6rem .75rem;background:rgba(255,255,255,.02)}
+.dh-day{font:700 .78rem var(--disp);letter-spacing:.05em;text-transform:uppercase;color:var(--br2);margin-bottom:.4rem}
+.dh-band{display:flex;align-items:center;gap:.5rem;flex-wrap:wrap;margin-top:.35rem}
+.dh-lbl{font-size:.8rem;font-weight:600;min-width:104px}
+.dh-band .fsel{width:auto}
 .daychips{display:flex;gap:.4rem;flex-wrap:wrap}
 .dchip{background:rgba(47,203,132,.08);border:1px solid rgba(47,203,132,.32);color:var(--br2);border-radius:9px;padding:.4rem .7rem;font-size:.78rem;font-weight:700;transition:all .2s}
 .dchip:hover{transform:translateY(-2px)}
@@ -1248,21 +1254,8 @@ noscript{display:block;padding:2rem;text-align:center;color:var(--amber)}
       <div class="hours-grid">
         <div class="wa-config">
           <h3>Orari del Salone</h3>
-          <p class="hint">Gli slot rispettano queste fasce e il turno di ogni operatore. La pausa tra mattina e pomeriggio non è prenotabile.</p>
-          <div class="bandrow">
-            <button class="switch on" id="swMorning" data-act="band-toggle" data-band="morning" aria-label="Attiva fascia mattina"></button>
-            <span class="bandlbl">☀ Mattina</span>
-            <select class="fsel" id="hmStart" aria-label="Inizio mattina"></select>
-            <span class="bandsep">→</span>
-            <select class="fsel" id="hmEnd" aria-label="Fine mattina"></select>
-          </div>
-          <div class="bandrow">
-            <button class="switch on" id="swAfternoon" data-act="band-toggle" data-band="afternoon" aria-label="Attiva fascia pomeriggio"></button>
-            <span class="bandlbl">⛅ Pomeriggio</span>
-            <select class="fsel" id="haStart" aria-label="Inizio pomeriggio"></select>
-            <span class="bandsep">→</span>
-            <select class="fsel" id="haEnd" aria-label="Fine pomeriggio"></select>
-          </div>
+          <p class="hint">Imposta mattina e pomeriggio per ogni giorno: puoi aprire solo al mattino, solo al pomeriggio o restare chiuso. Gli slot rispettano queste fasce e il turno di ogni operatore.</p>
+          <div class="hours-days" id="hoursDays"></div>
           <div class="fgroup" style="margin-top:1.1rem">
             <label>Giorni di chiusura · tocca per aprire/chiudere</label>
             <div class="daychips" id="dayChips"></div>
@@ -2003,7 +1996,66 @@ if(mode==='real'){
 }
 function activeKey(){return mode==='real'?REAL_KEY:DEMO_KEY}
 var KEY=activeKey();
-function defaultHours(){return{morning:{on:true,start:'09:00',end:'13:00'},afternoon:{on:true,start:'15:00',end:'19:00'}}}
+var HOUR_DEF={morning:{on:true,start:'09:00',end:'13:00'},afternoon:{on:true,start:'15:00',end:'19:00'}};
+function normBand(b,def){
+  def=def||HOUR_DEF.morning;
+  b=b||{};
+  var ok=function(t){return typeof t==='string'&&/^\d{1,2}:\d{2}$/.test(t)};
+  return {
+    on:b.on===undefined?!!def.on:!!b.on,
+    start:ok(b.start)?m2s(s2m(b.start)):def.start,
+    end:ok(b.end)?m2s(s2m(b.end)):def.end
+  };
+}
+function defaultHours(closedDays){
+  var closed=(Array.isArray(closedDays)?closedDays:[]).map(Number),days={};
+  for(var d=0;d<7;d++){
+    var shut=closed.indexOf(d)>=0;
+    days[d]={
+      morning:normBand({on:!shut,start:HOUR_DEF.morning.start,end:HOUR_DEF.morning.end},HOUR_DEF.morning),
+      afternoon:normBand({on:!shut,start:HOUR_DEF.afternoon.start,end:HOUR_DEF.afternoon.end},HOUR_DEF.afternoon)
+    };
+  }
+  return syncLegacyHours({morning:normBand(HOUR_DEF.morning,HOUR_DEF.morning),afternoon:normBand(HOUR_DEF.afternoon,HOUR_DEF.afternoon),days:days});
+}
+/* Normalizza gli orari (nuovi per giorno + vecchio formato unico) senza
+   perdere i dati: se manca "days" viene ricostruito dal formato precedente. */
+function ensureHours(hours,closedDays){
+  var h=hours||{};
+  var m=normBand(h.morning,HOUR_DEF.morning);
+  var a=normBand(h.afternoon,HOUR_DEF.afternoon);
+  var closed=(Array.isArray(closedDays)?closedDays:[]).map(Number);
+  var srcDays=(h.days&&typeof h.days==='object')?h.days:null;
+  var days={};
+  for(var d=0;d<7;d++){
+    var sd=srcDays&&srcDays[d];
+    if(sd){
+      days[d]={morning:normBand(sd.morning,HOUR_DEF.morning),afternoon:normBand(sd.afternoon,HOUR_DEF.afternoon)};
+    }else{
+      var shut=closed.indexOf(d)>=0;
+      days[d]={
+        morning:normBand({on:m.on&&!shut,start:m.start,end:m.end},HOUR_DEF.morning),
+        afternoon:normBand({on:a.on&&!shut,start:a.start,end:a.end},HOUR_DEF.afternoon)
+      };
+    }
+  }
+  return syncLegacyHours({morning:m,afternoon:a,days:days});
+}
+/* Il vecchio formato (unico per tutta la settimana) resta allineato al primo
+   giorno aperto, così le versioni precedenti dell'app continuano a funzionare. */
+function syncLegacyHours(h){
+  if(!h)return h;
+  var pick=null;
+  [1,2,3,4,5,6,0].some(function(d){
+    var x=h.days&&h.days[d];
+    if(x&&(x.morning.on||x.afternoon.on)){pick=x;return true}
+    return false;
+  });
+  if(!pick)pick=(h.days&&h.days[1])||{morning:HOUR_DEF.morning,afternoon:HOUR_DEF.afternoon};
+  h.morning={on:!!pick.morning.on,start:pick.morning.start,end:pick.morning.end};
+  h.afternoon={on:!!pick.afternoon.on,start:pick.afternoon.start,end:pick.afternoon.end};
+  return h;
+}
 function seed(){
   var t=todayStr(),tm=tomorrowStr(),Y=new Date().getFullYear();
   return {
@@ -2018,7 +2070,7 @@ function seed(){
       socials:[{id:'soc-demo-ig',type:'instagram',label:'Instagram',url:'@atelierbrera'}],
       vat:'12345678903',sdi:'M5UXCR1',
       addr:'Via Solferino 18, 20121 Milano MI',
-      hours:defaultHours(),closedDays:[1],
+      hours:defaultHours([1]),closedDays:[1],
       closures:[
         {id:'sc1',label:'Chiusura estiva · Ferragosto',from:Y+'-08-10',to:Y+'-08-24',yearly:true},
         {id:'sc2',label:'Chiusura natalizia',from:Y+'-12-23',to:Y+'-01-06',yearly:true},
@@ -2152,8 +2204,9 @@ function salonAddrOf(o){
 }
 function migrate(s){
   var sa=s.salon;
-  if(!sa.hours||!sa.hours.morning||!sa.hours.afternoon)sa.hours=defaultHours();
   if(!Array.isArray(sa.closedDays))sa.closedDays=[];
+  sa.closedDays=sa.closedDays.map(function(x){return Number(x)}).filter(function(x){return x>=0&&x<=6});
+  sa.hours=ensureHours(sa.hours,sa.closedDays);
   if(!Array.isArray(sa.closures))sa.closures=[];
   if(sa.photo===undefined)sa.photo=null;
   if(sa.legal===undefined)sa.legal='';
@@ -2314,14 +2367,15 @@ function deleteSalonLink(code){
 }
 function normalizeRemoteSalon(data,fallbackCode){
   var d=data||{},code=String(d.code||fallbackCode||'').toUpperCase();
+  var closedDays=(Array.isArray(d.closedDays)?d.closedDays:[]).map(function(x){return Number(x)}).filter(function(x){return x>=0&&x<=6});
   var sa={
     name:d.name||'',code:code,photo:d.photo||null,legal:'',desc:d.description||'',
     street:d.street||'',city:d.city||'',zip:d.zip||'',prov:d.prov||'',
     fixed:d.fixed||'',mobile:d.mobile||'',email:d.email||'',web:d.web||'',insta:d.insta||'',
     socials:normalizeSocials({socials:d.socials,insta:d.insta},true),
     vat:'',sdi:'',addr:'',owner:'',
-    hours:(d.hours&&d.hours.morning&&d.hours.afternoon)?d.hours:defaultHours(),
-    closedDays:Array.isArray(d.closedDays)?d.closedDays.map(function(x){return Number(x)}):[],
+    hours:ensureHours(d.hours,closedDays),
+    closedDays:closedDays,
     closures:(Array.isArray(d.closures)?d.closures:[]).map(function(c){return {id:String(c.id||uid()),label:c.label||'',from:c.from||'',to:c.to||'',yearly:!!c.yearly}})
   };
   var remoteIg=sa.socials.filter(function(x){return x.type==='instagram'})[0];
@@ -2446,14 +2500,26 @@ function inVacRange(v,dateStr){
   }
   return dateStr>=v.from&&dateStr<=v.to;
 }
-function weekdayClosed(dateStr){return S.salon.closedDays.indexOf(parseD(dateStr).getDay())>=0}
+function weekdayClosed(dateStr){
+  var dow=parseD(dateStr).getDay();
+  return S.salon.closedDays.indexOf(dow)>=0||!bandsOfDay(S.salon,dow).length;
+}
 function salonClosureOf(dateStr){return (S.salon.closures||[]).find(function(v){return inVacRange(v,dateStr)})}
 function isClosedDay(dateStr){return weekdayClosed(dateStr)||!!salonClosureOf(dateStr)}
-function salonBands(){
-  var h=S.salon.hours,b=[];
-  if(h.morning.on)b.push([s2m(h.morning.start),s2m(h.morning.end)]);
-  if(h.afternoon.on)b.push([s2m(h.afternoon.start),s2m(h.afternoon.end)]);
-  return b;
+function dayHoursOf(src,dow){
+  var h=(src&&src.hours)||{};
+  if(h.days&&h.days[dow])return h.days[dow];
+  return {morning:h.morning,afternoon:h.afternoon};
+}
+function bandsOfDay(src,dow){
+  var d=dayHoursOf(src,dow)||{},b=[];
+  if(d.morning&&d.morning.on)b.push([s2m(d.morning.start),s2m(d.morning.end)]);
+  if(d.afternoon&&d.afternoon.on)b.push([s2m(d.afternoon.start),s2m(d.afternoon.end)]);
+  return b.filter(function(x){return isFinite(x[0])&&isFinite(x[1])&&x[1]>x[0]});
+}
+function salonBands(dateStr){
+  var dow=dateStr?parseD(dateStr).getDay():new Date().getDay();
+  return bandsOfDay(S.salon,dow);
 }
 function inVacation(op,dateStr){return !!op&&(op.vacations||[]).some(function(v){return inVacRange(v,dateStr)})}
 function vacOf(op,dateStr){return (op.vacations||[]).find(function(v){return inVacRange(v,dateStr)})}
@@ -2489,7 +2555,7 @@ function hoursSummary(dateStr){
   var c=salonClosureOf(dateStr);
   if(c)return tr('Chiuso · {label}',{label:tr(c.label||tr('Ferie'))});
   if(weekdayClosed(dateStr))return tr('Chiuso');
-  var b=salonBands();
+  var b=salonBands(dateStr);
   if(!b.length)return tr('Nessuna fascia attiva');
   return b.map(function(x){return m2s(x[0])+'–'+m2s(x[1])}).join(' · ');
 }
@@ -4017,7 +4083,7 @@ function slotsFor(date,opId,svId,excludeId,allowPast){
   if(!sv||!op)return[];
   if(isClosedDay(date))return[];
   if(inVacation(op,date))return[];
-  var bands=salonBands(),out=[],seen={},isToday=date===todayStr();
+  var bands=salonBands(date),out=[],seen={},isToday=date===todayStr();
   bands.forEach(function(b){
     var from=Math.max(b[0],op.start*60),to=Math.min(b[1],op.end*60);
     from=Math.ceil(from/30)*30;
@@ -4039,9 +4105,9 @@ function slotsReason(date,opId){
   var op=getOp(opId);
   if(!op)return tr('Nessun operatore disponibile in questa data.');
   if(inVacation(op,date)){var v=vacOf(op,date);var first=op.name.split(' ')[0];return v?tr('{name} è in ferie («{label}», {range}) in questa data.',{name:first,label:tr(v.label||'Ferie'),range:vacRangeLabel(v)}):tr('{name} è in ferie in questa data.',{name:first})}
-  if(!salonBands().length)return tr('Nessuna fascia oraria attiva: configura gli orari del salone.');
+  if(!salonBands(date).length)return tr('Nessuna fascia oraria attiva: configura gli orari del salone.');
   if(date===todayStr()){
-    var last=Math.min(Math.max.apply(null,salonBands().map(function(b){return b[1]})),op.end*60);
+    var last=Math.min(Math.max.apply(null,salonBands(date).map(function(b){return b[1]})),op.end*60);
     if(nowM()>=last)return tr('Per oggi gli orari sono terminati. Scegli un altro giorno o tocca «Prossimo giorno aperto».');
   }
   return tr('Tutto prenotato o fuori turno per questa data.');
@@ -4094,14 +4160,13 @@ function socialDisplay(s){
   return String((s&&s.url)||'').replace(/^https?:\/\//i,'').replace(/^www\./i,'').replace(/\/+$/,'');
 }
 function weekHoursHtml(o){
-  var src=o||S.salon,h=src.hours||S.salon.hours,b=[];
-  if(h&&h.morning&&h.morning.on)b.push(m2s(s2m(h.morning.start))+'–'+m2s(s2m(h.morning.end)));
-  if(h&&h.afternoon&&h.afternoon.on)b.push(m2s(s2m(h.afternoon.start))+'–'+m2s(s2m(h.afternoon.end)));
+  var src=o||S.salon;
   var closed=Array.isArray(src.closedDays)?src.closedDays:(S.salon.closedDays||[]);
   var body=[1,2,3,4,5,6,0].map(function(dow){
     var day=window.I18N?I18N.weekdayFull(dow):DAYS_FULL[dow];
-    var shut=closed.indexOf(dow)>=0;
-    var txt=shut?tr('Chiuso'):(b.length?b.join(' · '):tr('Nessuna fascia attiva'));
+    var b=bandsOfDay(src,dow);
+    var shut=closed.indexOf(dow)>=0||!b.length;
+    var txt=shut?tr('Chiuso'):b.map(function(x){return m2s(x[0])+'–'+m2s(x[1])}).join(' · ');
     return '<div class="weekday'+(shut?' closed':'')+'"><b>'+esc(day)+'</b><span>'+esc(txt)+'</span></div>';
   }).join('');
   return '<div class="weekhours">'+body+'</div>';
@@ -4722,30 +4787,79 @@ function renderTeam(){
       +'<span class="tacts"><button class="ibtn sky" data-act="vac-open" data-id="'+o.id+'" aria-label="'+esc(tr('Ferie di {name}',{name:o.name}))+'">🏖</button><button class="ibtn" data-act="op-edit" data-id="'+o.id+'" aria-label="Modifica">✎</button><button class="ibtn danger" data-act="op-del" data-id="'+o.id+'" aria-label="Elimina">🗑</button></span></div></div>';
   }).join('')||'<div class="empty"><span class="eic">👥</span><b>Nessun operatore</b><p>Aggiungi il primo membro del team.</p></div>';
 }
-function fillTimeSelects(){
+function hoursTimeSelect(dow,band,field,val,disabled){
   var opts='';
-  for(var m=7*60;m<=21*60;m+=30)opts+='<option value="'+m2s(m)+'">'+m2s(m)+'</option>';
-  ['hmStart','hmEnd','haStart','haEnd'].forEach(function(id){$('#'+id).innerHTML=opts});
-}
-function renderHours(){
-  var h=S.salon.hours;
-  if(!hoursDirty){
-    $('#swMorning').classList.toggle('on',h.morning.on);
-    $('#swAfternoon').classList.toggle('on',h.afternoon.on);
-    $('#hmStart').value=h.morning.start;$('#hmEnd').value=h.morning.end;
-    $('#haStart').value=h.afternoon.start;$('#haEnd').value=h.afternoon.end;
-    $('#hmStart').disabled=$('#hmEnd').disabled=!h.morning.on;
-    $('#haStart').disabled=$('#haEnd').disabled=!h.afternoon.on;
+  for(var m=7*60;m<=21*60;m+=30){
+    var t=m2s(m);
+    opts+='<option value="'+t+'"'+(t===val?' selected':'')+'>'+t+'</option>';
   }
+  return '<select class="fsel" data-day-field="'+dow+':'+band+':'+field+'" aria-label="'+esc(field==='start'?tr('Inizio'):tr('Fine'))+'"'+(disabled?' disabled':'')+'>'+opts+'</select>';
+}
+function hoursBandRow(dow,band,lbl,cfg){
+  cfg=cfg||{};
+  return '<div class="dh-band">'
+    +'<button type="button" class="switch'+(cfg.on?' on':'')+'" data-act="day-band-toggle" data-dow="'+dow+'" data-band="'+band+'" aria-label="'+esc(lbl)+'"></button>'
+    +'<span class="dh-lbl">'+esc(lbl)+'</span>'
+    +hoursTimeSelect(dow,band,'start',cfg.start||'09:00',!cfg.on)
+    +'<span class="bandsep">→</span>'
+    +hoursTimeSelect(dow,band,'end',cfg.end||'13:00',!cfg.on)
+    +'</div>';
+}
+function buildHoursDays(){
+  var host=$('#hoursDays');
+  if(!host||host.getAttribute('data-built')==='1')return;
+  host.innerHTML=[1,2,3,4,5,6,0].map(function(dow){
+    var d=dayHoursOf(S.salon,dow)||{};
+    var day=window.I18N?I18N.weekdayFull(dow):DAYS_FULL[dow];
+    return '<div class="dayhours" data-dow="'+dow+'"><div class="dh-day">'+esc(day)+'</div>'
+      +hoursBandRow(dow,'morning','☀ '+tr('Mattina'),d.morning)
+      +hoursBandRow(dow,'afternoon','⛅ '+tr('Pomeriggio'),d.afternoon)
+      +'</div>';
+  }).join('');
+  host.setAttribute('data-built','1');
+}
+function syncHoursDays(){
+  $$('#hoursDays .dayhours').forEach(function(row){
+    var dow=+row.getAttribute('data-dow'),d=dayHoursOf(S.salon,dow)||{};
+    ['morning','afternoon'].forEach(function(band){
+      var cfg=d[band]||{};
+      var sw=row.querySelector('[data-act="day-band-toggle"][data-band="'+band+'"]');
+      if(sw)sw.classList.toggle('on',!!cfg.on);
+      var st=row.querySelector('[data-day-field="'+dow+':'+band+':start"]');
+      var en=row.querySelector('[data-day-field="'+dow+':'+band+':end"]');
+      if(st){st.value=cfg.start||'09:00';st.disabled=!cfg.on}
+      if(en){en.value=cfg.end||'13:00';en.disabled=!cfg.on}
+    });
+  });
+}
+function syncClosedDaysFromHours(){
+  var h=S.salon.hours||defaultHours(),closed=[];
+  for(var d=0;d<7;d++){if(!bandsOfDay(S.salon,d).length)closed.push(d)}
+  S.salon.closedDays=closed;
+  S.salon.hours=syncLegacyHours(h);
+}
+function fillTimeSelects(){buildHoursDays()}
+function renderHours(){
+  buildHoursDays();
+  if(!hoursDirty)syncHoursDays();
   $('#dayChips').innerHTML=[1,2,3,4,5,6,0].map(function(dow){
-    var closed=S.salon.closedDays.indexOf(dow)>=0;
+    var b=bandsOfDay(S.salon,dow);
+    var closed=S.salon.closedDays.indexOf(dow)>=0||!b.length;
     return '<button class="dchip'+(closed?' closed':'')+'" data-act="day-toggle" data-dow="'+dow+'" title="'+(window.I18N?I18N.weekdayFull(dow)+(closed?' · '+I18N.t('chiuso'):' · '+I18N.t('aperto')):DAYS_FULL[dow]+(closed?' · chiuso':' · aperto'))+'">'+(window.I18N?I18N.weekdayShort(dow):DAYS[dow])+'</button>';
   }).join('');
-  var b=salonBands(),pause=(h.morning.on&&h.afternoon.on)?'\n'+tr('Pausa: {from}–{to}',{from:h.morning.end,to:h.afternoon.start}):'';
+  var b=salonBands(todayStr());
+  var pause=null;
+  [1,2,3,4,5,6,0].some(function(dow){
+    var d=dayHoursOf(S.salon,dow)||{};
+    if(d.morning&&d.morning.on&&d.afternoon&&d.afternoon.on){pause=d;return true}
+    return false;
+  });
   var closedNames=S.salon.closedDays.slice().sort(function(a,c){return ((a+6)%7)-((c+6)%7)}).map(function(d){return window.I18N?I18N.weekdayFull(d):DAYS_FULL[d]});
   var nc=nextClosure();
   var nextTxt=nc?'\n'+tr('Prossima chiusura: «{label}» {when}',{label:tr(nc.v.label||tr('Ferie')),when:(nc.active?tr('in corso, riapre il {date}',{date:fmtDate(nextOpenDay(todayStr()))}):fmtDate(nc.start)+' → '+fmtDate(nc.end))}):'\n'+tr('Nessuna chiusura annuale in programma');
-  $('#hoursPreview').textContent=tr('Apertura: {bands}',{bands:(b.length?b.map(function(x){return m2s(x[0])+'–'+m2s(x[1])}).join(' · '):tr('nessuna fascia attiva'))})+pause+'\n'+tr('Chiuso: {days}',{days:(closedNames.length?closedNames.join(', '):tr('nessun giorno'))})+nextTxt;
+  $('#hoursPreview').textContent=tr('Apertura: {bands}',{bands:(b.length?b.map(function(x){return m2s(x[0])+'–'+m2s(x[1])}).join(' · '):tr('nessuna fascia attiva'))})
+    +(pause?'\n'+tr('Pausa: {from}–{to}',{from:pause.morning.end,to:pause.afternoon.start}):'')
+    +'\n'+tr('Chiuso: {days}',{days:(closedNames.length?closedNames.join(', '):tr('nessun giorno'))})+nextTxt;
   renderClosures();renderVacOverview();
 }
 function renderClosures(){
@@ -5992,30 +6106,64 @@ document.addEventListener('click',function(e){
       var cp=closurePresets()[el.getAttribute('data-p')];if(!cp)break;
       $('#scLabel').value=cp.label;$('#scFrom').value=cp.from;$('#scTo').value=cp.to;$('#scYearly').checked=cp.yearly;
       toast('Preset caricato: premi «Programma chiusura»','info');break}
-    case 'band-toggle':{
+    case 'day-band-toggle':{
       el.classList.toggle('on');
-      var band=el.getAttribute('data-band'),on=el.classList.contains('on');
-      if(band==='morning'){$('#hmStart').disabled=$('#hmEnd').disabled=!on}
-      else{$('#haStart').disabled=$('#haEnd').disabled=!on}
+      var dow=+el.getAttribute('data-dow'),band=el.getAttribute('data-band'),on=el.classList.contains('on');
+      var row=el.closest?el.closest('.dayhours'):null;
+      if(row){
+        var st=row.querySelector('[data-day-field="'+dow+':'+band+':start"]');
+        var en=row.querySelector('[data-day-field="'+dow+':'+band+':end"]');
+        if(st)st.disabled=!on;
+        if(en)en.disabled=!on;
+      }
       hoursDirty=true;break}
     case 'hours-save':{
-      var m={on:$('#swMorning').classList.contains('on'),start:$('#hmStart').value,end:$('#hmEnd').value};
-      var af={on:$('#swAfternoon').classList.contains('on'),start:$('#haStart').value,end:$('#haEnd').value};
-      if(!m.on&&!af.on){toast('Attiva almeno una fascia oraria','err');break}
-      if(m.on&&s2m(m.end)<=s2m(m.start)){toast('Mattina: fine dopo l\u2019inizio','err');break}
-      if(af.on&&s2m(af.end)<=s2m(af.start)){toast('Pomeriggio: fine dopo l\u2019inizio','err');break}
-      if(m.on&&af.on&&s2m(af.start)<s2m(m.end)){toast('Il pomeriggio deve iniziare dopo la fine del mattino','err');break}
-      S.salon.hours={morning:m,afternoon:af};
+      var hours=ensureHours(S.salon.hours,S.salon.closedDays);
+      var error='',anyOpen=false;
+      [1,2,3,4,5,6,0].forEach(function(dow){
+        if(error)return;
+        var d=hours.days[dow];
+        ['morning','afternoon'].forEach(function(band){
+          if(error)return;
+          var stEl=$('[data-day-field="'+dow+':'+band+':start"]');
+          var enEl=$('[data-day-field="'+dow+':'+band+':end"]');
+          var swEl=$('[data-act="day-band-toggle"][data-dow="'+dow+'"][data-band="'+band+'"]');
+          if(!stEl||!enEl||!swEl)return;
+          var on=swEl.classList.contains('on');
+          d[band]={on:on,start:m2s(s2m(stEl.value)),end:m2s(s2m(enEl.value))};
+          if(on&&s2m(d[band].end)<=s2m(d[band].start)){
+            error=(window.I18N?I18N.weekdayFull(dow):DAYS_FULL[dow])+' · '+tr(band==='morning'?'Mattina: fine dopo l\u2019inizio':'Pomeriggio: fine dopo l\u2019inizio');
+          }
+        });
+        if(error)return;
+        if(d.morning.on&&d.afternoon.on&&s2m(d.afternoon.start)<s2m(d.morning.end)){
+          error=(window.I18N?I18N.weekdayFull(dow):DAYS_FULL[dow])+' · '+tr('Il pomeriggio deve iniziare dopo la fine del mattino');
+        }
+        if(d.morning.on||d.afternoon.on)anyOpen=true;
+      });
+      if(error){toast(error,'err');break}
+      if(!anyOpen){toast('Attiva almeno una fascia oraria','err');break}
+      S.salon.hours=hours;
+      syncClosedDaysFromHours();
       hoursDirty=false;save();renderAll();toast('Orari del salone aggiornati','ok');break}
     case 'day-toggle':{
-      var dow=+el.getAttribute('data-dow'),ix=S.salon.closedDays.indexOf(dow);
-      if(ix>=0)S.salon.closedDays.splice(ix,1);
-      else{
-        if(S.salon.closedDays.length>=6){toast('Il salone deve restare aperto almeno un giorno','err');break}
-        S.salon.closedDays.push(dow);
+      var dow=+el.getAttribute('data-dow');
+      var h=ensureHours(S.salon.hours,S.salon.closedDays);
+      var open=bandsOfDay({hours:h},dow).length>0;
+      if(open){
+        var remaining=0;
+        for(var d2=0;d2<7;d2++){if(d2!==dow&&bandsOfDay({hours:h},d2).length)remaining++}
+        if(!remaining){toast('Il salone deve restare aperto almeno un giorno','err');break}
+        h.days[dow].morning.on=false;h.days[dow].afternoon.on=false;
+      }else{
+        h.days[dow].morning=normBand({on:true,start:HOUR_DEF.morning.start,end:HOUR_DEF.morning.end},HOUR_DEF.morning);
+        h.days[dow].afternoon=normBand({on:true,start:HOUR_DEF.afternoon.start,end:HOUR_DEF.afternoon.end},HOUR_DEF.afternoon);
       }
-      save();renderAll();
-      toast(window.I18N?I18N.t('{day} → {state}',{day:I18N.weekdayFull(dow),state:I18N.t(S.salon.closedDays.indexOf(dow)>=0?'Chiuso':'Aperto')}):DAYS_FULL[dow]+' → '+(S.salon.closedDays.indexOf(dow)>=0?'Chiuso':'Aperto'),'info');break}
+      S.salon.hours=h;
+      syncClosedDaysFromHours();
+      hoursDirty=false;save();renderAll();
+      var nowClosed=S.salon.closedDays.indexOf(dow)>=0;
+      toast(window.I18N?I18N.t('{day} → {state}',{day:I18N.weekdayFull(dow),state:I18N.t(nowClosed?'Chiuso':'Aperto')}):DAYS_FULL[dow]+' → '+(nowClosed?'Chiuso':'Aperto'),'info');break}
     case 'pf-photo-pick':$('#pfPhotoInput').click();break;
     case 'pf-photo-del':{
       if(!PF.photo){toast('Nessuna foto da rimuovere','info');break}
@@ -6142,6 +6290,7 @@ document.addEventListener('click',function(e){
   }
 });
 document.addEventListener('change',function(e){
+  if(e.target.getAttribute&&e.target.getAttribute('data-day-field')){hoursDirty=true;return}
   if(e.target.id==='arPeriod'){AR.period=e.target.value;renderArchive();return}
   if(e.target.id==='arDate'){AR.date=e.target.value||todayStr();renderArchive();return}
   if(e.target.id==='arFrom'){AR.from=e.target.value;renderArchive();return}
@@ -6176,7 +6325,6 @@ $$('#daySeg button').forEach(function(b){b.addEventListener('click',function(){F
 $('#clSearch').addEventListener('input',renderClients);
 $('#threadSearch').addEventListener('input',renderThreadList);
 $('#waTemplate').addEventListener('input',renderWaPreview);
-['hmStart','hmEnd','haStart','haEnd'].forEach(function(id){$('#'+id).addEventListener('change',function(){hoursDirty=true})});
 $('#bkService').addEventListener('change',function(){bookSel.slot=null;renderSlots()});
 $('#bkOperator').addEventListener('change',function(){bookSel.slot=null;renderSlots()});
 $('#bkDate').addEventListener('change',function(){fillBookingSelects();bookSel.slot=null;renderSlots()});
