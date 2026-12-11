@@ -610,6 +610,7 @@ noscript{display:block;padding:2rem;text-align:center;color:var(--amber)}
 .scan-raw{font-family:var(--mono);font-size:.7rem;color:var(--dim);word-break:break-all;margin-top:.6rem}
 
 .queue-banner{display:flex;align-items:center;gap:1.1rem;border:1px solid rgba(95,227,161,.5);border-radius:var(--r2);padding:1.15rem 1.4rem;background:linear-gradient(120deg,rgba(47,203,132,.14),rgba(47,203,132,.03));box-shadow:var(--glowB),inset 0 0 40px rgba(47,203,132,.05);margin-bottom:1.6rem;flex-wrap:wrap}
+.queue-banner[hidden]{display:none}
 .queue-banner .qic{width:46px;height:46px;border-radius:13px;background:rgba(47,203,132,.16);border:1px solid rgba(95,227,161,.45);display:flex;align-items:center;justify-content:center;color:var(--br2);flex:none;font-size:1.2rem}
 .queue-banner .qtxt{flex:1;min-width:220px}
 .queue-banner .qkick{font-size:.65rem;font-weight:800;letter-spacing:.16em;text-transform:uppercase;color:var(--br2);display:flex;align-items:center;gap:.5rem;margin-bottom:.2rem}
@@ -624,6 +625,14 @@ noscript{display:block;padding:2rem;text-align:center;color:var(--amber)}
 .qprog{min-width:160px}
 .qprog .pv-bar i{animation:none;transition:width .6s}
 .qprog span{font-size:.68rem;color:var(--dim);display:block;text-align:right;margin-top:.3rem}
+.qcount{font-family:var(--disp);font-size:1.55rem;font-weight:700;letter-spacing:.04em;line-height:1;color:var(--ink);text-align:right;font-variant-numeric:tabular-nums}
+.qcount .qtimer{display:block;font-size:1.55rem;line-height:1.05;color:var(--ink);text-align:right;margin-top:0}
+.qcount .qlabel{display:block;font-family:inherit;font-size:.58rem;font-weight:800;letter-spacing:.14em;text-transform:uppercase;color:var(--br2);margin-bottom:.3rem}
+.qpeople{margin-top:.35rem;font-weight:600;color:var(--ink)}
+.queue-banner.inprogress{border-color:rgba(255,193,94,.55);background:linear-gradient(120deg,rgba(255,193,94,.14),rgba(255,193,94,.03));box-shadow:0 6px 28px rgba(255,193,94,.16)}
+.queue-banner.inprogress .qic{background:rgba(255,193,94,.16);border-color:rgba(255,193,94,.45);color:var(--amber)}
+.queue-banner.inprogress .qkick,.queue-banner.inprogress .qcount .qlabel{color:var(--amber)}
+.queue-banner.inprogress .qkick .dot{background:var(--amber);box-shadow:0 0 8px var(--amber)}
 
 .book-wrap{display:grid;grid-template-columns:1fr 360px;gap:1.6rem;align-items:start}
 .book-card{background:linear-gradient(165deg,var(--bg2),var(--bg1));border:1px solid var(--line2);border-radius:var(--r2);padding:1.6rem}
@@ -1542,6 +1551,7 @@ noscript{display:block;padding:2rem;text-align:center;color:var(--amber)}
   </div>
 
   <main class="appmain">
+    <div class="queue-banner" id="clientTimerBanner" hidden></div>
     <section class="panel" id="cp-scan">
       <div class="phead">
         <div><h2>Scansiona il salone</h2><p class="psub">Inquadra il QR del salone per collegarlo. Il salone viene salvato in «I miei saloni», dove puoi aprire la scheda, prenotare o eliminarlo.</p></div>
@@ -1569,7 +1579,6 @@ noscript{display:block;padding:2rem;text-align:center;color:var(--amber)}
     </section>
 
     <section class="panel" id="cp-book">
-      <div class="queue-banner" id="queueBanner"></div>
       <div class="phead">
         <div><h2>Prenota il tuo Appuntamento</h2><p class="psub">Scansiona il QR del salone per collegarlo. Gli slot rispettano orari, chiusure, turni e ferie dell'operatore.</p></div>
         <div class="phead-actions">
@@ -3336,6 +3345,7 @@ function syncBookingToSalon(a){
       kind:'booking'
     });
     refreshLiveBusy(true);
+    if(typeof refreshQueueAvailability==='function')refreshQueueAvailability(true);
     return true;
   }).catch(function(err){
     if(err&&err.code==='slot_taken'){
@@ -3533,9 +3543,10 @@ function refreshLiveBusy(force){
     liveBusyBusy=false;
     if(!res||res.error||String(res.code||'').toUpperCase()!==code)return false;
     var before=JSON.stringify(liveBusy);
-    liveBusy={code:code,items:Array.isArray(res.busy)?res.busy:[]};
+    liveBusy={code:code,items:Array.isArray(res.busy)?res.busy:[],at:Date.now()};
     var changed=JSON.stringify(liveBusy)!==before;
     if(changed&&typeof renderSlots==='function'&&$('#bkSlots'))renderSlots();
+    if(changed&&typeof renderQueue==='function')renderQueue();
     return changed;
   }).catch(function(){liveBusyBusy=false;return false});
 }
@@ -3584,7 +3595,7 @@ function autoRefresh(){
   autoRefreshBusy=true;updateAutoSyncPill(true);
   var jobs=[];
   if(realRole==='salon')jobs.push(refreshSalonState());
-  else{jobs.push(refreshClientState());jobs.push(refreshLinkedSalon());jobs.push(refreshLiveBusy())}
+  else{jobs.push(refreshClientState());jobs.push(refreshLinkedSalon());jobs.push(refreshLiveBusy());jobs.push(refreshQueueAvailability())}
   return Promise.all(jobs).then(function(res){
     autoRefreshBusy=false;lastAutoSync=Date.now();updateAutoSyncPill(false);
     return res.some(Boolean);
@@ -4038,8 +4049,9 @@ function showTab(set,tab){
   if(set==='c'&&tab==='profile')renderClientProfile();
   if(set==='s'&&tab==='agenda')refreshSalonState();
   if(set==='s'&&tab==='archive'){refreshSalonState();renderArchive()}
-  if(set==='c'&&(tab==='mine'||tab==='notif'))refreshClientState();
-  if(set==='c'&&tab==='book'){refreshLiveBusy(true).then(function(){if(typeof renderSlots==='function'&&$('#bkSlots'))renderSlots();})}
+  if(set==='c'&&(tab==='mine'||tab==='notif')){refreshClientState();refreshQueueAvailability(true)}
+  if(set==='c'&&tab==='book'){refreshLiveBusy(true).then(function(){if(typeof renderSlots==='function'&&$('#bkSlots'))renderSlots();});refreshQueueAvailability(true)}
+  if(set==='c'&&typeof renderQueue==='function')renderQueue();
 }
 
 /* ---------- filters ---------- */
@@ -4927,23 +4939,153 @@ function renderWaPreview(){
   Object.keys(map).forEach(function(k){txt=txt.split(k).join(map[k])});
   $('#waPreview').textContent=txt;
 }
+/* ---------- live queue / next appointment ---------- */
+var queueAvail={code:'',items:[],at:0,busy:false};
+function activeSalonCode(){return String((S.salon&&S.salon.code)||(S.link&&S.link.code)||'').toUpperCase()}
+function apptSalonCode(a){return String((a&&a.salonCode)||activeSalonCode()).toUpperCase()}
+function apptStartMs(a){
+  var p=String((a&&a.time)||'').split(':'),hr=+p[0],mi=+p[1];
+  if(!isFinite(hr)||!isFinite(mi))return NaN;
+  var d=parseD(a.date);d.setHours(hr,mi,0,0);return d.getTime();
+}
+function apptEndMs(a){var st=apptStartMs(a);return isFinite(st)?st+(apDur(a)||30)*60000:NaN}
+function fmtDur(ms){
+  ms=Math.max(0,ms||0);
+  var s=Math.floor(ms/1000),d=Math.floor(s/86400);s-=d*86400;
+  var h=Math.floor(s/3600);s-=h*3600;
+  var m=Math.floor(s/60);s-=m*60;
+  var clock=pad(h)+':'+pad(m)+':'+pad(s);
+  return d>0?tr('{n} giorni',{n:d})+' '+clock:clock;
+}
+function clientOwnAppointments(){return (S.appointments||[]).filter(function(a){return a&&a.clientId===DEMO_CLIENT})}
+function nextClientAppointment(){
+  var today=todayStr(),now=Date.now();
+  var list=clientOwnAppointments().filter(function(a){
+    return ['pending','confirmed','inprogress'].indexOf(a.status)>=0&&String(a.date||'')>=today;
+  }).sort(function(a,b){return a.date===b.date?s2m(a.time)-s2m(b.time):(a.date<b.date?-1:1)});
+  var upcoming=list.filter(function(a){return a.status==='inprogress'||!(apptEndMs(a)<now)});
+  return upcoming[0]||list[0]||null;
+}
+function queueItemsFor(a){
+  if(!a)return [];
+  var code=apptSalonCode(a);
+  if(mode!=='real'){
+    return (S.appointments||[]).map(function(x){return {id:x.id,date:x.date,time:x.time,operatorId:x.operatorId,status:x.status,dur:apDur(x)}});
+  }
+  if(code&&liveBusy.code===code)return liveBusy.items||[];
+  if(code&&queueAvail.code===code)return queueAvail.items||[];
+  return [];
+}
+function queueStatsFor(a){
+  var items=queueItemsFor(a),own={};
+  clientOwnAppointments().forEach(function(x){if(x&&x.id)own[x.id]=1});
+  var date=String(a.date||''),opId=String(a.operatorId||''),start=s2m(a.time);
+  var ahead=0,inprog=0;
+  (items||[]).forEach(function(x){
+    if(!x||own[x.id])return;
+    if(String(x.date||'')!==date)return;
+    if(opId&&x.operatorId&&String(x.operatorId)!==opId)return;
+    var st=String(x.status||'');
+    if(st==='archived'||st==='cancelled')return;
+    if(!st)st='confirmed';
+    if(['pending','confirmed','inprogress'].indexOf(st)<0)return;
+    if(st==='inprogress')inprog++;
+    var t=s2m(x.time);
+    if(isFinite(t)&&isFinite(start)&&t<start)ahead++;
+  });
+  return {ahead:ahead,inprog:inprog,total:ahead+1,pos:ahead+1};
+}
+function queueCountdown(a){
+  var now=Date.now(),st=apptStartMs(a),en=apptEndMs(a);
+  if(isFinite(st)&&now<st)return {label:tr('Mancano'),time:fmtDur(st-now)};
+  if(a.status==='inprogress'||!isFinite(en)||now<en)return {label:tr('In corso da'),time:fmtDur(now-st)};
+  return {label:tr('Iniziato da'),time:fmtDur(now-st)};
+}
+function queuePeopleText(a,stats){
+  if(a.status==='inprogress')return tr('Il tuo turno è in corso');
+  var n=stats.ahead;
+  var txt=n<=0?tr('Sei la prossima!'):(n===1?tr('Hai davanti solo 1 persona'):tr('Hai davanti {n} persone',{n:n}));
+  if(stats.inprog>0)txt+=' · '+(stats.inprog===1?tr('1 cliente in corso'):tr('{n} clienti in corso',{n:stats.inprog}));
+  return txt;
+}
+function queueWhenText(a){
+  var sv=getSv(a.serviceId),op=getOp(a.operatorId);
+  return tr('{service} · {when} alle {time} con {op} · {salon}',{
+    service:(sv?sv.name:(a.svName||'')),when:relDay(a.date),time:a.time,
+    op:(op?op.name:(a.opName||'')),salon:(a.salonName||S.salon.name)
+  });
+}
+function apptBannerHtml(a){
+  var stats=queueStatsFor(a),cd=queueCountdown(a);
+  var pct=stats.total>1?Math.max(8,Math.round(100/stats.total)):100;
+  var pending=a.status==='pending'?'<p class="qsub">⏳ '+esc(tr('In attesa di conferma dal salone'))+'</p>':'';
+  return '<div class="qic">'+(a.status==='inprogress'?'⏱':'⏳')+'</div>'
+    +'<div class="qtxt"><div class="qkick"><span class="dot"></span>'+esc(tr('Prossimo appuntamento'))+' · '+esc(relDay(a.date))+'</div>'
+    +'<h3 class="qpeople">'+esc(queuePeopleText(a,stats))+'</h3>'
+    +'<p class="qsub">'+esc(queueWhenText(a))+'</p>'+pending+'</div>'
+    +'<div class="qprog qcount"><span class="qlabel">'+esc(cd.label)+'</span><span class="qtimer">'+esc(cd.time)+'</span>'
+    +'<div class="pv-bar"><i style="width:'+pct+'%"></i></div><span>'+esc(tr('{a} di {b} in coda',{a:stats.pos,b:stats.total}))+'</span></div>';
+}
+function clientActivePanel(){
+  var el=null;
+  $$('.panel.active').forEach(function(p){if(/^cp-/.test(p.id))el=p});
+  return el?el.id:'';
+}
+function timerPanelVisible(){
+  var id=clientActivePanel();
+  return id==='cp-salons'||id==='cp-book'||id==='cp-mine'||id==='cp-notif';
+}
+var queueRenderedId=null;
 function renderQueue(){
-  var el=$('#queueBanner'),closure=salonClosureOf(todayStr());
+  var el=$('#clientTimerBanner');
+  if(!el)return;
+  el.classList.remove('closed','inprogress');
+  if(!timerPanelVisible()){el.hidden=true;el.innerHTML='';queueRenderedId='__hidden__';return}
+  var a=nextClientAppointment(),closure=salonClosureOf(todayStr());
+  queueRenderedId=a?a.id:'__none__';
+  if(a){
+    el.hidden=false;
+    if(a.status==='inprogress')el.classList.add('inprogress');
+    el.innerHTML=apptBannerHtml(a);
+    return;
+  }
   if(closure){
-    el.classList.add('closed');
+    el.hidden=false;el.classList.add('closed');
     el.innerHTML='<div class="qic">🏖</div><div class="qtxt"><div class="qkick"><span class="dot"></span>'+esc(tr('Chiusura programmata'))+'</div><h3>'+esc(tr('Oggi il salone è chiuso'))+' <span class="star">·</span></h3><p class="qsub">'+esc(tr('«{label}» · {range} · riapre il {date}',{label:tr(closure.label||tr('Ferie')),range:vacRangeLabel(closure),date:fmtDate(nextOpenDay(todayStr()))}))+'</p></div>';
     return;
   }
-  el.classList.remove('closed');
-  var me=S.appointments.filter(function(a){return a.clientId===DEMO_CLIENT&&a.date===todayStr()&&(a.status==='confirmed'||a.status==='inprogress'||a.status==='pending')}).sort(function(a,b){return s2m(a.time)-s2m(b.time)})[0];
-  if(!me){el.innerHTML='<div class="qic">🕐</div><div class="qtxt"><div class="qkick"><span class="dot"></span>'+esc(tr('Avviso coda live'))+'</div><h3>'+esc(tr('Nessuna coda oggi'))+'</h3><p class="qsub">'+esc(tr('Prenota il tuo momento: gli slot si aggiornano in tempo reale.'))+'</p></div>';return}
-  var ahead=S.appointments.filter(function(a){return a.id!==me.id&&a.operatorId===me.operatorId&&a.date===me.date&&s2m(a.time)<s2m(me.time)&&(a.status==='confirmed'||a.status==='inprogress')}).length;
-  var sv=getSv(me.serviceId),op=getOp(me.operatorId),total=Math.max(ahead+1,2);
-  var qhead=ahead===0?tr('Sei la prossima!'):(ahead===1?tr('Hai davanti solo 1 persona'):tr('Hai davanti {n} persone',{n:ahead}));
-  el.innerHTML='<div class="qic">🕐</div><div class="qtxt"><div class="qkick"><span class="dot"></span>'+esc(tr('Avviso coda live · in aggiornamento'))+'</div>'
-    +'<h3>'+qhead+'</h3>'
-    +'<p class="qsub">'+esc(tr('{service} · oggi alle {time} con {op} · {salon}',{service:(sv?sv.name:''),time:me.time,op:(op?op.name:''),salon:S.salon.name}))+'</p></div>'
-    +'<div class="qprog"><div class="pv-bar"><i style="width:'+Math.round(100*(total-ahead)/total)+'%"></i></div><span>'+esc(tr('{a} di {b} in coda',{a:(total-ahead),b:total}))+'</span></div>';
+  var id=clientActivePanel();
+  if(id==='cp-salons'||id==='cp-book'){
+    el.hidden=false;
+    el.innerHTML='<div class="qic">🕐</div><div class="qtxt"><div class="qkick"><span class="dot"></span>'+esc(tr('Avviso coda live'))+'</div><h3>'+esc(tr('Nessuna coda oggi'))+'</h3><p class="qsub">'+esc(tr('Prenota il tuo momento: gli slot si aggiornano in tempo reale.'))+'</p></div>';
+    return;
+  }
+  el.hidden=true;el.innerHTML='';
+}
+function tickQueueTimers(){
+  if(!timerPanelVisible())return;
+  var a=nextClientAppointment();
+  if((a?a.id:'__none__')!==queueRenderedId){renderQueue();return}
+  if(!a)return;
+  var cd=queueCountdown(a);
+  $$('.qtimer').forEach(function(el){el.textContent=cd.time});
+  $$('.queue-banner .qlabel').forEach(function(el){el.textContent=cd.label});
+}
+function refreshQueueAvailability(force){
+  if(mode!=='real'||realRole!=='client'||!sbReady()||!SB.session()||!SB.getSalonAvailability)return Promise.resolve(false);
+  var a=nextClientAppointment();if(!a)return Promise.resolve(false);
+  var code=apptSalonCode(a);if(!code)return Promise.resolve(false);
+  if(code===activeSalonCode()&&liveBusy.code===code&&liveBusy.items)return Promise.resolve(false);
+  if(queueAvail.busy)return Promise.resolve(false);
+  if(!force&&queueAvail.code===code&&Date.now()-queueAvail.at<12000)return Promise.resolve(false);
+  queueAvail.busy=true;
+  return SB.getSalonAvailability(code).then(function(res){
+    queueAvail.busy=false;queueAvail.at=Date.now();
+    if(!res||res.error||String(res.code||'').toUpperCase()!==code)return false;
+    queueAvail={code:code,items:Array.isArray(res.busy)?res.busy:[],at:Date.now(),busy:false};
+    renderQueue();
+    return true;
+  }).catch(function(){queueAvail.busy=false;queueAvail.at=Date.now();return false});
 }
 function renderLinkState(){
   var row=$('#linkRow'),gate=$('#bookGate'),wrap=$('#bookFormWrap'),linked=isLinked();
@@ -6412,6 +6554,7 @@ function tick(){
   var d=new Date(),s=pad(d.getHours())+':'+pad(d.getMinutes())+':'+pad(d.getSeconds());
   var a=$('#clockS'),b=$('#clockC');if(a)a.textContent=s;if(b)b.textContent=s;
   syncTypingIndicators();
+  if(typeof tickQueueTimers==='function')tickQueueTimers();
 }
 setInterval(tick,1000);tick();
 setInterval(autoRefresh,4000);

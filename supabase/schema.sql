@@ -789,6 +789,7 @@ begin
         'time', a->>'time',
         'operatorId', a->>'operatorId',
         'serviceId', a->>'serviceId',
+        'status', coalesce(a->>'status', ''),
         'dur', coalesce((
           select greatest(5, coalesce((sv->>'dur')::int, 30))
           from jsonb_array_elements(v_services) sv

@@ -32,5 +32,14 @@ window.OLLOOS_TR = Object.assign(window.OLLOOS_TR || {}, {
 "Mattina":{en:"Morning",fr:"Matin",es:"Mañana",pt:"Manhã",de:"Morgen",ar:"الصباح"},
 "Pomeriggio":{en:"Afternoon",fr:"Après-midi",es:"Tarde",pt:"Tarde",de:"Nachmittag",ar:"بعد الظهر"},
 "Inizio":{en:"Start",fr:"Début",es:"Inicio",pt:"Início",de:"Beginn",ar:"البداية"},
-"Fine":{en:"End",fr:"Fin",es:"Fin",pt:"Fim",de:"Ende",ar:"النهاية"}
+"Fine":{en:"End",fr:"Fin",es:"Fin",pt:"Fim",de:"Ende",ar:"النهاية"},
+"Prossimo appuntamento":{en:"Next appointment",fr:"Prochain rendez-vous",es:"Próxima cita",pt:"Próxima marcação",de:"Nächster Termin",ar:"الموعد القادم"},
+"Mancano":{en:"Time left",fr:"Temps restant",es:"Tiempo restante",pt:"Tempo restante",de:"Verbleibend",ar:"الوقت المتبقي"},
+"In corso da":{en:"In progress for",fr:"En cours depuis",es:"En curso desde",pt:"Em curso há",de:"Läuft seit",ar:"جارٍ منذ"},
+"Iniziato da":{en:"Started",fr:"Commencé il y a",es:"Iniciado hace",pt:"Iniciado há",de:"Gestartet vor",ar:"بدأ منذ"},
+"Il tuo turno è in corso":{en:"It's your turn now",fr:"C'est votre tour",es:"Es tu turno",pt:"É a sua vez",de:"Du bist jetzt dran",ar:"حان دورك الآن"},
+"1 cliente in corso":{en:"1 client in progress",fr:"1 client en cours",es:"1 cliente en curso",pt:"1 cliente em curso",de:"1 Kunde in Behandlung",ar:"عميل واحد قيد الخدمة"},
+"{n} clienti in corso":{en:"{n} clients in progress",fr:"{n} clients en cours",es:"{n} clientes en curso",pt:"{n} clientes em curso",de:"{n} Kunden in Behandlung",ar:"{n} عملاء قيد الخدمة"},
+"{n} giorni":{en:"{n} days",fr:"{n} jours",es:"{n} días",pt:"{n} dias",de:"{n} Tage",ar:"{n} أيام"},
+"{service} · {when} alle {time} con {op} · {salon}":{en:"{service} · {when} at {time} with {op} · {salon}",fr:"{service} · {when} à {time} avec {op} · {salon}",es:"{service} · {when} a las {time} con {op} · {salon}",pt:"{service} · {when} às {time} com {op} · {salon}",de:"{service} · {when} um {time} bei {op} · {salon}",ar:"{service} · {when} الساعة {time} مع {op} · {salon}"}
 });
