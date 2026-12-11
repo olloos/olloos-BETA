@@ -231,6 +231,25 @@ function opInVacation(op: any, dateStr: string) {
     .some((v: any) => inDateRange(v, dateStr));
 }
 
+/* Fasce dell'operatore per una data: override del giorno (permesso) oppure turno. */
+function opBandsForDate(op: any, dateStr: string) {
+  const list = Array.isArray(op && op.overrides) ? op.overrides : [];
+  const ov = list.find((v: any) => v && String(v.date || "") === dateStr);
+  if (ov) {
+    if (ov.off) return [] as Array<[number, number]>;
+    const out: Array<[number, number]> = [];
+    for (const key of ["morning", "afternoon"]) {
+      const b = ov[key];
+      if (!b || !b.on) continue;
+      const a = hhmmToMin(b.start);
+      const c = hhmmToMin(b.end);
+      if (a != null && c != null && c > a) out.push([a, c]);
+    }
+    return out;
+  }
+  return [[(Number(op.start) || 9) * 60, (Number(op.end) || 18) * 60]] as Array<[number, number]>;
+}
+
 /* Slot liberi di un operatore per un servizio in una data. */
 function slotsForSalon(
   state: any, dateStr: string, opId: string, svId: string, today: string, nowMin: number,
@@ -246,30 +265,33 @@ function slotsForSalon(
   const dur = Math.max(5, Number(sv.dur) || 30);
   if (isSalonClosed(s, dateStr) || opInVacation(op, dateStr)) return [] as string[];
 
+  const opBands = opBandsForDate(op, dateStr);
+  if (!opBands.length) return [] as string[];
+
   const isToday = dateStr === today;
   const out: string[] = [];
   const seen: Record<number, boolean> = {};
 
-  for (const band of salonBands(s, dateStr)) {
-    const opStart = (Number(op.start) || 9) * 60;
-    const opEnd = (Number(op.end) || 18) * 60;
-    const from = Math.ceil(Math.max(band[0], opStart) / 30) * 30;
-    const to = Math.min(band[1], opEnd);
-    for (let m = from; m + dur <= to; m += 30) {
-      if (isToday && m <= nowMin + 10) continue;
-      if (seen[m]) continue;
-      const clash = appts.some((a: any) => {
-        if (!a || a.date !== dateStr || a.operatorId !== opId) return false;
-        if (a.status === "archived" || a.status === "cancelled") return false;
-        const aStart = hhmmToMin(a.time);
-        if (aStart == null) return false;
-        const aSvc = services.find((x: any) => x && x.id === a.serviceId);
-        const aDur = Math.max(5, Number(aSvc && aSvc.dur) || 30);
-        return m < aStart + aDur && aStart < m + dur;
-      });
-      if (!clash) {
-        out.push(minToHHMM(m));
-        seen[m] = true;
+  for (const ob of opBands) {
+    for (const band of salonBands(s, dateStr)) {
+      const from = Math.ceil(Math.max(band[0], ob[0]) / 30) * 30;
+      const to = Math.min(band[1], ob[1]);
+      for (let m = from; m + dur <= to; m += 30) {
+        if (isToday && m <= nowMin + 10) continue;
+        if (seen[m]) continue;
+        const clash = appts.some((a: any) => {
+          if (!a || a.date !== dateStr || a.operatorId !== opId) return false;
+          if (a.status === "archived" || a.status === "cancelled") return false;
+          const aStart = hhmmToMin(a.time);
+          if (aStart == null) return false;
+          const aSvc = services.find((x: any) => x && x.id === a.serviceId);
+          const aDur = Math.max(5, Number(aSvc && aSvc.dur) || 30);
+          return m < aStart + aDur && aStart < m + dur;
+        });
+        if (!clash) {
+          out.push(minToHHMM(m));
+          seen[m] = true;
+        }
       }
     }
   }

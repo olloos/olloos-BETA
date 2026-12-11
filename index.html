@@ -2250,7 +2250,7 @@ function migrate(s){
   if(!s.activeCode)s.activeCode=(s.link&&s.link.code)||sa.code||'';
   if(s.favorite===undefined)s.favorite=(s.links.filter(function(l){return l.favorite})[0]||{}).code||'';
   s.links.forEach(function(l){l.favorite=(l.code===s.favorite)});
-  s.operators.forEach(function(o){if(!Array.isArray(o.vacations))o.vacations=[]});
+  s.operators.forEach(function(o){if(!Array.isArray(o.vacations))o.vacations=[];if(!Array.isArray(o.overrides))o.overrides=[]});
   if(!s.prefs)s.prefs={push:true,email:true,sound:true};
   if(s.prefs.sound===undefined)s.prefs.sound=true;
   if(!s.typing)s.typing={salon:0,client:0};
@@ -2402,7 +2402,11 @@ function normalizeRemoteSalon(data,fallbackCode){
     services:(Array.isArray(d.services)?d.services:[]).map(function(s){return {id:String(s.id||uid()),name:s.name||'',dur:Math.max(5,Number(s.dur)||30),price:Number(s.price)||0,color:s.color||'#2FCB84'}}),
     operators:(Array.isArray(d.operators)?d.operators:[]).map(function(o){return {
       id:String(o.id||uid()),name:o.name||'',role:o.role||'',start:Number(o.start)||9,end:Number(o.end)||18,active:true,
-      vacations:(Array.isArray(o.vacations)?o.vacations:[]).map(function(v){return {id:String(v.id||uid()),label:v.label||'',from:v.from||'',to:v.to||'',yearly:!!v.yearly}})
+      vacations:(Array.isArray(o.vacations)?o.vacations:[]).map(function(v){return {id:String(v.id||uid()),label:v.label||'',from:v.from||'',to:v.to||'',yearly:!!v.yearly}}),
+      overrides:(Array.isArray(o.overrides)?o.overrides:[]).map(function(v){return {
+        id:String(v.id||uid()),date:String(v.date||'').slice(0,10),off:!!v.off,
+        morning:normBand(v.morning,HOUR_DEF.morning),afternoon:normBand(v.afternoon,HOUR_DEF.afternoon)
+      }})
     }})
   };
 }
@@ -2539,6 +2543,37 @@ function salonBands(dateStr){
 }
 function inVacation(op,dateStr){return !!op&&(op.vacations||[]).some(function(v){return inVacRange(v,dateStr)})}
 function vacOf(op,dateStr){return (op.vacations||[]).find(function(v){return inVacRange(v,dateStr)})}
+/* ---------- disponibilità per singolo giorno (permessi operatore) ---------- */
+function opOverrides(op){return (op&&Array.isArray(op.overrides))?op.overrides:[]}
+function opOverrideFor(op,dateStr){
+  var d=String(dateStr||'');
+  return opOverrides(op).find(function(v){return v&&String(v.date||'')===d})||null;
+}
+/* Fasce dell'operatore per una data: override del giorno se presente,
+   altrimenti il turno abituale. */
+function opBandsFor(op,dateStr){
+  if(!op)return [];
+  var ov=opOverrideFor(op,dateStr);
+  if(ov){
+    if(ov.off)return [];
+    var b=[];
+    if(ov.morning&&ov.morning.on)b.push([s2m(ov.morning.start),s2m(ov.morning.end)]);
+    if(ov.afternoon&&ov.afternoon.on)b.push([s2m(ov.afternoon.start),s2m(ov.afternoon.end)]);
+    return b.filter(function(x){return isFinite(x[0])&&isFinite(x[1])&&x[1]>x[0]});
+  }
+  return [[(Number(op.start)||9)*60,(Number(op.end)||18)*60]];
+}
+function opDayOff(op,dateStr){var ov=opOverrideFor(op,dateStr);return !!ov&&(ov.off||!opBandsFor(op,dateStr).length)}
+/* Intersezione tra fasce del salone e disponibilità del giorno dell'operatore. */
+function opEffectiveBands(op,dateStr){
+  var sb=salonBands(dateStr),ob=opBandsFor(op,dateStr),out=[];
+  sb.forEach(function(b){ob.forEach(function(o){
+    var from=Math.max(b[0],o[0]),to=Math.min(b[1],o[1]);
+    if(to>from)out.push([from,to]);
+  })});
+  return out;
+}
+function bandsLabel(list){return (list||[]).map(function(b){return m2s(b[0])+'\u2013'+m2s(b[1])}).join(' · ')}
 function vacStatus(v){
   var t=todayStr();
   if(inVacRange(v,t))return[tr('In corso'),'st-confirmed'];
@@ -3990,7 +4025,8 @@ function authLogout(role){
 /* ---------- overlays ---------- */
 var root=$('#overlayRoot');
 var vacOpId=null;
-function closeOverlays(){scanStopAll();root.innerHTML='';vacOpId=null}
+var opHoursOpId=null;
+function closeOverlays(){scanStopAll();root.innerHTML='';vacOpId=null;opHoursOpId=null}
 function closeMobileNav(){
   $$('.lnav.menu-open').forEach(function(n){n.classList.remove('menu-open')});
   $$('[data-act="mobile-nav-toggle"]').forEach(function(b){b.setAttribute('aria-expanded','false')});
@@ -4102,10 +4138,9 @@ function slotsFor(date,opId,svId,excludeId,allowPast){
   if(!sv||!op)return[];
   if(isClosedDay(date))return[];
   if(inVacation(op,date))return[];
-  var bands=salonBands(date),out=[],seen={},isToday=date===todayStr();
+  var bands=opEffectiveBands(op,date),out=[],seen={},isToday=date===todayStr();
   bands.forEach(function(b){
-    var from=Math.max(b[0],op.start*60),to=Math.min(b[1],op.end*60);
-    from=Math.ceil(from/30)*30;
+    var from=Math.ceil(b[0]/30)*30,to=b[1];
     for(var m=from;m+sv.dur<=to;m+=30){
       if(isToday&&!allowPast&&m<=nowM()+10)continue;
       if(seen[m])continue;
@@ -4124,6 +4159,9 @@ function slotsReason(date,opId){
   var op=getOp(opId);
   if(!op)return tr('Nessun operatore disponibile in questa data.');
   if(inVacation(op,date)){var v=vacOf(op,date);var first=op.name.split(' ')[0];return v?tr('{name} è in ferie («{label}», {range}) in questa data.',{name:first,label:tr(v.label||'Ferie'),range:vacRangeLabel(v)}):tr('{name} è in ferie in questa data.',{name:first})}
+  var ov=opOverrideFor(op,date);
+  if(ov&&(ov.off||!opBandsFor(op,date).length))return tr('{name} non è disponibile in questa data (permesso).',{name:op.name.split(' ')[0]});
+  if(ov&&!opEffectiveBands(op,date).length)return tr('Nessuno slot in questa data: l’operatore è disponibile solo in una fascia che non coincide con gli orari del salone.');
   if(!salonBands(date).length)return tr('Nessuna fascia oraria attiva: configura gli orari del salone.');
   if(date===todayStr()){
     var last=Math.min(Math.max.apply(null,salonBands(date).map(function(b){return b[1]})),op.end*60);
@@ -4800,10 +4838,16 @@ function renderTeam(){
     var statusLbl=vNow?'In ferie':(o.active?'Attivo':'In pausa'),statusCls=vNow?'vac':(o.active?'on':'off');
     var vacLine=vNow?'<div class="vacline">'+esc(tr('🏖 In ferie · {label} · fino al {date}',{label:tr(vNow.label||tr('Ferie')),date:(vNow.yearly?fmtMD(vNow.to):fmtDate(vNow.to))}))+'</div>'
       :(vNext?'<div class="vacline">'+esc(tr('🏖 Ferie in programma: {from} → {to}',{from:fmtDate(vNext.from),to:fmtDate(vNext.to)}))+'</div>':'');
+    var ovToday=opOverrideFor(o,t);
+    var ovLine='';
+    if(ovToday){
+      var obnds=opEffectiveBands(o,t);
+      ovLine='<div class="vacline" style="color:var(--sky)">'+esc((ovToday.off||!obnds.length)?tr('🚫 Oggi non disponibile (permesso)'):tr('🕐 Oggi disponibile {range}',{range:bandsLabel(obnds)}))+'</div>';
+    }
     return '<div class="tcard"><div class="thead"><div class="avatar '+avClass(o.id)+'">'+initials(o.name)+'</div><div><b>'+esc(o.name)+'</b><span class="role">'+esc(o.role)+'</span></div></div>'
-      +'<div class="tmeta"><span>'+esc(tr('🕐 Turno {from} – {to}',{from:pad(o.start)+':00',to:pad(o.end)+':00'}))+'</span><span>'+esc(tr('📅 {n} appuntamenti oggi',{n:n}))+'</span></div>'+vacLine
+      +'<div class="tmeta"><span>'+esc(tr('🕐 Turno {from} – {to}',{from:pad(o.start)+':00',to:pad(o.end)+':00'}))+'</span><span>'+esc(tr('📅 {n} appuntamenti oggi',{n:n}))+'</span></div>'+vacLine+ovLine
       +'<div class="tfoot"><span style="display:flex;align-items:center;gap:.55rem"><button class="switch'+(o.active&&!vNow?' on':'')+'" data-act="op-toggle" data-id="'+o.id+'"'+(vNow?' disabled':'')+' aria-label="'+esc(tr('Disponibilità {name}',{name:o.name}))+'"></button><span class="statlabel '+statusCls+'">'+statusLbl+'</span></span>'
-      +'<span class="tacts"><button class="ibtn sky" data-act="vac-open" data-id="'+o.id+'" aria-label="'+esc(tr('Ferie di {name}',{name:o.name}))+'">🏖</button><button class="ibtn" data-act="op-edit" data-id="'+o.id+'" aria-label="Modifica">✎</button><button class="ibtn danger" data-act="op-del" data-id="'+o.id+'" aria-label="Elimina">🗑</button></span></div></div>';
+      +'<span class="tacts"><button class="ibtn sky" data-act="ophours-open" data-id="'+o.id+'" aria-label="'+esc(tr('Disponibilità per giorno di {name}',{name:o.name}))+'" title="'+esc(tr('Orari per giorno / permessi'))+'">🕐</button><button class="ibtn sky" data-act="vac-open" data-id="'+o.id+'" aria-label="'+esc(tr('Ferie di {name}',{name:o.name}))+'">🏖</button><button class="ibtn" data-act="op-edit" data-id="'+o.id+'" aria-label="Modifica">✎</button><button class="ibtn danger" data-act="op-del" data-id="'+o.id+'" aria-label="Elimina">🗑</button></span></div></div>';
   }).join('')||'<div class="empty"><span class="eic">👥</span><b>Nessun operatore</b><p>Aggiungi il primo membro del team.</p></div>';
 }
 function hoursTimeSelect(dow,band,field,val,disabled){
@@ -5111,8 +5155,9 @@ function buildBookingOperators(date){
   var ops=S.operators.filter(function(o){return o.active});
   if(!ops.length){opSel.innerHTML='<option value="">Nessun operatore attivo</option>';return}
   opSel.innerHTML=ops.map(function(o){
-    var vac=inVacation(o,date);
-    return '<option value="'+o.id+'"'+(vac?' disabled':'')+'>'+esc(o.name)+' — '+esc(o.role)+(vac?' · 🏖 ferie':'')+'</option>';
+    var vac=inVacation(o,date),off=!vac&&opDayOff(o,date);
+    var reason=vac?' · 🏖 '+tr('ferie'):(off?' · 🚫 '+tr('non disponibile'):'');
+    return '<option value="'+o.id+'"'+((vac||off)?' disabled':'')+'>'+esc(o.name)+' — '+esc(o.role)+esc(reason)+'</option>';
   }).join('');
   if(Array.prototype.some.call(opSel.options,function(o){return o.value===opVal&&!o.disabled})){opSel.value=opVal;return}
   var first=Array.prototype.find.call(opSel.options,function(o){return !o.disabled&&o.value});
@@ -5267,6 +5312,7 @@ function renderAll(){
   $$('.modechip').forEach(function(e){e.textContent=mode==='demo'?tr('DEMO'):tr('REALE');e.classList.toggle('real',mode==='real')});
   if(curView==='salon'&&$('#sp-qr').classList.contains('active'))drawQR($('#qrCanvas'),240);
   if(vacOpId){var vo=getOp(vacOpId);if(vo&&$('#vacList'))renderVacList(vo);else vacOpId=null}
+  if(opHoursOpId){var oho=getOp(opHoursOpId);if(oho&&$('#ophHoursList'))renderOpHoursList(oho);else opHoursOpId=null}
 }
 
 /* ---------- notifiche: suono, avvisi desktop e push ---------- */
@@ -5690,10 +5736,12 @@ function personForm(title,fields,onSubmit,submitLbl){
   $('#pForm').addEventListener('submit',function(e){e.preventDefault();onSubmit()});
 }
 function openOpForm(existing){
-  var o=existing||{name:'',role:'',start:9,end:18,active:true,vacations:[]};
+  var o=existing||{name:'',role:'',start:9,end:18,active:true,vacations:[],overrides:[]};
   function hrs(v){var out='';for(var h=7;h<=21;h++)out+='<option value="'+h+'"'+(h===v?' selected':'')+'>'+pad(h)+':00</option>';return out}
   var vacN=(existing&&existing.vacations)?existing.vacations.length:0;
-  var vacBtn=existing?'<div style="margin-bottom:1rem"><button type="button" class="btn btn-ghost btn-sm" data-act="vac-open" data-id="'+existing.id+'">'+esc(vacN===1?tr('🏖 Gestisci ferie annuali ({n} periodo)',{n:vacN}):tr('🏖 Gestisci ferie annuali ({n} periodi)',{n:vacN}))+'</button></div>':'';
+  var ovN=(existing&&Array.isArray(existing.overrides))?existing.overrides.length:0;
+  var vacBtn=existing?'<div style="margin-bottom:1rem;display:flex;flex-wrap:wrap;gap:.5rem"><button type="button" class="btn btn-ghost btn-sm" data-act="vac-open" data-id="'+existing.id+'">'+esc(vacN===1?tr('🏖 Gestisci ferie annuali ({n} periodo)',{n:vacN}):tr('🏖 Gestisci ferie annuali ({n} periodi)',{n:vacN}))+'</button>'
+    +'<button type="button" class="btn btn-ghost btn-sm" data-act="ophours-open" data-id="'+existing.id+'">'+esc(tr('🕐 Orari per giorno / permessi ({n})',{n:ovN}))+'</button></div>':'';
   personForm(existing?'Modifica Operatore':'Nuovo Operatore',
     '<div class="fgroup"><label>Nome e cognome</label><input id="fmName" required value="'+esc(o.name)+'"></div>'
     +'<div class="fgroup"><label>Ruolo / specializzazione</label><input id="fmRole" required value="'+esc(o.role)+'"></div>'
@@ -5703,7 +5751,7 @@ function openOpForm(existing){
       if(!name||!role){toast('Compila nome e ruolo','err');return}
       if(end<=start){toast('Il turno deve finire dopo l\u2019inizio','err');return}
       if(existing){existing.name=name;existing.role=role;existing.start=start;existing.end=end}
-      else S.operators.push({id:uid(),name:name,role:role,start:start,end:end,active:true,vacations:[]});
+      else S.operators.push({id:uid(),name:name,role:role,start:start,end:end,active:true,vacations:[],overrides:[]});
       save();closeOverlays();renderAll();toast(existing?'Operatore aggiornato':'Operatore aggiunto al team','ok');
     },existing?'Salva':'＋ Aggiungi');
 }
@@ -5738,6 +5786,83 @@ function openVacModal(opId){
     toast(tr('Ferie aggiunte: {label} · {range}',{label:label,range:vacRangeLabel(v)})+(yearly?' · '+tr('ogni anno'):''),'ok');
     if(conflicts)setTimeout(function(){toast('⚠ '+(conflicts===1?tr('{n} appuntamento esistente ricade nel periodo',{n:conflicts}):tr('{n} appuntamenti esistenti ricadono nel periodo',{n:conflicts})),'info')},450);
     $('#vacLabel').value='Ferie';$('#vacYearly').checked=false;
+  });
+}
+/* ---------- disponibilità per giorno / permessi operatore ---------- */
+function overrideTimeSelect(band,field,val,disabled){
+  var opts='';
+  for(var m=7*60;m<=21*60;m+=30){
+    var t=m2s(m);
+    opts+='<option value="'+t+'"'+(t===val?' selected':'')+'>'+t+'</option>';
+  }
+  return '<select class="fsel" data-oph-field="'+band+':'+field+'" aria-label="'+esc(field==='start'?tr('Inizio'):tr('Fine'))+'"'+(disabled?' disabled':'')+'>'+opts+'</select>';
+}
+function overrideBandRow(band,lbl,cfg){
+  cfg=cfg||{};
+  return '<div class="dh-band" data-oph-band="'+band+'">'
+    +'<button type="button" class="switch'+(cfg.on?' on':'')+'" data-act="oph-band-toggle" aria-label="'+esc(lbl)+'"></button>'
+    +'<span class="dh-lbl">'+esc(lbl)+'</span>'
+    +overrideTimeSelect(band,'start',cfg.start||'09:00',!cfg.on)
+    +'<span class="bandsep">→</span>'
+    +overrideTimeSelect(band,'end',cfg.end||'13:00',!cfg.on)
+    +'</div>';
+}
+function opHoursListHtml(op){
+  var list=opOverrides(op).slice().sort(function(a,b){return a.date<b.date?-1:1});
+  if(!list.length)return '<p class="vac-none" style="padding-left:0">'+esc(tr('Nessun giorno personalizzato: l’operatore segue il turno abituale.'))+'</p>';
+  return list.map(function(v){
+    var txt=v.off?tr('Non disponibile tutto il giorno'):bandsLabel(opEffectiveBands(op,v.date));
+    return '<div class="vac-item"><div class="vinfo"><b>'+esc(relDay(v.date)+' · '+fmtDate(v.date))+'</b><span class="vdates">'+esc(txt)+'</span></div>'
+      +'<button class="ibtn danger" data-act="ophours-del" data-op="'+op.id+'" data-id="'+v.id+'" aria-label="'+esc(tr('Rimuovi giorno'))+'">🗑</button></div>';
+  }).join('');
+}
+function renderOpHoursList(op){
+  var el=$('#ophHoursList');if(el)el.innerHTML=opHoursListHtml(op);
+}
+function openOpHoursModal(opId){
+  var op=getOp(opId);if(!op)return;
+  opHoursOpId=opId;
+  openModal('<div class="modal-head"><h3>'+esc(tr('🕐 Disponibilità · {name}',{name:op.name}))+'</h3><button class="ibtn" data-act="overlay-close" aria-label="'+esc(tr('Chiudi'))+'">✕</button></div><div class="modal-body">'
+    +'<div class="otphint">'+esc(tr('Imposta le fasce di un giorno specifico per questo operatore (ad esempio solo mattina per un permesso). Nei giorni configurati il cliente vede solo gli orari liberi in queste fasce; il resto del giorno non è prenotabile.'))+'</div>'
+    +'<div id="ophHoursList"></div>'
+    +'<form id="ophHoursForm" style="margin-top:1rem">'
+    +'<div class="fgroup"><label>'+esc(tr('Giorno'))+'</label><input type="date" id="ophDate" required value="'+todayStr()+'"></div>'
+    +'<label class="ckrow"><input type="checkbox" id="ophOff"> '+esc(tr('Non disponibile tutto il giorno'))+'</label>'
+    +'<div id="ophBands">'
+    +overrideBandRow('morning','☀ '+tr('Mattina'),{on:true,start:'09:00',end:'13:00'})
+    +overrideBandRow('afternoon','⛅ '+tr('Pomeriggio'),{on:false,start:'15:00',end:'19:00'})
+    +'</div>'
+    +'<div class="modal-foot"><button type="button" class="btn btn-ghost btn-sm" data-act="overlay-close">'+esc(tr('Chiudi'))+'</button><button type="submit" class="btn btn-brand btn-sm">'+esc(tr('Salva giorno'))+'</button></div></form></div>');
+  renderOpHoursList(op);
+  var off=$('#ophOff');
+  function syncOff(){var dis=!!(off&&off.checked);$$('#ophBands select').forEach(function(s){s.disabled=dis});$$('#ophBands .switch').forEach(function(sw){sw.disabled=dis})}
+  if(off)off.addEventListener('change',syncOff);
+  syncOff();
+  $('#ophHoursForm').addEventListener('submit',function(e){
+    e.preventDefault();
+    var o=getOp(opHoursOpId);if(!o)return;
+    var date=$('#ophDate').value;
+    if(!date){toast(tr('Scegli un giorno'),'err');return}
+    var isOff=!!(off&&off.checked);
+    var bands={},bad='';
+    ['morning','afternoon'].forEach(function(band){
+      var sw=$('#ophBands [data-oph-band="'+band+'"] .switch');
+      var st=$('#ophBands [data-oph-field="'+band+':start"]');
+      var en=$('#ophBands [data-oph-field="'+band+':end"]');
+      var on=!!(sw&&sw.classList.contains('on'))&&!isOff;
+      var start=st?m2s(s2m(st.value)):'09:00',end=en?m2s(s2m(en.value)):'13:00';
+      if(on&&s2m(end)<=s2m(start))bad=(band==='morning'?tr('Mattina'):tr('Pomeriggio'))+': '+tr('la fine deve essere dopo l’inizio');
+      bands[band]={on:on,start:start,end:end};
+    });
+    if(bad){toast(bad,'err');return}
+    if(!isOff&&!bands.morning.on&&!bands.afternoon.on){toast(tr('Attiva almeno una fascia oraria oppure segna l’intera giornata come non disponibile'),'err');return}
+    var arr=o.overrides=Array.isArray(o.overrides)?o.overrides:[];
+    var idx=-1;for(var i=0;i<arr.length;i++){if(String(arr[i].date||'')===date){idx=i;break}}
+    var rec={id:idx>=0?arr[idx].id:uid(),date:date,off:isOff,morning:bands.morning,afternoon:bands.afternoon};
+    if(idx>=0)arr[idx]=rec;else arr.push(rec);
+    save();renderAll();
+    toast(isOff?tr('Giorno impostato come non disponibile'):tr('Disponibilità del {date} aggiornata',{date:fmtDate(date)}),'ok');
+    renderOpHoursList(getOp(opHoursOpId)||o);
   });
 }
 function openClForm(existing){
@@ -6241,6 +6366,10 @@ document.addEventListener('click',function(e){
       S.operators=S.operators.filter(function(x){return x.id!==id});save();renderAll();break}
     case 'new-op':openOpForm(null);break;
     case 'vac-open':openVacModal(id);break;
+    case 'ophours-open':openOpHoursModal(id);break;
+    case 'ophours-del':{
+      var hop=getOp(el.getAttribute('data-op'));if(!hop)break;
+      hop.overrides=(hop.overrides||[]).filter(function(x){return x.id!==id});save();renderAll();toast(tr('Disponibilità del giorno rimossa'),'info');break}
     case 'vac-del':{
       var vop=getOp(el.getAttribute('data-op'));if(!vop)break;
       var vv=(vop.vacations||[]).find(function(x){return x.id===id});if(!vv)break;
@@ -6265,6 +6394,12 @@ document.addEventListener('click',function(e){
         if(en)en.disabled=!on;
       }
       hoursDirty=true;break}
+    case 'oph-band-toggle':{
+      el.classList.toggle('on');
+      var obOn=el.classList.contains('on');
+      var obRow=el.closest?el.closest('.dh-band'):null;
+      if(obRow)Array.prototype.forEach.call(obRow.querySelectorAll('select'),function(s){s.disabled=!obOn});
+      break}
     case 'hours-save':{
       var hours=ensureHours(S.salon.hours,S.salon.closedDays);
       var error='',anyOpen=false;
