@@ -85,6 +85,7 @@ create table if not exists public.operators (
   shift_end_min integer not null default 1080,
   is_active boolean not null default true,
   sort_order integer not null default 0,
+  overrides jsonb not null default '[]'::jsonb,
   created_at timestamptz not null default now(),
   constraint operators_shift_check check (
     shift_start_min >= 0 and shift_end_min <= 1440 and shift_end_min > shift_start_min
@@ -92,6 +93,10 @@ create table if not exists public.operators (
 );
 
 create index if not exists idx_operators_salon on public.operators(salon_id, is_active, sort_order);
+
+-- Disponibilità per singolo giorno dell'operatore (override del turno).
+-- Aggiunto in modo idempotente per i database già creati.
+alter table public.operators add column if not exists overrides jsonb not null default '[]'::jsonb;
 
 -- 4. FERIE OPERATORI
 create table if not exists public.operator_vacations (
@@ -696,6 +701,7 @@ begin
           'start', round(o.shift_start_min / 60.0, 2),
           'end', round(o.shift_end_min / 60.0, 2),
           'active', o.is_active,
+          'overrides', coalesce(o.overrides, '[]'::jsonb),
           'vacations', coalesce((
             select jsonb_agg(jsonb_build_object(
               'id', v.id::text,
@@ -775,7 +781,35 @@ begin
   limit 1;
 
   if v_state is null then
-    return jsonb_build_object('error', 'not_found');
+    -- Fallback: salone nelle tabelle normalizzate. Gli appuntamenti vivono
+    -- nella tabella public.appointments solo se il salone è stato migrato;
+    -- in quel caso restituiamo comunque gli intervalli occupati.
+    select jsonb_build_object(
+      'code', s.code,
+      'busy', coalesce((
+        select jsonb_agg(jsonb_build_object(
+          'id', a.id::text,
+          'date', to_char(a.appt_date, 'YYYY-MM-DD'),
+          'time', lpad((a.start_min / 60)::text, 2, '0') || ':' || lpad((a.start_min % 60)::text, 2, '0'),
+          'operatorId', a.operator_id::text,
+          'serviceId', a.service_id::text,
+          'status', a.status,
+          'dur', a.duration_min
+        ))
+        from public.appointments a
+        where a.salon_id = s.id
+          and a.status not in ('archived', 'cancelled')
+          and a.appt_date >= (now() at time zone 'Europe/Rome')::date - 1
+      ), '[]'::jsonb)
+    )
+    into v_state
+    from public.salons s
+    where upper(trim(s.code)) = v_code;
+
+    if v_state is null then
+      return jsonb_build_object('error', 'not_found');
+    end if;
+    return v_state;
   end if;
 
   v_services := coalesce(v_state->'services', '[]'::jsonb);
@@ -843,6 +877,16 @@ declare
   v_dur integer;
   v_start integer;
   v_rows integer;
+  v_dow integer;
+  v_today text;
+  v_now_min integer;
+  v_hours jsonb;
+  v_day jsonb;
+  v_salon_bands jsonb;
+  v_op jsonb;
+  v_ev jsonb;
+  v_bands jsonb;
+  v_fit boolean;
 begin
   if v_uid is null then
     return jsonb_build_object('error', 'auth_required');
@@ -904,6 +948,188 @@ begin
   where s->>'id' = p_appointment->>'serviceId';
   v_dur := coalesce(v_dur, 30);
   v_start := split_part(v_time, ':', 1)::int * 60 + split_part(v_time, ':', 2)::int;
+
+  -- ==========================================================================
+  -- VALIDAZIONE LATO SERVER
+  -- Il client genera solo slot validi, ma questa funzione è pubblica: senza
+  -- questi controlli una chiamata diretta potrebbe prenotare fuori orario,
+  -- in un giorno chiuso, durante le ferie o fuori dal turno dell'operatore.
+  -- ==========================================================================
+  begin
+    perform v_date::date;
+  exception when others then
+    return jsonb_build_object('error', 'invalid_slot');
+  end;
+
+  if split_part(v_time, ':', 1)::int not between 0 and 23
+     or split_part(v_time, ':', 2)::int not between 0 and 59
+     or v_start + v_dur > 1440 then
+    return jsonb_build_object('error', 'invalid_slot');
+  end if;
+
+  v_dow := extract(dow from v_date::date)::int;
+  v_today := to_char((now() at time zone 'Europe/Rome')::date, 'YYYY-MM-DD');
+
+  -- niente prenotazioni nel passato
+  if v_date < v_today then
+    return jsonb_build_object('error', 'date_past');
+  end if;
+
+  -- giorno di chiusura settimanale esplicito
+  if exists (
+    select 1
+    from jsonb_array_elements_text(coalesce(v_state->'salon'->'closedDays', '[]'::jsonb)) cd
+    where cd ~ '^\d{1,2}$' and cd::int = v_dow
+  ) then
+    return jsonb_build_object('error', 'closed_day');
+  end if;
+
+  -- orari del giorno: nuovo formato per giorno, fallback al vecchio formato
+  v_hours := coalesce(v_state->'salon'->'hours', '{}'::jsonb);
+  v_day := v_hours->'days'->(v_dow::text);
+  if v_day is null or jsonb_typeof(v_day) <> 'object' then
+    v_day := jsonb_build_object('morning', v_hours->'morning', 'afternoon', v_hours->'afternoon');
+  end if;
+
+  select coalesce(jsonb_agg(jsonb_build_array(z.s, z.e)), '[]'::jsonb)
+  into v_salon_bands
+  from (
+    select
+      split_part(x.b->>'start', ':', 1)::int * 60 + split_part(x.b->>'start', ':', 2)::int as s,
+      split_part(x.b->>'end', ':', 1)::int * 60 + split_part(x.b->>'end', ':', 2)::int as e
+    from (
+      select v_day->'morning' as b
+      union all
+      select v_day->'afternoon' as b
+    ) x
+    where coalesce((x.b->>'on')::boolean, false)
+      and coalesce(x.b->>'start', '') ~ '^\d{1,2}:\d{2}$'
+      and coalesce(x.b->>'end', '') ~ '^\d{1,2}:\d{2}$'
+  ) z
+  where z.e > z.s;
+
+  if jsonb_array_length(v_salon_bands) = 0 then
+    return jsonb_build_object('error', 'closed_day');
+  end if;
+
+  -- chiusure del salone (singole o annuali, anche a cavallo d'anno)
+  if exists (
+    select 1
+    from jsonb_array_elements(coalesce(v_state->'salon'->'closures', '[]'::jsonb)) c
+    where coalesce(c->>'from', '') ~ '^\d{4}-\d{2}-\d{2}$'
+      and coalesce(c->>'to', '') ~ '^\d{4}-\d{2}-\d{2}$'
+      and case
+        when coalesce((c->>'yearly')::boolean, false) then
+          case
+            when substr(c->>'from', 6) <= substr(c->>'to', 6)
+              then substr(v_date, 6) between substr(c->>'from', 6) and substr(c->>'to', 6)
+            else substr(v_date, 6) >= substr(c->>'from', 6) or substr(v_date, 6) <= substr(c->>'to', 6)
+          end
+        else v_date between (c->>'from') and (c->>'to')
+      end
+  ) then
+    return jsonb_build_object('error', 'salon_closed');
+  end if;
+
+  -- operatore della prenotazione
+  select o into v_op
+  from jsonb_array_elements(coalesce(v_state->'operators', '[]'::jsonb)) o
+  where o->>'id' = p_appointment->>'operatorId'
+  limit 1;
+
+  if v_op is null then
+    return jsonb_build_object('error', 'invalid_operator');
+  end if;
+  if coalesce((v_op->>'active')::boolean, true) = false then
+    return jsonb_build_object('error', 'operator_unavailable');
+  end if;
+
+  -- ferie dell'operatore
+  if exists (
+    select 1
+    from jsonb_array_elements(coalesce(v_op->'vacations', '[]'::jsonb)) c
+    where coalesce(c->>'from', '') ~ '^\d{4}-\d{2}-\d{2}$'
+      and coalesce(c->>'to', '') ~ '^\d{4}-\d{2}-\d{2}$'
+      and case
+        when coalesce((c->>'yearly')::boolean, false) then
+          case
+            when substr(c->>'from', 6) <= substr(c->>'to', 6)
+              then substr(v_date, 6) between substr(c->>'from', 6) and substr(c->>'to', 6)
+            else substr(v_date, 6) >= substr(c->>'from', 6) or substr(v_date, 6) <= substr(c->>'to', 6)
+          end
+        else v_date between (c->>'from') and (c->>'to')
+      end
+  ) then
+    return jsonb_build_object('error', 'operator_vacation');
+  end if;
+
+  -- override del giorno: se esiste sostituisce il turno abituale
+  select x into v_ev
+  from jsonb_array_elements(coalesce(v_op->'overrides', '[]'::jsonb)) x
+  where x->>'date' = v_date
+  limit 1;
+
+  if v_ev is not null then
+    if coalesce((v_ev->>'off')::boolean, false) then
+      return jsonb_build_object('error', 'operator_day_off');
+    end if;
+    select coalesce(jsonb_agg(jsonb_build_array(z.s, z.e)), '[]'::jsonb)
+    into v_bands
+    from (
+      select
+        split_part(x.b->>'start', ':', 1)::int * 60 + split_part(x.b->>'start', ':', 2)::int as s,
+        split_part(x.b->>'end', ':', 1)::int * 60 + split_part(x.b->>'end', ':', 2)::int as e
+      from (
+        select v_ev->'morning' as b
+        union all
+        select v_ev->'afternoon' as b
+      ) x
+      where coalesce((x.b->>'on')::boolean, false)
+        and coalesce(x.b->>'start', '') ~ '^\d{1,2}:\d{2}$'
+        and coalesce(x.b->>'end', '') ~ '^\d{1,2}:\d{2}$'
+    ) z
+    where z.e > z.s;
+
+    if jsonb_array_length(v_bands) = 0 then
+      return jsonb_build_object('error', 'operator_day_off');
+    end if;
+  else
+    select coalesce(jsonb_agg(jsonb_build_array(z.s, z.e)), '[]'::jsonb)
+    into v_bands
+    from (
+      select
+        greatest(0, round(case
+          when coalesce(v_op->>'start', '') ~ '^\d+(\.\d+)?$' then (v_op->>'start')::numeric
+          else 9 end * 60)::int) as s,
+        least(1440, round(case
+          when coalesce(v_op->>'end', '') ~ '^\d+(\.\d+)?$' then (v_op->>'end')::numeric
+          else 18 end * 60)::int) as e
+    ) z
+    where z.e > z.s;
+  end if;
+
+  -- lo slot deve stare interamente dentro una fascia effettiva
+  -- (intersezione tra orari del salone e disponibilità dell'operatore)
+  select exists (
+    select 1
+    from jsonb_array_elements(v_salon_bands) sb
+    cross join jsonb_array_elements(v_bands) ob
+    where v_start >= greatest((sb->>0)::int, (ob->>0)::int)
+      and v_start + v_dur <= least((sb->>1)::int, (ob->>1)::int)
+  ) into v_fit;
+
+  if not coalesce(v_fit, false) then
+    return jsonb_build_object('error', 'outside_hours');
+  end if;
+
+  -- per oggi: almeno 10 minuti di preavviso, come nell'interfaccia
+  if v_date = v_today then
+    v_now_min := extract(hour from (now() at time zone 'Europe/Rome'))::int * 60
+                 + extract(minute from (now() at time zone 'Europe/Rome'))::int;
+    if v_start <= v_now_min + 10 then
+      return jsonb_build_object('error', 'too_late');
+    end if;
+  end if;
 
   -- Controllo rapido: lo slot è già occupato da un altro appuntamento attivo
   -- dello stesso operatore? (il controllo atomico è ripetuto nella UPDATE)

@@ -1,7 +1,13 @@
 /* OLLOOS · service worker
-   Solo notifiche push e click sull'avviso. Nessuna cache: l'app resta
-   sempre aggiornata e non introduce pagina offline "fantasma". */
+   Notifiche push e click sull'avviso. Nessuna cache: l'app resta sempre
+   aggiornata e non introduce pagine offline "fantasma". Il listener fetch
+   è intenzionalmente vuoto (nessun respondWith) e serve solo a mantenere
+   il service worker installabile come PWA. */
 'use strict';
+
+self.addEventListener('fetch', function () {
+  /* Nessuna intercettazione: ogni richiesta va in rete come prima. */
+});
 
 self.addEventListener('install', function (event) {
   event.waitUntil(self.skipWaiting());

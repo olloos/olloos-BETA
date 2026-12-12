@@ -58,6 +58,17 @@ Per una demo immediata puoi disattivare **Confirm email** in **Authentication �
 
 Se la conferma resta attiva, dopo la registrazione Supabase non restituisce una sessione: l’app mostra un messaggio che invita a confermare la mail e poi ad accedere con email + password.
 
+### Aggiornare un progetto già esistente
+
+Se il database Supabase è già stato creato, non serve rieseguire tutto `schema.sql`: esegui `supabase/phase1.sql` nel **SQL Editor**. È idempotente e aggiunge:
+
+- la colonna `operators.overrides` (disponibilità per singolo giorno);
+- gli override nella scheda pubblica del salone;
+- la disponibilità anche per i saloni salvati nelle tabelle normalizzate;
+- la validazione server-side di data, giorno chiuso, chiusure, ferie, override, turno operatore e preavviso minimo.
+
+Senza questo passaggio il frontend funziona come prima, ma le nuove regole restano applicate solo lato interfaccia.
+
 ---
 
 ## 3. Sviluppo locale
