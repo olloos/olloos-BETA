@@ -319,6 +319,7 @@ noscript{display:block;padding:2rem;text-align:center;color:var(--amber)}
 .awho span{font-size:.76rem;color:var(--mut)}
 .awho .price{color:var(--br2);font-weight:700}
 .awho .bcode{font-family:var(--mono);font-weight:700;color:var(--br2);letter-spacing:.04em}
+.awho .anote{display:block;margin-top:.18rem;font-size:.73rem;color:var(--sky);font-style:italic;line-height:1.4;white-space:pre-wrap;overflow-wrap:anywhere}
 .bcode{font-family:var(--mono);font-weight:700;color:var(--br2);letter-spacing:.05em}
 .bcode-row{display:flex;align-items:center;gap:.6rem;padding:.55rem .8rem;margin:.2rem 0 .8rem;border:1px dashed rgba(47,203,132,.45);border-radius:12px;background:rgba(47,203,132,.06);color:var(--mut)}
 .bcode-row span{flex:1;text-transform:uppercase;letter-spacing:.1em;font-size:.64rem}
@@ -676,6 +677,9 @@ noscript{display:block;padding:2rem;text-align:center;color:var(--amber)}
 .book-summary .bsrow span{color:var(--dim)}
 .book-summary .bsrow b{color:var(--ink);text-align:right}
 .book-summary .bsrow.total b{color:#fff;font-size:1.05rem}
+.bk-note-hint{display:flex;justify-content:space-between;gap:.6rem;align-items:baseline}
+.bk-note-hint .fhint{margin:0}
+.bk-note-hint .ncount{font-family:var(--mono);font-size:.68rem;color:var(--dim);white-space:nowrap}
 .salon-card{background:linear-gradient(170deg,var(--bg2),var(--bg1));border:1px solid var(--line2);border-radius:var(--r2);overflow:hidden;position:sticky;top:122px}
 .salon-empty{padding:2.4rem 1.6rem;text-align:center;display:flex;flex-direction:column;align-items:center;gap:.65rem}
 .salon-empty .eic{font-size:2.2rem;line-height:1}
@@ -700,6 +704,7 @@ noscript{display:block;padding:2rem;text-align:center;color:var(--amber)}
 .mine-date span{font-size:.63rem;text-transform:uppercase;letter-spacing:.1em;color:var(--dim)}
 .mine-info b{display:block;font-size:.96rem}
 .mine-info span{font-size:.78rem;color:var(--mut)}
+.mine-info .mnote{display:block;font-size:.76rem;color:var(--sky);margin-top:.22rem;line-height:1.45;white-space:pre-wrap;overflow-wrap:anywhere}
 .mine-acts{display:flex;gap:.5rem;align-items:center;flex-wrap:wrap;justify-content:flex-end}
 .hist-toggle{width:100%;display:flex;justify-content:space-between;align-items:center;background:var(--bg2);border:1px solid var(--line2);border-radius:var(--r1);color:var(--mut);padding:.8rem 1.1rem;font-weight:600;font-size:.84rem;margin:1.2rem 0 .7rem;transition:all .2s}
 .hist-toggle:hover{color:var(--ink);border-color:var(--line)}
@@ -1030,7 +1035,7 @@ noscript{display:block;padding:2rem;text-align:center;color:var(--amber)}
         </div>
         <div class="wa-phone reveal">
           <div class="wph"><span class="avatar av-brand" style="width:36px;height:36px;border-radius:10px;font-size:.72rem">AB</span><div><b>Atelier Brera Milano</b><span>online</span></div></div>
-          <div class="wa-msg">Ciao Chiara, inquadra il QR che trovi in reception con la tua dashboard OLLOOS:<br><span class="lnk">olloos.app/s/OLLOOS-BRERA-01</span><br>Poi prenoti quando vuoi, senza attese.</div>
+          <div class="wa-msg">Ciao Chiara, inquadra il QR che trovi in reception con la tua dashboard OLLOOS:<br><span class="lnk" id="demoSalonLink">olloosbeta.vercel.app/s/OLLOOS-BRERA-01</span><br>Poi prenoti quando vuoi, senza attese.</div>
           <div class="wa-meta">11:02 <span class="ticks">✓✓</span></div>
           <div class="wa-msg" style="margin-top:.9rem;background:rgba(255,255,255,.07);border-color:rgba(255,255,255,.22)">Scansionato ✓ Salone collegato. Taglio &amp; Piega oggi alle 11:30 con Sofia 💇‍♀️</div>
           <div class="wa-meta">11:04 <span class="ticks">✓✓</span></div>
@@ -1604,6 +1609,9 @@ noscript{display:block;padding:2rem;text-align:center;color:var(--amber)}
             <div class="fgroup"><label for="bkOperator">Operatore</label><select id="bkOperator"></select></div>
             <div class="fgroup"><label for="bkDate">Data</label><input type="date" id="bkDate"></div>
             <div class="fgroup"><label>Orario disponibile · calcolo automatico</label><div class="slotgrid" id="bkSlots"></div></div>
+            <div class="fgroup"><label for="bkNote">Note per il salone (facoltativo)</label><textarea id="bkNote" maxlength="500" rows="2" data-i18n-skip placeholder="Es. allergie, preferenze o richieste particolari"></textarea>
+              <div class="bk-note-hint"><span class="fhint">Facoltativo: lo vede solo il salone.</span><span class="ncount" id="bkNoteCount">0 / 500</span></div>
+            </div>
             <div class="book-summary" id="bkSummary"></div>
             <button class="btn btn-white" style="width:100%;margin-top:1.2rem" id="bkConfirm" data-act="book-confirm" disabled>Invia richiesta di prenotazione</button>
           </div>
@@ -1767,40 +1775,40 @@ noscript{display:block;padding:2rem;text-align:center;color:var(--amber)}
   </main>
 </div>
 
-<script src="i18n/core.js"></script>
-<script src="i18n/landing-01.js"></script>
-<script src="i18n/landing-02.js"></script>
-<script src="i18n/landing-03.js"></script>
-<script src="i18n/landing-04.js"></script>
-<script src="i18n/landing-05.js"></script>
-<script src="i18n/landing-06.js"></script>
-<script src="i18n/landing-07.js"></script>
-<script src="i18n/salon-01.js"></script>
-<script src="i18n/salon-02.js"></script>
-<script src="i18n/salon-03.js"></script>
-<script src="i18n/salon-04.js"></script>
-<script src="i18n/salon-05.js"></script>
-<script src="i18n/salon-06.js"></script>
-<script src="i18n/salon-07.js"></script>
-<script src="i18n/salon-08.js"></script>
-<script src="i18n/salon-09.js"></script>
-<script src="i18n/client-01.js"></script>
-<script src="i18n/client-02.js"></script>
-<script src="i18n/dynamic-01.js"></script>
-<script src="i18n/dynamic-02.js"></script>
-<script src="i18n/dynamic-03.js"></script>
-<script src="i18n/dynamic-04.js"></script>
-<script src="i18n/dynamic-05.js"></script>
-<script src="i18n/dynamic-06.js"></script>
-<script src="i18n/fix-01.js"></script>
-<script src="i18n/ai-01.js"></script>
-<script src="i18n/ai-02.js"></script>
-<script src="i18n/ai-03.js"></script>
-<script src="i18n/auth-01.js"></script>
-<script src="i18n/legal-01.js"></script>
-<script src="i18n/locale-ui.js"></script>
-<script src="config.js"></script>
-<script src="supabase-client.js"></script>
+<script src="/i18n/core.js"></script>
+<script src="/i18n/landing-01.js"></script>
+<script src="/i18n/landing-02.js"></script>
+<script src="/i18n/landing-03.js"></script>
+<script src="/i18n/landing-04.js"></script>
+<script src="/i18n/landing-05.js"></script>
+<script src="/i18n/landing-06.js"></script>
+<script src="/i18n/landing-07.js"></script>
+<script src="/i18n/salon-01.js"></script>
+<script src="/i18n/salon-02.js"></script>
+<script src="/i18n/salon-03.js"></script>
+<script src="/i18n/salon-04.js"></script>
+<script src="/i18n/salon-05.js"></script>
+<script src="/i18n/salon-06.js"></script>
+<script src="/i18n/salon-07.js"></script>
+<script src="/i18n/salon-08.js"></script>
+<script src="/i18n/salon-09.js"></script>
+<script src="/i18n/client-01.js"></script>
+<script src="/i18n/client-02.js"></script>
+<script src="/i18n/dynamic-01.js"></script>
+<script src="/i18n/dynamic-02.js"></script>
+<script src="/i18n/dynamic-03.js"></script>
+<script src="/i18n/dynamic-04.js"></script>
+<script src="/i18n/dynamic-05.js"></script>
+<script src="/i18n/dynamic-06.js"></script>
+<script src="/i18n/fix-01.js"></script>
+<script src="/i18n/ai-01.js"></script>
+<script src="/i18n/ai-02.js"></script>
+<script src="/i18n/ai-03.js"></script>
+<script src="/i18n/auth-01.js"></script>
+<script src="/i18n/legal-01.js"></script>
+<script src="/i18n/locale-ui.js"></script>
+<script src="/config.js"></script>
+<script src="/supabase-client.js"></script>
 <script>
 'use strict';
 /* ================= OLLOOS · demo completa (localStorage) ================= */
@@ -2763,7 +2771,102 @@ function qrBuild(text){
   return{size:size,m:m,v:V};
 }
 var QRCACHE={};
-function salonUrl(code){return 'https://olloos.app/s/'+code}
+/* Origine pubblica usata dentro i QR. Deve essere un dominio vivo: se il
+   salone scarica il QR da un deploy di anteprima, il link resta comunque
+   quello configurato qui (o l'origine corrente in produzione). */
+var PUBLIC_APP_ORIGIN='https://olloosbeta.vercel.app';
+function appOrigin(){
+  var cfg=window.OLLOOS_CONFIG&&window.OLLOOS_CONFIG.PUBLIC_ORIGIN;
+  if(typeof cfg==='string'&&/^https?:\/\//i.test(cfg))return cfg.replace(/\/+$/,'');
+  /* I QR devono puntare sempre al dominio pubblico stabile, non al deploy
+     di anteprima da cui sono stati scaricati. */
+  if(PUBLIC_APP_ORIGIN)return PUBLIC_APP_ORIGIN;
+  try{
+    var o=String(location.origin||'');
+    if(/^https?:\/\//i.test(o))return o.replace(/\/+$/,'');
+  }catch(e){}
+  return PUBLIC_APP_ORIGIN;
+}
+function salonUrl(code){return appOrigin()+'/s/'+encodeURIComponent(String(code||'').toUpperCase())}
+var PENDING_SALON_KEY='olloos_pending_salon_v1';
+var pendingSalonCode='';
+function loadPendingSalon(){
+  try{
+    var raw=localStorage.getItem(PENDING_SALON_KEY);
+    if(!raw)return '';
+    var rec=JSON.parse(raw);
+    if(typeof rec==='string')rec={code:rec,ts:Date.now()};
+    if(!rec||!rec.code)return '';
+    if(rec.ts&&Date.now()-Number(rec.ts)>86400000){localStorage.removeItem(PENDING_SALON_KEY);return ''}
+    return parseSalonCode(String(rec.code))||'';
+  }catch(e){return ''}
+}
+function storePendingSalon(code){
+  code=parseSalonCode(code)||'';
+  if(!code)return '';
+  pendingSalonCode=code;
+  try{localStorage.setItem(PENDING_SALON_KEY,JSON.stringify({code:code,ts:Date.now()}))}catch(e){}
+  return code;
+}
+function clearPendingSalon(){
+  pendingSalonCode='';
+  try{localStorage.removeItem(PENDING_SALON_KEY)}catch(e){}
+}
+/* Legge il codice dal link /s/CODE (native camera), da ?s=CODE e da #s=CODE.
+   Dopo la lettura riporta l'URL alla home: così un reload non riapre il
+   collegamento e le risorse relative restano sul percorso giusto. */
+function captureDeepLink(){
+  var code='';
+  try{
+    var m=String(location.pathname||'').match(/\/s\/([A-Za-z0-9\-_]+)/i);
+    if(m)code=m[1];
+    if(!code&&location.search){
+      var qs=new URLSearchParams(location.search);
+      ['s','salon','code','qr'].some(function(k){var v=qs.get(k);if(v){code=v;return true}return false});
+    }
+    if(!code&&location.hash){
+      var h=String(location.hash||'').replace(/^#\/?/,'');
+      var hm=h.match(/^s\/([A-Za-z0-9\-_]+)/i)||h.match(/^s=([A-Za-z0-9\-_]+)/i);
+      if(hm)code=hm[1];
+    }
+  }catch(e){}
+  code=code?(parseSalonCode(code)||''):'';
+  if(!code)return '';
+  storePendingSalon(code);
+  try{
+    if(location.protocol==='http:'||location.protocol==='https:'){
+      history.replaceState(null,'','/');
+    }
+  }catch(e){}
+  return code;
+}
+function consumePendingSalon(){
+  if(!pendingSalonCode)return Promise.resolve(false);
+  if(mode!=='real'||realRole!=='client'||!sbReady()||!SB.session())return Promise.resolve(false);
+  var code=pendingSalonCode;
+  clearPendingSalon();
+  return realLinkSalon(code,'link').then(function(sa){
+    if(!sa)return false;
+    return flushRemoteSave().then(function(){return sa});
+  });
+}
+function handlePendingSalon(){
+  if(!pendingSalonCode)pendingSalonCode=loadPendingSalon();
+  if(!pendingSalonCode)return Promise.resolve(false);
+  var code=pendingSalonCode;
+  if(mode==='real'&&realRole==='client'&&sbReady()&&SB.session())return consumePendingSalon();
+  if(mode==='real'&&realRole==='salon'){
+    clearPendingSalon();
+    toast(tr('Per collegare il salone «{code}» accedi con un account cliente.',{code:code}),'info');
+    return Promise.resolve(false);
+  }
+  setTimeout(function(){
+    if(mode==='real'&&realRole==='client'&&sbReady()&&SB.session()){consumePendingSalon();return}
+    toast(tr('Accedi come cliente per collegare il salone «{code}».',{code:code}),'info');
+    if(typeof authLoginRole==='function')authLoginRole('client');
+  },700);
+  return Promise.resolve(false);
+}
 function qrFor(code){
   var url=salonUrl(code);
   if(!QRCACHE[url])QRCACHE[url]=qrBuild(url);
@@ -3376,7 +3479,7 @@ function syncBookingToSalon(a){
     if(SB.sendNotify)SB.sendNotify({
       salonCode:code,
       title:tr('📅 Nuova prenotazione'),
-      body:(me.name||tr('Cliente'))+' · '+(a.svName||'')+' · '+a.date+' '+a.time+(a.bookingCode?' · '+a.bookingCode:''),
+      body:(me.name||tr('Cliente'))+' · '+(a.svName||'')+' · '+a.date+' '+a.time+(a.bookingCode?' · '+a.bookingCode:'')+(a.notes?' · 📝 '+String(a.notes).slice(0,80):''),
       kind:'booking'
     });
     refreshLiveBusy(true);
@@ -3676,6 +3779,9 @@ function finishRealAuth(role,profile,after,loginOnly){
        (after) la scheda deve invece aprirsi subito. */
     if(role==='client'&&!after&&curView==='client')showTab('c',clientHomeTab());
     return flushRemoteSave();
+  }).then(function(){
+    if(role==='client')return consumePendingSalon();
+    return false;
   }).catch(function(err){console.warn('OLLOOS · caricamento stato remoto non riuscito',err)});
 }
 function restoreViewFor(role){
@@ -3715,6 +3821,8 @@ function restoreRealSession(){
       restoreViewFor(role);
       if(role==='client')showTab('c',clientHomeTab());
       return flushRemoteSave();
+    }).then(function(){
+      return role==='client'?consumePendingSalon():false;
     });
   }).catch(function(err){
     console.warn('OLLOOS · ripristino sessione non riuscito',err);
@@ -4811,11 +4919,13 @@ function renderAgenda(){
   $('#agendaList').innerHTML=list.map(function(a){
     var c=getCl(a.clientId),s=getSv(a.serviceId),o=getOp(a.operatorId);
     if(!c||!s||!o)return'';
-    var nx=NEXT[a.status],un=unreadFor('salon',c.id);
+    var nx=NEXT[a.status],un=unreadFor('salon',c.id),note=String(a.notes||'').trim(),noteShort=note.length>160?note.slice(0,160)+'…':note;
     return '<div class="arow'+(a.status==='inprogress'?' ip':'')+((a.status==='completed'||a.status==='archived')?' done':'')+'" id="arow-'+a.id+'" data-act="appt-open" data-id="'+a.id+'">'
       +'<span class="chk" data-stop><input type="checkbox" class="row-check" data-id="'+a.id+'"'+(selected.has(a.id)?' checked':'')+' aria-label="'+esc(tr('Seleziona {name}',{name:c.name}))+'"></span>'
       +'<span class="atime">'+a.time+'<small>'+relDay(a.date)+' · '+s.dur+'\u2032</small></span>'
-      +'<span class="awho"><b>'+esc(c.name)+(c.vip?'<span class="vipchip">VIP</span>':'')+'</b><span>'+esc(s.name)+' · <span class="price">'+eur(s.price)+'</span> · '+esc(o.name.split(' ')[0])+' · <span class="bcode">'+esc(a.bookingCode||'')+'</span></span></span>'
+      +'<span class="awho"><b>'+esc(c.name)+(c.vip?'<span class="vipchip">VIP</span>':'')+'</b><span>'+esc(s.name)+' · <span class="price">'+eur(s.price)+'</span> · '+esc(o.name.split(' ')[0])+' · <span class="bcode">'+esc(a.bookingCode||'')+'</span></span>'
+      +(noteShort?'<span class="anote" title="'+esc(note)+'">📝 '+esc(noteShort)+'</span>':'')
+      +'</span>'
       +'<span class="aop"><span class="avatar '+avClass(o.id)+'">'+initials(o.name)+'</span>'+esc(o.name.split(' ')[0])+'</span>'
       +'<span class="pill st-'+a.status+'"><span class="dot"></span>'+STLBL[a.status]+'</span>'
       +'<span class="aacts" data-stop>'
@@ -5189,9 +5299,11 @@ function renderSummary(){
   var el=$('#bkSummary'),btn=$('#bkConfirm');
   var sv=getSv($('#bkService').value),op=getOp($('#bkOperator').value),date=$('#bkDate').value;
   if(!bookSel.slot||!sv||!op||!isLinked()){el.classList.remove('show');btn.disabled=true;return}
+  var noteEl=$('#bkNote'),note=noteEl?String(noteEl.value||'').trim():'';
   el.innerHTML='<div class="bsrow"><span>Servizio</span><b>'+esc(sv.name)+'</b></div>'
     +'<div class="bsrow"><span>Operatore</span><b>'+esc(op.name)+'</b></div>'
     +'<div class="bsrow"><span>Quando</span><b>'+relDay(date)+' · '+bookSel.slot+' ('+sv.dur+'\u2032)</b></div>'
+    +(note?'<div class="bsrow"><span>'+tr('Note')+'</span><b>'+esc(note)+'</b></div>':'')
     +'<div class="bsrow total"><span>Totale · 0% commissioni</span><b>'+eur(sv.price)+'</b></div>';
   el.classList.add('show');btn.disabled=false;
 }
@@ -5211,6 +5323,7 @@ function renderMine(){
     return '<div class="mine-card" id="mine-'+a.id+'"><div class="mine-date"><b>'+d.getDate()+'</b><span>'+relDay(a.date).split(' ')[0]+' · '+a.time+'</span></div>'
       +'<div class="mine-info"><b>'+esc(sv?sv.name:a.svName)+' · '+(sv?eur(sv.price):'')+'</b><span>'+esc(tr('con {op} · {dur} minuti · {salon}',{op:(op?op.name:a.opName),dur:(sv?sv.dur:''),salon:(a.salonName||S.salon.name)}))+'</span>'
       +'<span class="bcode-line">'+tr('Codice: {code}',{code:esc(a.bookingCode||'—')})+'</span>'
+      +(a.notes?'<span class="mnote">📝 '+esc(a.notes)+'</span>':'')
       +(a.status==='pending'?'<span style="color:var(--amber)"><br>⏳ '+tr('In attesa di conferma dal salone')+'</span>':'')
       +'</div>'
       +'<div class="mine-acts"><span class="pill st-'+a.status+'"><span class="dot"></span>'+STLBL[a.status]+'</span>'
@@ -5413,7 +5526,7 @@ function pushSupported(){
 }
 function registerServiceWorker(){
   if(!('serviceWorker' in navigator))return Promise.resolve(null);
-  return navigator.serviceWorker.register('sw.js').then(function(reg){return reg}).catch(function(err){
+  return navigator.serviceWorker.register('/sw.js').then(function(reg){return reg}).catch(function(err){
     console.warn('OLLOOS · service worker non registrato',err);return null;
   });
 }
@@ -6543,11 +6656,13 @@ document.addEventListener('click',function(e){
       var sv=getSv($('#bkService').value),op=getOp($('#bkOperator').value),date=$('#bkDate').value;
       if(!sv||!op){toast('Seleziona servizio e operatore','err');break}
       if(slotsFor(date,op.id,sv.id,null,false).indexOf(bookSel.slot)<0){toast('Slot non più disponibile: scegline un altro','err');renderSlots();break}
-      var na={id:uid(),clientId:DEMO_CLIENT,serviceId:sv.id,operatorId:op.id,date:date,time:bookSel.slot,status:'pending',notes:'',svName:sv.name,opName:op.name,salonName:S.salon.name,salonCode:S.salon.code};
+      var noteEl=$('#bkNote'),note=noteEl?String(noteEl.value||'').trim().slice(0,500):'';
+      var na={id:uid(),clientId:DEMO_CLIENT,serviceId:sv.id,operatorId:op.id,date:date,time:bookSel.slot,status:'pending',notes:note,svName:sv.name,opName:op.name,salonName:S.salon.name,salonCode:S.salon.code};
       na.bookingCode=newBookingCode();
       S.appointments.push(na);
       pushNotif('⏳',tr('Richiesta inviata: {service} {day} alle {time} con {op}. Attendi la conferma del salone.',{service:sv.name,day:relDay(date).toLowerCase(),time:na.time,op:op.name})+' · '+na.bookingCode);
       var slot=bookSel.slot;bookSel.slot=null;
+      if(noteEl){noteEl.value='';var nc=$('#bkNoteCount');if(nc)nc.textContent='0 / 500'}
       save();renderAll();showTab('c','mine');burstAt(el);
       syncBookingToSalon(na);
       toast(tr('Richiesta inviata a {salon}: {service} alle {time}. Ti confermiamo qui.',{salon:S.salon.name,service:sv.name,time:slot})+' · '+na.bookingCode,'ok');
@@ -6611,6 +6726,14 @@ $('#waTemplate').addEventListener('input',renderWaPreview);
 $('#bkService').addEventListener('change',function(){bookSel.slot=null;renderSlots()});
 $('#bkOperator').addEventListener('change',function(){bookSel.slot=null;renderSlots()});
 $('#bkDate').addEventListener('change',function(){fillBookingSelects();bookSel.slot=null;renderSlots()});
+(function(){
+  var el=$('#bkNote');if(!el)return;
+  el.addEventListener('input',function(){
+    var n=String(el.value||'').length,c=$('#bkNoteCount');
+    if(c)c.textContent=n+' / 500';
+    if(typeof renderSummary==='function')renderSummary();
+  });
+})();
 ['clFirstName','clLastName','clPhone'].forEach(function(id){var el=$('#'+id);if(el)el.addEventListener('input',clProfileTouch)});
 
 /* il salone e il cliente riallineano i dati quando tornano sulla scheda */
@@ -6715,13 +6838,25 @@ function aiSeedLogs(){
 }
 aiSeedLogs();
 
+function syncBookingNoteUi(){
+  var el=$('#bkNote');if(!el)return;
+  el.placeholder=tr('Es. allergie, preferenze o richieste particolari');
+  var c=$('#bkNoteCount');if(c)c.textContent=String(el.value||'').length+' / 500';
+}
 document.addEventListener('olloos:locale',function(){
   if(typeof renderAll==='function')renderAll();
   if(typeof renderPrices==='function')renderPrices();
   if(typeof aiSeedLogs==='function')aiSeedLogs();
+  syncBookingNoteUi();
 });
 
 /* init */
+captureDeepLink();
+syncBookingNoteUi();
+(function(){
+  var dl=$('#demoSalonLink');
+  if(dl)dl.textContent=salonUrl('OLLOOS-BRERA-01').replace(/^https?:\/\//,'');
+})();
 ['pointerdown','keydown','touchstart'].forEach(function(ev){
   window.addEventListener(ev,unlockAudio,{once:true,passive:true});
 });
@@ -6739,8 +6874,11 @@ window.addEventListener('resize',function(){if(curView==='salon'&&$('#sp-qr').cl
 if(sbReady())console.info('OLLOOS · Supabase configurato · accessi reali attivi');
 else console.info('OLLOOS · demo locale attiva · configura Supabase per gli accessi reali');
 startRecoveryFlow().then(function(ok){
-  if(!ok&&!recoveryApplied)restoreRealSession();
+  if(!ok&&!recoveryApplied)return restoreRealSession();
+  return false;
+}).then(function(){
   updateAutoSyncPill(false);
+  return handlePendingSalon();
 });
 setTimeout(function(){toast(tr('Salone: «QR & Link» → Scarica QR · PNG, SVG, poster e stampa A4'),'info')},900);
 </script>
