@@ -1127,12 +1127,13 @@ noscript{display:block;padding:2rem;text-align:center;color:var(--amber)}
         <a href="mailto:hello@olloos.app">hello@olloos.app</a>
         <a href="mailto:privacy@olloos.app">privacy@olloos.app</a>
         <span style="color:var(--dim);font-size:.82rem;display:block;padding-top:.3rem">Brera · Milano</span>
-        <button class="linklike" data-act="reset-demo" style="margin-top:.6rem;color:var(--amber)">↺ Ripristina dati demo</button>
+        <button class="linklike" data-act="reset-demo" data-demo-only style="margin-top:.6rem;color:var(--amber)">↺ Ripristina dati demo</button>
       </div>
     </div>
     <div class="lfoot-base">
       <span>© 2026 OLLOOS S.r.l. · P.IVA 12345678901 · Milano</span>
-      <span>Demo · dati salvati nel browser (localStorage)</span>
+      <span data-demo-foot>Demo · dati salvati nel browser (localStorage)</span>
+      <span data-real-foot hidden>Dati sincronizzati sul cloud · account protetto</span>
     </div>
   </footer>
 </div>
@@ -5417,12 +5418,18 @@ function renderSalonIdentity(){
   $('#aiSHead').innerHTML=logoSvg(34)+'<div class="grow"><b>olloos-agent · salon</b><span>Pronto all\u2019uso · dati live</span></div>';
   $('#aiCHead').innerHTML=logoSvg(34)+'<div class="grow"><b>olloos-agent · client</b><span>Pronto all\u2019uso · gratuito</span></div>';
 }
+function syncModeFooter(){
+  var real=mode==='real';
+  $$('[data-demo-foot],[data-demo-only]').forEach(function(e){e.hidden=real});
+  $$('[data-real-foot]').forEach(function(e){e.hidden=!real});
+}
 function renderAll(){
   renderKPIs();renderClosureNotice();renderAgenda();renderTeam();renderHours();renderClients();renderServices();
   renderOperatorFilter();renderAiSelects();renderWaPreview();
   renderLinkState();renderSalonList();renderQueue();fillBookingSelects();renderSlots();renderMine();renderNotifs();renderChatAll();
   renderSalonIdentity();renderProfile();renderClientProfile();renderPrices();renderArchive();updateTitleBadge();
   $$('.modechip').forEach(function(e){e.textContent=mode==='demo'?tr('DEMO'):tr('REALE');e.classList.toggle('real',mode==='real')});
+  syncModeFooter();
   if(curView==='salon'&&$('#sp-qr').classList.contains('active'))drawQR($('#qrCanvas'),240);
   if(vacOpId){var vo=getOp(vacOpId);if(vo&&$('#vacList'))renderVacList(vo);else vacOpId=null}
   if(opHoursOpId){var oho=getOp(opHoursOpId);if(oho&&$('#ophHoursList'))renderOpHoursList(oho);else opHoursOpId=null}
