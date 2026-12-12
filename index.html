@@ -376,6 +376,24 @@ noscript{display:block;padding:2rem;text-align:center;color:var(--amber)}
 .trow.drop-hint{border-color:var(--br);box-shadow:var(--glowB)}
 .svc-dot{width:12px;height:12px;border-radius:4px;flex:none;box-shadow:0 0 8px currentColor}
 .vipchip{font-size:.6rem;font-weight:800;letter-spacing:.08em;color:#04150E;background:var(--gBr);padding:.14rem .5rem;border-radius:99px;margin-left:.4rem;vertical-align:middle}
+.vchip{display:inline-flex;align-items:center;gap:.25rem;font-size:.62rem;font-weight:800;letter-spacing:.04em;color:var(--br2);background:rgba(47,203,132,.12);border:1px solid rgba(47,203,132,.38);padding:.16rem .55rem;border-radius:99px;margin-left:.4rem;vertical-align:middle;white-space:nowrap}
+.vchip.lg{font-size:.78rem;padding:.32rem .8rem;margin-left:0}
+.vchip.off{color:var(--amber);background:rgba(255,180,84,.1);border-color:rgba(255,180,84,.35)}
+.verify-banner{display:flex;align-items:center;gap:.8rem;flex-wrap:wrap;border:1px solid rgba(47,203,132,.32);background:linear-gradient(100deg,rgba(47,203,132,.1),rgba(47,203,132,.02));border-radius:14px;padding:.9rem 1.1rem;margin-bottom:1.1rem}
+.verify-banner.off{border-color:rgba(255,180,84,.32);background:linear-gradient(100deg,rgba(255,180,84,.08),rgba(255,180,84,.01))}
+.verify-banner b{font-family:var(--disp);font-size:1rem}
+.verify-banner span{color:var(--mut);font-size:.82rem}
+.verify-banner .grow{flex:1;min-width:180px}
+.phone-gate-scrim{position:fixed;inset:0;z-index:120;display:flex;align-items:center;justify-content:center;padding:1.1rem;background:rgba(4,7,8,.82);backdrop-filter:blur(10px)}
+.phone-gate{width:min(480px,100%);max-height:92vh;overflow:auto;border-radius:20px;border:1px solid var(--line2);background:linear-gradient(170deg,var(--bg2),var(--bg1));box-shadow:0 30px 80px rgba(0,0,0,.55);padding:1.5rem}
+.phone-gate h3{font-family:var(--disp);font-size:1.3rem;margin-bottom:.45rem}
+.phone-gate p{color:var(--mut);font-size:.85rem;line-height:1.55;margin-bottom:.9rem}
+.phone-gate .grow{flex:1}
+.phone-gate .modal-foot{display:flex;gap:.5rem;flex-wrap:wrap;margin-top:1rem}
+.phone-gate .otp-input{letter-spacing:.35em;text-align:center;font-family:var(--mono);font-size:1.25rem}
+.phone-gate-lock{display:flex;align-items:center;gap:.45rem;font-size:.76rem;color:var(--br2);margin-bottom:1rem}
+.fgroup input[readonly]{opacity:.72;cursor:not-allowed}
+.verify-badge-inline{display:inline-flex;align-items:center;gap:.2rem}
 
 .hours-grid{display:grid;grid-template-columns:1fr 1fr;gap:1.6rem;align-items:start}
 #vacTeamCard{grid-column:1/-1}
@@ -1718,6 +1736,7 @@ noscript{display:block;padding:2rem;text-align:center;color:var(--amber)}
           <button class="btn btn-brand btn-sm" data-act="client-profile-save" id="clProfSave">Salva profilo</button>
         </div>
       </div>
+      <div id="clVerifyBanner"></div>
       <div class="pf-grid">
         <aside class="wa-config pf-side">
           <h3>Come ti vedono</h3>
@@ -1752,7 +1771,7 @@ noscript{display:block;padding:2rem;text-align:center;color:var(--amber)}
             </div>
             <div class="frow2">
               <div class="fgroup"><label for="clEmail">Email di accesso</label><input id="clEmail" type="email" readonly></div>
-              <div class="fgroup"><label for="clPhone">Cellulare / WhatsApp</label><input id="clPhone" type="tel" maxlength="24" autocomplete="tel"></div>
+              <div class="fgroup"><label for="clPhone">Cellulare / WhatsApp</label><input id="clPhone" type="tel" maxlength="24" autocomplete="tel"><span class="fhint" id="clPhoneHint" hidden></span></div>
             </div>
             <span class="fhint">L'email è quella del tuo accesso e non si modifica da qui.</span>
           </div>
@@ -1815,6 +1834,7 @@ noscript{display:block;padding:2rem;text-align:center;color:var(--amber)}
 <script src="/i18n/ai-02.js"></script>
 <script src="/i18n/ai-03.js"></script>
 <script src="/i18n/auth-01.js"></script>
+<script src="/i18n/phone-verify.js"></script>
 <script src="/i18n/legal-01.js"></script>
 <script src="/i18n/locale-ui.js"></script>
 <script src="/config.js"></script>
@@ -3345,6 +3365,7 @@ function renderScanPane(){
   }
 }
 function openScanner(tab){
+  if(phoneGateLocked)return;
   scanState.open=true;scanState.tab=tab||'cam';
   root.innerHTML='<div class="scan-scrim" data-scan-scrim><div class="scan-modal" role="dialog" aria-modal="true" aria-label="Scansiona il QR del salone">'
     +'<div class="scan-head"><span class="sic">📷</span><div class="grow"><b>Scansiona il QR del salone</b><span>'+(mode==='real'?'Codice reale: scheda salone immediata, nessun OTP':'Inquadra il codice privato: collegamento immediato')+'</span></div><button class="ibtn" data-act="overlay-close" aria-label="Chiudi scanner">✕</button></div>'
@@ -3444,7 +3465,8 @@ function profileToUser(p,role){
   return {
     first:p.first_name||'',last:p.last_name||'',email:p.email||'',phone:phone,
     business:p.business_name||'',fixed:p.fixed_phone||'',mobile:p.mobile_phone||'',
-    vat:p.vat_number||'',role:role,photo:p.avatar_url||''
+    vat:p.vat_number||'',role:role,photo:p.avatar_url||'',
+    phoneVerified:!!(p.phone_verified||p.phoneVerified)
   };
 }
 function setRealAccess(role,profile){
@@ -3594,7 +3616,7 @@ function mergeRemoteClient(c){
   var local=getCl(c.id);
   if(!local){S.clients.push(c);return true}
   var changed=false;
-  ['name','phone','email','vip','photo'].forEach(function(k){
+  ['name','phone','email','vip','photo','verified'].forEach(function(k){
     if(c[k]!==undefined&&c[k]!==local[k]){local[k]=c[k];changed=true}
   });
   return changed;
@@ -3786,6 +3808,7 @@ function finishRealAuth(role,profile,after,loginOnly){
   else if(after)after();
   else showView('client');
   if(role==='salon')showTab('s','profile');
+  if(role==='client')maybeOpenPhoneGate(profile);
   remoteSyncReady=false;
   SB.loadState().then(function(st){
     if(stateOlderThanAccount(st,profile,role)){
@@ -3847,6 +3870,7 @@ function restoreRealSession(){
       if(role==='salon')salonAutoAgendaDay();
       restoreViewFor(role);
       if(role==='client')showTab('c',clientHomeTab());
+      if(role==='client')maybeOpenPhoneGate(profile);
       return flushRemoteSave();
     }).then(function(){
       return role==='client'?consumePendingSalon():false;
@@ -3906,11 +3930,11 @@ function openSignup(role,after){
     : authField('Nome','auFirst','text','autocomplete="given-name"')
       +authField('Cognome','auLast','text','autocomplete="family-name"')
       +authField('Email','auEmail','email','autocomplete="email"')
-      +authField('Telefono','auPhone','tel','autocomplete="tel"')
+      +authField('Telefono','auPhone','tel','autocomplete="tel" placeholder="+39 333 123 4567"')
       +authField('Password','auPassword','password','autocomplete="new-password" minlength="6"');
   var html='<div class="modal-head"><h3>'+title+'</h3><button class="ibtn" data-act="overlay-close" aria-label="'+tr('Chiudi')+'">✕</button></div>'
     +'<div class="modal-body"><p style="color:var(--mut);font-size:.86rem;margin:0 0 1rem">'+sub+'</p>'
-    +'<form id="authForm">'+fields+'<div class="auth-note">'+tr('Accesso reale: nessun SMS. Userai email e password.')+'</div>'
+    +'<form id="authForm">'+fields+'<div class="auth-note">'+tr('Dopo la conferma email verificherai il numero con un codice SMS, una sola volta. Poi accederai sempre con email e password.')+'</div>'
     +'<div class="modal-foot">'+(existing?'<button type="button" class="btn btn-ghost btn-sm" data-act="auth-login">'+tr('Accedi')+'</button>':'')
     +'<button type="button" class="btn btn-ghost btn-sm" data-act="overlay-close">'+tr('Annulla')+'</button>'
     +'<button type="submit" class="btn btn-brand btn-sm">'+tr('Registrati')+'</button></div></form></div>';
@@ -3992,42 +4016,193 @@ function authRealLogin(e){
     if(btn)btn.disabled=false;
   });
 }
-function authSendOtp(){
-  if(!signupState)return;
-  signupState.otp=String(Math.floor(100000+Math.random()*900000));
-  authRenderOtp();
+/* ---------- verifica telefono (OTP SMS Supabase) ----------
+   La verifica è richiesta una sola volta, subito dopo la registrazione
+   (o al primo accesso di un account non ancora verificato). Dopo la
+   conferma il cliente entra sempre con email + password. Il flag
+   phone_verified è deciso dal server: qui leggiamo solo il profilo. */
+var phoneGateLocked=false, phoneGateState=null, phoneAuthAvailable=null;
+
+function phoneAuthCheck(){
+  if(typeof SB==='undefined'||typeof SB.phoneAuthEnabled!=='function')return Promise.resolve(false);
+  return SB.phoneAuthEnabled().then(function(on){
+    phoneAuthAvailable=!!on;return phoneAuthAvailable;
+  }).catch(function(){phoneAuthAvailable=false;return false});
 }
-function authRenderOtp(){
-  var isSalon=signupState.role==='salon';
-  var label=isSalon?tr('Cellulare da verificare'):tr('Telefono da verificare');
-  var html='<div class="modal-head"><h3>'+tr('Verifica OTP')+'</h3><button class="ibtn" data-act="overlay-close" aria-label="'+tr('Chiudi')+'">✕</button></div>'
-    +'<div class="modal-body"><p style="color:var(--mut);font-size:.86rem;margin:0 0 .8rem">'+tr('Abbiamo inviato un codice a {phone}',{phone:esc(signupState.phone||'')})+'</p>'
-    +'<div class="otphint">'+tr('Codice demo (simulazione SMS): {code}',{code:signupState.otp})+'</div>'
-    +'<div class="fgroup"><label for="authOtp">'+label+'</label><input class="otp-input" id="authOtp" maxlength="6" inputmode="numeric" placeholder="••••••" autocomplete="off"></div>'
-    +'<div class="modal-foot"><button class="btn btn-ghost btn-sm" data-act="auth-back">'+tr('Indietro')+'</button>'
-    +'<button class="btn btn-ghost btn-sm" data-act="auth-resend">'+tr('Invia di nuovo')+'</button>'
-    +'<button class="btn btn-brand btn-sm" data-act="auth-verify">'+tr('Verifica')+'</button></div></div>';
-  openModal(html);
-  var inp=$('#authOtp');if(inp){inp.focus();inp.addEventListener('keydown',function(ev){if(ev.key==='Enter'){ev.preventDefault();authVerify()}})}
+function clientPhoneVerified(){
+  var u=authUser('client');
+  return !!(u&&u.phoneVerified);
 }
-function authBack(){
-  var st=signupState;
-  if(!st)return;
-  if(st.loginOnly)openLoginChooser();else openSignup(st.role,st.after);
+function normalizePhoneE164(raw){
+  var s=String(raw==null?'':raw).trim();
+  var digits=s.replace(/\D/g,'');
+  if(!digits)return '';
+  if(s.charAt(0)==='+')return '+'+digits;
+  if(digits.slice(0,2)==='00')return '+'+digits.slice(2);
+  if(digits.slice(0,2)==='39'&&digits.length>=11)return '+'+digits;
+  return '+39'+digits;
 }
-function authVerify(){
-  if(!signupState)return;
-  var inp=$('#authOtp'),code=inp?inp.value.trim():'';
-  if(code!==signupState.otp){toast(tr('Codice OTP non corretto. Riprova.'),'err');if(inp){inp.value='';inp.focus()}return}
-  var role=signupState.role,d=signupState.data||authUser(role)||{},phone=signupState.phone||d.phone||d.mobile||'';
+function maskPhone(p){
+  var s=String(p||'');
+  if(s.length<=5)return s;
+  return s.slice(0,3)+'•••'+s.slice(-4);
+}
+function phoneErrText(err){
+  var code=err&&err.code;
+  if(code==='otp_rate_limited')return tr('Troppi tentativi: attendi qualche minuto e riprova.');
+  if(code==='otp_invalid')return tr('Codice non corretto o scaduto. Riprova.');
+  if(code==='phone_provider_disabled')return tr('La verifica via SMS non è disponibile in questo momento. Riprova più tardi.');
+  if(code==='phone_send_failed')return tr('Invio SMS non riuscito. Controlla il numero e riprova.');
+  return (err&&err.message)||tr('Verifica del numero non riuscita.');
+}
+function maybeOpenPhoneGate(profile){
+  if(!profile||profile.role!=='client')return Promise.resolve(false);
+  if(profile.phone_verified)return Promise.resolve(false);
+  if(mode!=='real'||!sbReady()||!SB.session())return Promise.resolve(false);
+  return phoneAuthCheck().then(function(on){
+    if(!on)return false;
+    openPhoneGate(profile);
+    return true;
+  });
+}
+function openPhoneGate(profile){
+  if(typeof profile==='string')profile={phone:profile};
+  if(phoneGateLocked)return;
+  var u=authUser('client')||{};
+  var prefill=String((profile&&profile.phone)||u.phone||'').trim();
+  phoneGateState={profile:profile||null,phone:normalizePhoneE164(prefill),step:'phone',busy:false};
+  phoneGateLocked=true;
+  renderPhoneGatePhone('');
+}
+function phoneGateShell(inner){
+  root.innerHTML='<div class="phone-gate-scrim" data-phone-gate><div class="phone-gate" role="dialog" aria-modal="true" aria-label="'+esc(tr('Verifica il tuo numero'))+'">'+inner+'</div></div>';
+}
+function renderPhoneGatePhone(msg){
+  var st=phoneGateState;if(!st)return;
+  st.step='phone';st.busy=false;
+  phoneGateShell('<div class="phone-gate-lock">🔒 '+esc(tr('Verifica obbligatoria per proteggere il tuo account'))+'</div>'
+    +'<h3>'+esc(tr('Verifica il tuo numero'))+'</h3>'
+    +'<p>'+esc(tr('Inserisci il tuo cellulare: riceverai un codice SMS. La verifica avviene una sola volta, poi accedi sempre con email e password.'))+'</p>'
+    +(msg?'<div class="otphint">'+esc(msg)+'</div>':'')
+    +'<div class="fgroup"><label for="pgPhone">'+esc(tr('Numero di cellulare'))+'</label><input id="pgPhone" type="tel" inputmode="tel" autocomplete="tel" placeholder="+39 333 123 4567" value="'+esc(st.phone)+'"></div>'
+    +'<div class="modal-foot"><button type="button" class="btn btn-ghost btn-sm" data-act="phone-gate-logout">'+esc(tr('Esci'))+'</button>'
+    +'<button type="button" class="btn btn-brand btn-sm grow" data-act="phone-gate-send">'+esc(tr('Invia codice SMS'))+'</button></div>');
+  var inp=$('#pgPhone');
+  if(inp){inp.focus();inp.addEventListener('keydown',function(e){if(e.key==='Enter'){e.preventDefault();phoneGateSend()}})}
+}
+function renderPhoneGateCode(msg){
+  var st=phoneGateState;if(!st)return;
+  st.step='code';st.busy=false;
+  phoneGateShell('<div class="phone-gate-lock">🔒 '+esc(tr('Codice inviato via SMS'))+'</div>'
+    +'<h3>'+esc(tr('Inserisci il codice'))+'</h3>'
+    +'<p>'+esc(tr('Abbiamo inviato un codice a {phone}. Inseriscilo per confermare il numero.',{phone:maskPhone(st.phone)}))+'</p>'
+    +(msg?'<div class="otphint">'+esc(msg)+'</div>':'')
+    +'<div class="fgroup"><label for="pgOtp">'+esc(tr('Codice SMS'))+'</label><input class="otp-input" id="pgOtp" type="text" inputmode="numeric" maxlength="6" autocomplete="one-time-code" placeholder="••••••"></div>'
+    +'<div class="modal-foot"><button type="button" class="btn btn-ghost btn-sm" data-act="phone-gate-back">'+esc(tr('Cambia numero'))+'</button>'
+    +'<button type="button" class="btn btn-ghost btn-sm" data-act="phone-gate-resend">'+esc(tr('Invia di nuovo'))+'</button>'
+    +'<button type="button" class="btn btn-brand btn-sm" data-act="phone-gate-verify">'+esc(tr('Verifica'))+'</button></div>');
+  var inp=$('#pgOtp');
+  if(inp){
+    inp.focus();
+    inp.addEventListener('input',function(){inp.value=inp.value.replace(/\D/g,'').slice(0,6)});
+    inp.addEventListener('keydown',function(e){if(e.key==='Enter'){e.preventDefault();phoneGateVerify()}});
+  }
+}
+function phoneGateBusy(on,label){
+  var st=phoneGateState;if(!st)return;
+  st.busy=!!on;
+  $$('[data-phone-gate] button').forEach(function(b){b.disabled=!!on});
+  if(label){
+    var target=st.step==='code'?$('[data-act="phone-gate-verify"]'):$('[data-act="phone-gate-send"]');
+    if(target)target.textContent=label;
+  }
+}
+function phoneGateSend(){
+  var st=phoneGateState;if(!st||st.busy)return;
+  var inp=$('#pgPhone');
+  var phone=normalizePhoneE164(inp?inp.value:st.phone);
+  var digits=phone.replace(/\D/g,'');
+  if(digits.length<8||digits.length>15){
+    renderPhoneGatePhone(tr('Numero non valido: inserisci il cellulare con il prefisso internazionale.'));
+    return;
+  }
+  st.phone=phone;
+  phoneGateBusy(true,tr('Invio…'));
+  SB.requestPhoneOtp(phone).then(function(){
+    phoneAuthAvailable=true;
+    renderPhoneGateCode('');
+    toast(tr('Codice inviato via SMS'),'info');
+  }).catch(function(err){
+    renderPhoneGatePhone(phoneErrText(err));
+    phoneGateBusy(false);
+  });
+}
+function phoneGateResend(){
+  var st=phoneGateState;if(!st||st.busy)return;
+  phoneGateBusy(true,tr('Invio…'));
+  SB.requestPhoneOtp(st.phone).then(function(){
+    renderPhoneGateCode(tr('Codice inviato di nuovo.'));
+    toast(tr('Codice inviato di nuovo.'),'info');
+  }).catch(function(err){
+    renderPhoneGateCode(phoneErrText(err));
+    phoneGateBusy(false);
+  });
+}
+function phoneGateVerify(){
+  var st=phoneGateState;if(!st||st.busy)return;
+  var inp=$('#pgOtp'),token=inp?String(inp.value||'').replace(/\D/g,''):'';
+  if(token.length<4){renderPhoneGateCode(tr('Inserisci il codice ricevuto via SMS.'));return}
+  phoneGateBusy(true,tr('Verifica…'));
+  SB.verifyPhoneOtp(st.phone,token).then(function(){
+    phoneGateFinish();
+  }).catch(function(err){
+    renderPhoneGateCode(phoneErrText(err));
+    phoneGateBusy(false);
+  });
+}
+function phoneGateBack(){
+  var st=phoneGateState;if(!st||st.busy)return;
+  renderPhoneGatePhone('');
+}
+function phoneGateLogout(){
+  phoneGateLocked=false;phoneGateState=null;
+  closeOverlays(true);
+  authLogout('client');
+}
+function phoneGateFinish(){
+  var st=phoneGateState;
+  var phone=st?st.phone:'';
+  phoneGateLocked=false;phoneGateState=null;
+  closeOverlays(true);
   var a=authLoad();
-  a[role]={verified:true,real:false,first:d.first||'',last:d.last||'',email:d.email||'',phone:phone,business:d.business||'',fixed:d.fixed||'',mobile:d.mobile||'',vat:d.vat||'',ts:Date.now()};
-  authSave(a);
-  switchMode('real');
-  var after=signupState.after,loginOnly=!!signupState.loginOnly;signupState=null;
-  closeOverlays();
-  if(role==='client'){authApplyClient(a[role]);toast(loginOnly?tr('Accesso verificato: bentornato nel portale cliente.'):tr('Registrazione verificata: benvenuto nel portale cliente.'),'ok');if(after)after();else showView('client')}
-  else{authApplySalon(a[role]);toast(loginOnly?tr('Accesso verificato: bentornato nel salone.'):tr('Registrazione verificata: completa il profilo attività.'),'ok');showView('salon');showTab('s','profile')}
+  if(a.client){a.client.phone=phone;a.client.phoneVerified=true;a.client.ts=Date.now();authSave(a)}
+  var c=getCl(DEMO_CLIENT);
+  if(c){c.phone=phone;c.verified=true}
+  save();
+  toast(tr('Numero verificato: il tuo account è protetto.'),'ok');
+  var refresh=function(){
+    renderAll();
+    if(typeof renderClientProfile==='function')renderClientProfile();
+    syncProfileToSalons();
+  };
+  if(typeof SB.getProfile==='function'){
+    SB.getProfile().then(function(p){
+      if(p&&p.phone){
+        var aa=authLoad();
+        if(aa.client){aa.client.phone=p.phone;aa.client.phoneVerified=!!p.phone_verified;authSave(aa)}
+        if(typeof authApplyClient==='function')authApplyClient(aa.client||authUser('client'));
+      }
+      refresh();
+    }).catch(refresh);
+  }else refresh();
+}
+function phoneGateOpenFromBanner(){
+  var u=authUser('client')||{};
+  if(u.phoneVerified){toast(tr('Il tuo numero è verificato.'),'info');return}
+  phoneAuthCheck().then(function(on){
+    if(!on){toast(tr('La verifica del numero non è attiva. Puoi continuare con email e password.'),'info');return}
+    openPhoneGate(u);
+  });
 }
 function authLogin(){openLoginChooser()}
 function openLoginChooser(){
@@ -4128,6 +4303,7 @@ function authApplyClient(u){
   if(!c){c={id:DEMO_CLIENT,name:'',phone:'',email:'',vip:false};S.clients.push(c)}
   c.name=(u.first+' '+u.last).trim()||c.name;
   c.phone=u.phone||c.phone;c.email=u.email||c.email;
+  c.verified=!!u.phoneVerified;
   if(u.photo)c.photo=u.photo;
   save();renderAll();aiSeedLogs();
 }
@@ -4154,14 +4330,17 @@ function authLogout(role){
     var other=role==='client'?'salon':'client';
     if(!(a[other]&&a[other].verified))switchMode('demo');
   }
-  closeOverlays();showView('landing');toast(tr('Accesso chiuso.'),'info');
+  closeOverlays(true);showView('landing');toast(tr('Accesso chiuso.'),'info');
 }
 
 /* ---------- overlays ---------- */
 var root=$('#overlayRoot');
 var vacOpId=null;
 var opHoursOpId=null;
-function closeOverlays(){scanStopAll();root.innerHTML='';vacOpId=null;opHoursOpId=null}
+function closeOverlays(force){
+  if(phoneGateLocked&&!force)return;
+  scanStopAll();root.innerHTML='';vacOpId=null;opHoursOpId=null;
+}
 function closeMobileNav(){
   $$('.lnav.menu-open').forEach(function(n){n.classList.remove('menu-open')});
   $$('[data-act="mobile-nav-toggle"]').forEach(function(b){b.setAttribute('aria-expanded','false')});
@@ -4171,11 +4350,13 @@ function closeAppNav(){
   $$('[data-act="appnav-toggle"]').forEach(function(b){b.setAttribute('aria-expanded','false')});
 }
 function openModal(html,wide){
+  if(phoneGateLocked)return;
   scanStopAll();
   root.innerHTML='<div class="scrim" data-scrim><div class="modal'+(wide?' wide':'')+'" role="dialog" aria-modal="true">'+html+'</div></div>';
   root.querySelector('[data-scrim]').addEventListener('click',function(e){if(e.target.hasAttribute('data-scrim'))closeOverlays()});
 }
 function openDrawer(html){
+  if(phoneGateLocked)return;
   scanStopAll();
   root.innerHTML='<div class="drawer-scrim" data-scrim></div><aside class="drawer" role="dialog" aria-modal="true">'+html+'</aside>';
   root.querySelector('[data-scrim]').addEventListener('click',closeOverlays);
@@ -4580,6 +4761,19 @@ function clProfPreview(){
   if($('#clProfPreviewName'))$('#clProfPreviewName').textContent=name;
   if($('#clProfPreviewEmail'))$('#clProfPreviewEmail').textContent=(CLP&&CLP.email)||'—';
 }
+function renderClientVerifyBanner(){
+  var el=$('#clVerifyBanner');if(!el)return;
+  if(mode!=='real'||realRole!=='client'||!sbReady()||!SB.session()){el.innerHTML='';return}
+  var u=authUser('client')||{};
+  var phone=String(u.phone||(CLP&&CLP.phone)||'').trim();
+  if(u.phoneVerified){
+    el.innerHTML='<div class="verify-banner"><span class="vchip lg">✓ '+esc(tr('Cliente verificato'))+'</span>'
+      +'<div class="grow"><b>'+esc(tr('Numero verificato'))+'</b><span>'+esc(phone||'—')+' · '+esc(tr('Il tuo account è protetto.'))+'</span></div></div>';
+    return;
+  }
+  el.innerHTML='<div class="verify-banner off"><div class="grow"><b>'+esc(tr('Numero non ancora verificato'))+'</b><span>'+esc(tr('Verifica il numero per prenotare: è richiesto una sola volta.'))+'</span></div>'
+    +'<button type="button" class="btn btn-brand btn-sm" data-act="phone-gate-open">'+esc(tr('Verifica ora'))+'</button></div>';
+}
 function renderClientProfile(){
   if(!CLP||!clProfileDirty)CLP=clientProfileData();
   var map={clFirstName:'first',clLastName:'last',clPhone:'phone'};
@@ -4588,7 +4782,14 @@ function renderClientProfile(){
     if(el&&el.value!==(CLP[map[id]]||''))el.value=CLP[map[id]]||'';
   });
   var em=$('#clEmail');if(em)em.value=CLP.email||'';
+  var u=authUser('client')||{};
+  var locked=!!(mode==='real'&&realRole==='client'&&u.phoneVerified);
+  var ph=$('#clPhone');
+  if(ph){ph.readOnly=locked;ph.title=locked?tr('Il numero verificato non si può modificare da qui.'):''}
+  var hint=$('#clPhoneHint');
+  if(hint){hint.hidden=!locked;hint.textContent=locked?tr('Numero verificato: non modificabile da qui.'):''}
   clProfPreview();
+  renderClientVerifyBanner();
   var pill=$('#clProfDirtyPill');if(pill)pill.hidden=!clProfileDirty;
   $$('[data-act="client-profile-save"]').forEach(function(b){b.disabled=!clProfileDirty});
 }
@@ -4627,6 +4828,9 @@ function handleClientPhotoFile(file){
 function saveClientProfile(srcEl){
   if(!CLP)CLP=clientProfileData();
   var first=String(CLP.first||'').trim(),last=String(CLP.last||'').trim(),phone=String(CLP.phone||'').trim();
+  var au=authUser('client')||{};
+  var verifiedLock=mode==='real'&&realRole==='client'&&!!au.phoneVerified;
+  if(verifiedLock)phone=String(au.phone||phone);
   if(!first){toast('Il nome è obbligatorio.','err');var n=$('#clFirstName');if(n)n.focus();return}
   var c=getCl(DEMO_CLIENT);
   if(!c){c={id:DEMO_CLIENT,name:'',phone:'',email:'',vip:false};S.clients.push(c)}
@@ -4689,7 +4893,8 @@ function syncProfileToSalons(){
     name:String(c.name||((u.first||'')+' '+(u.last||'')).trim()||''),
     phone:String(c.phone||u.phone||''),
     email:String(c.email||u.email||''),
-    photo:c.photo||u.photo||''
+    photo:c.photo||u.photo||'',
+    verified:!!u.phoneVerified
   };
   if(!profile.name&&!profile.phone&&!profile.email&&!profile.photo)return Promise.resolve(false);
   var codes=linkedSalonCodes();
@@ -4803,7 +5008,7 @@ function renderThreadList(){
     if(prev.length>44)prev=prev.slice(0,44)+'…';
     return '<button class="thread-item'+(c.id===chatSel?' on':'')+'" data-act="thread-select" data-id="'+c.id+'">'
       +clientAvatarHtml(c,36,10,'.72rem')
-      +'<span class="tinfo"><b>'+esc(c.name)+(c.vip?'<span class="vipchip">VIP</span>':'')+'</b><span class="tprev">'+esc(prev)+'</span></span>'
+      +'<span class="tinfo"><b>'+esc(c.name)+(c.vip?'<span class="vipchip">VIP</span>':'')+(c.verified?'<span class="vchip">✓ '+esc(tr('Verificato'))+'</span>':'')+'</b><span class="tprev">'+esc(prev)+'</span></span>'
       +'<span class="tmeta2">'+(lm?'<span class="ttime">'+timeAgo(lm.ts)+'</span>':'')+(un?'<span class="thread-unread">'+un+'</span>':'')+'</span></button>';
   }).join('')||'<div class="empty" style="padding:1.4rem"><p style="margin:0">Nessun cliente trovato.</p></div>';
 }
@@ -4812,7 +5017,7 @@ function salonHeadHtml(c){
   var nextAp=S.appointments.filter(function(a){return a.clientId===c.id&&a.date>=todayStr()&&['pending','confirmed','inprogress'].indexOf(a.status)>=0}).sort(function(a,b){return a.date===b.date?s2m(a.time)-s2m(b.time):(a.date<b.date?-1:1)})[0];
   var sub=esc(c.phone)+(nextAp?' · '+tr('prossimo: ')+relDay(nextAp.date)+' '+nextAp.time:'');
   return clientAvatarHtml(c,36,10,'.72rem')
-    +'<div class="grow"><b>'+esc(c.name)+(c.vip?'<span class="vipchip">VIP</span>':'')+'</b><span style="color:var(--mut)">'+sub+'</span></div>'
+    +'<div class="grow"><b>'+esc(c.name)+(c.vip?'<span class="vipchip">VIP</span>':'')+(c.verified?'<span class="vchip" title="'+esc(tr('Telefono verificato'))+'">✓ '+esc(tr('Verificato'))+'</span>':'')+'</b><span style="color:var(--mut)">'+sub+'</span></div>'
     +'<span class="hacts"><button class="ibtn" data-act="cl-edit" data-id="'+c.id+'" aria-label="Scheda cliente">✎</button><button class="ibtn" data-act="new-appt-for" data-id="'+c.id+'" aria-label="Nuovo appuntamento">📅</button></span>';
 }
 function renderSalonChat(){
@@ -5093,7 +5298,7 @@ function renderClients(){
   $('#clientList').innerHTML=list.map(function(c){
     var st=clientStats(c.id),un=unreadFor('salon',c.id);
     return '<div class="trow">'+clientAvatarHtml(c,38,11,'.78rem')
-      +'<div><b>'+esc(c.name)+(c.vip?'<span class="vipchip">VIP</span>':'')+'</b><span class="sub">'+esc(c.phone)+(c.email?' · '+esc(c.email):'')+'</span></div>'
+      +'<div><b>'+esc(c.name)+(c.vip?'<span class="vipchip">VIP</span>':'')+(c.verified?'<span class="vchip" title="'+esc(tr('Telefono verificato'))+'">✓ '+esc(tr('Verificato'))+'</span>':'')+'</b><span class="sub">'+esc(c.phone)+(c.email?' · '+esc(c.email):'')+'</span></div>'
       +'<div class="num">'+st.n+'<small>'+esc(tr('visite · {price}',{price:eur(st.spend)}))+'</small></div>'
       +'<span class="aacts"><button class="ibtn w" data-act="client-chat" data-id="'+c.id+'" aria-label="'+esc(tr('Chat con {name}',{name:c.name}))+'" style="position:relative">💬'+(un?'<span class="nbadge" style="position:absolute;top:-7px;right:-7px;min-width:15px;height:15px;font-size:.58rem">'+un+'</span>':'')+'</button><button class="ibtn" data-act="cl-vip" data-id="'+c.id+'" aria-label="Toggle VIP">★</button><button class="ibtn" data-act="cl-edit" data-id="'+c.id+'" aria-label="Modifica">✎</button><button class="ibtn danger" data-act="cl-del" data-id="'+c.id+'" aria-label="Elimina">🗑</button></span></div>';
   }).join('')||'<div class="empty"><span class="eic">🗂</span><b>Nessun cliente trovato</b><p>Prova un\u2019altra ricerca o aggiungi un nuovo cliente.</p><button class="btn btn-brand btn-sm" data-act="new-cl">＋ Nuovo Cliente</button></div>';
@@ -6013,12 +6218,16 @@ function openOpHoursModal(opId){
 }
 function openClForm(existing){
   var c=existing||{name:'',phone:'',email:''};
+  var locked=!!(existing&&existing.verified);
   personForm(existing?'Modifica Cliente':'Nuovo Cliente',
-    '<div class="fgroup"><label>Nome e cognome</label><input id="fmName" required value="'+esc(c.name)+'"></div>'
-    +'<div class="fgroup"><label>Telefono</label><input id="fmPhone" required value="'+esc(c.phone)+'"></div>'
+    (locked?'<div class="verify-banner"><span class="vchip lg">✓ '+esc(tr('Cliente verificato'))+'</span><div class="grow"><span>'+esc(c.phone)+' · '+esc(tr('Numero verificato dal cliente.'))+'</span></div></div>':'')
+    +'<div class="fgroup"><label>Nome e cognome</label><input id="fmName" required value="'+esc(c.name)+'"></div>'
+    +'<div class="fgroup"><label>Telefono</label><input id="fmPhone" required value="'+esc(c.phone)+'"'+(locked?' readonly':'')+'></div>'
+    +(locked?'<span class="fhint">'+esc(tr('Numero verificato dal cliente: non modificabile.'))+'</span>':'')
     +'<div class="fgroup"><label>Email (facoltativa)</label><input id="fmEmail" type="email" value="'+esc(c.email||'')+'"></div>',
     function(){
       var name=$('#fmName').value.trim(),phone=$('#fmPhone').value.trim(),email=$('#fmEmail').value.trim();
+      if(locked&&existing)phone=existing.phone;
       if(!name||!phone){toast('Nome e telefono sono obbligatori','err');return}
       if(existing){existing.name=name;existing.phone=phone;existing.email=email}
       else S.clients.push({id:uid(),name:name,phone:phone,email:email,vip:false});
@@ -6364,9 +6573,12 @@ document.addEventListener('click',function(e){
       el.setAttribute('aria-expanded',aopen?'true':'false');
       break;
     }
-    case 'auth-verify':authVerify();break;
-    case 'auth-back':authBack();break;
-    case 'auth-resend':authSendOtp();break;
+    case 'phone-gate-send':phoneGateSend();break;
+    case 'phone-gate-verify':phoneGateVerify();break;
+    case 'phone-gate-resend':phoneGateResend();break;
+    case 'phone-gate-back':phoneGateBack();break;
+    case 'phone-gate-logout':phoneGateLogout();break;
+    case 'phone-gate-open':phoneGateOpenFromBanner();break;
     case 'auth-login':authLogin();break;
     case 'auth-login-open':openLoginChooser();break;
     case 'auth-login-role':authLoginRole(el.getAttribute('data-role'));break;
@@ -6705,6 +6917,11 @@ document.addEventListener('click',function(e){
       fillBookingSelects();bookSel.slot=null;renderSlots();break}
     case 'book-confirm':{
       if(!isLinked()){toast('Collega prima il salone: premi «📷 Scansiona QR»','err');openScanner('cam');break}
+      if(mode==='real'&&realRole==='client'&&phoneAuthAvailable===true&&!clientPhoneVerified()){
+        openPhoneGate(authUser('client'));
+        toast(tr('Per prenotare devi prima verificare il numero di telefono.'),'err');
+        break;
+      }
       if(!bookSel.slot){toast(tr('Scegli un orario libero dall’elenco prima di confermare.'),'err');renderSlots();break}
       var sv=getSv($('#bkService').value),op=getOp($('#bkOperator').value),date=$('#bkDate').value;
       if(!sv||!op){toast('Seleziona servizio e operatore','err');break}
@@ -6905,6 +7122,7 @@ document.addEventListener('olloos:locale',function(){
 
 /* init */
 captureDeepLink();
+if(sbReady())phoneAuthCheck();
 syncBookingNoteUi();
 (function(){
   var dl=$('#demoSalonLink');

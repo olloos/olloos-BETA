@@ -6,6 +6,13 @@ Data: 12/12/2026 · Commit analizzato: `6b34c8d` · Live: https://olloosbeta.ver
 > prenotazioni, override nella scheda pubblica, disponibilità per saloni
 > normalizzati, PWA installabile (manifest + icone) e nota beta sui prezzi.
 > Restano da applicare le istruzioni SQL di `supabase/phase1.sql` su Supabase.
+>
+> **Stato Fase 2 (12/12/2026):** implementata la verifica una tantum del
+> cellulare cliente via OTP SMS Supabase, con badge **Cliente verificato**
+> lato cliente e salone. `profiles.phone_verified` è derivato lato server da
+> `auth.users.phone_confirmed_at`. Il gate si attiva solo con provider Phone
+> abilitato (`external.phone = true`). Eseguire `supabase/phase2.sql` e
+> configurare Twilio per inviare SMS reali.
 
 ---
 
@@ -16,8 +23,8 @@ Data: 12/12/2026 · Commit analizzato: `6b34c8d` · Live: https://olloosbeta.ver
 | Architettura | SPA statica, un solo `index.html` (~436 KB), nessun framework/bundler |
 | Viste | 3: Landing pubblica, Control Room Salone, Portale Cliente |
 | Pannelli UI | 17 |
-| Azioni UI | 120 |
-| Lingue | IT, EN, FR, ES, PT, DE, AR (RTL) — 1084 chiavi, 0 mancanti |
+| Azioni UI | 125 |
+| Lingue | IT, EN, FR, ES, PT, DE, AR (RTL) — 1134 chiavi, 0 mancanti |
 | Backend | Supabase (Postgres + Auth + RLS) |
 | Tabelle | 13 |
 | Policy RLS | 37 |
@@ -55,13 +62,14 @@ Data: 12/12/2026 · Commit analizzato: `6b34c8d` · Live: https://olloosbeta.ver
 - **Timer banner** live sull'appuntamento in corso/ prossimo.
 - **Notifiche** push.
 - **Chat con il salone**.
-- **Profilo cliente**: dati, foto.
+- **Profilo cliente**: dati, foto, badge **Cliente verificato**, numero verificato bloccato in modifica.
 - **AI agent cliente** gratuito.
-- **Demo cliente** separata, con OTP simulato.
+- **Demo cliente** separata, senza registrazione né OTP.
 
 ### 2.3 Piattaforma / sicurezza
 
 - Auth email+password Supabase, verifica email, recupero password, ruoli `client`/`salon` immutabili.
+- Verifica una tantum del cellulare cliente via OTP SMS; `phone_verified` derivato lato server, badge condiviso cliente/salone.
 - Isolamento account via RLS (37 policy): un cliente non vede dati di altri clienti.
 - Sync stato su cloud, RPC atomiche per prenotazioni, chat, stato salone.
 - Codice salone preservato ad ogni update (`save_salon_state`).
@@ -81,10 +89,11 @@ Data: 12/12/2026 · Commit analizzato: `6b34c8d` · Live: https://olloosbeta.ver
 | --- | --- | --- |
 | **Pagamenti / abbonamenti** | Assenti. Nessun checkout, piano attivo, fattura, disdetta. La pagina prezzi promette “30 giorni gratis” e disdetta dalla Control Room. | Non si può monetizzare né rispettare quanto promesso. |
 | **Promemoria automatici** | Assenti. Nessun cron/scheduler: le notifiche partono solo su eventi. | No-show elevati, clienti dimenticano gli appuntamenti. |
-| **Validazione prenotazione lato server** | Parziale: `push_appointment_to_salon` verifica servizio/operatore/sovrapposizione, ma **non** orari salone, giorno chiuso, chiusure/ferie, turni operatore, override, lead time, date passate. | Un client con chiamata diretta può prenotare fuori orario o in ferie. |
+| **Validazione prenotazione lato server** | Implementata in `phase1.sql`: `push_appointment_to_salon` verifica data passata, giorno chiuso, chiusure/ferie, turni e override operatore, orari salone, lead time e sovrapposizione. **Da applicare su Supabase.** | Finché lo script non è eseguito, le regole restano solo lato interfaccia. |
 | **Ruoli staff / permessi** | Solo owner. Nessun account receptionist/operatore con permessi limitati. Nessun audit log. | Non utilizzabile da saloni con più persone. |
 | **Gestione account** | Manca cancellazione account self-service (diritto all'oblio), export completo dati, cambio email/password in-app. | Rischio GDPR e supporto manuale. |
-| **PWA installabile** | Manca `manifest.json`, icone maskable, `apple-touch-icon`, prompt install, fallback offline. | Su mobile resta “sito web”, non app. |
+| **PWA installabile** | Implementata: `manifest.json`, icone 192/512/maskable/apple-touch, prompt install. | — |
+| **Verifica cellulare cliente** | Implementata lato app (gate OTP Supabase, badge, numero bloccato). Richiede provider Phone/Twilio attivo e `supabase/phase2.sql`. | Con provider spento il gate resta disattivato: nessun blocco ma nessuna verifica reale. |
 | **Realtime** | Polling ogni 4 secondi. | Chat/agenda non istantanee, carico API. |
 | **Consegna reale push/email** | Mai verificata su dispositivi reali e dominio Resend non verificato. | Notifiche potenzialmente mute in produzione. |
 
@@ -94,7 +103,7 @@ Data: 12/12/2026 · Commit analizzato: `6b34c8d` · Live: https://olloosbeta.ver
 - **Lista d'attesa** e riempimento slot liberati.
 - **No-show**: gestione, deposito/caparra, politica di cancellazione configurabile.
 - **Calendario esterno**: feed ICS, download `.ics`, Google Calendar.
-- **SMS / WhatsApp Business API** (oggi solo push + email).
+- **SMS / WhatsApp Business API** (oggi solo verifica OTP via SMS + push + email).
 - **Analytics salone**: occupazione, no-show rate, fatturato, servizi top, retention. Oggi solo KPI base.
 - **Backup / export periodico** e restore.
 - **Email brandizzate** con dominio verificato.
@@ -114,15 +123,15 @@ Data: 12/12/2026 · Commit analizzato: `6b34c8d` · Live: https://olloosbeta.ver
 
 ## 4. Rischi tecnici puntuali trovati nel codice
 
-1. **`get_salon_by_code` — ramo normalizzato**: se il salone è nelle tabelle `salons/operators`, gli operatori restituiti **non includono `overrides`** (e `socials` arriva solo dal JSON). Gli override per giorno si perdono.
-2. **`get_salon_availability`**: legge **solo** `user_states`. Con salone normalizzato risponde `not_found` → il cliente non vede occupazione/slot.
-3. **Prenotazione non validata sugli orari**: vedi P0. È il buco funzionale più grave.
+1. **`get_salon_by_code` — ramo normalizzato**: risolto in `phase1.sql` (override e social inclusi); da applicare su Supabase.
+2. **`get_salon_availability`**: risolto in `phase1.sql` con fallback per saloni normalizzati; da applicare su Supabase.
+3. **Prenotazione non validata sugli orari**: risolto in `phase1.sql` (validazione server-side completa); da applicare su Supabase.
 4. **Doppia fonte di verità** stato JSON vs tabelle normalizzate: rischio divergenza tra Control Room, scheda pubblica e disponibilità.
 5. **Timer solo client-side**: se l'app è chiusa non esiste promemoria.
 6. **CORS `*`** sulle edge function: mitigato dal JWT, ma restringibile al dominio.
 7. **Chiavi esposte**: chiave Gemini e management token Supabase da revocare/ruotare. L'anon key pubblica è normale, ma le RLS vanno riviste periodicamente.
 8. **QR già stampati** con `https://olloos.app` sono morti (dominio senza DNS). Il codice salone resta valido, ma i QR vanno rigenerati.
-9. **Demo OTP simulato**: corretto per la demo, ma non deve essere percepito come sicurezza reale.
+9. **Verifica telefono**: con provider Phone spento il gate non si attiva (scelta voluta per non bloccare le iscrizioni), quindi la verifica non è ancora reale finché Twilio non è configurato e `phase2.sql` applicato.
 10. **`index.html` monolitico** 436 KB: manutenzione e cache-busting difficili.
 11. **Nessun test automatico nel repo** (test solo locali) e **nessun error tracking** (Sentry o simile).
 
@@ -130,11 +139,11 @@ Data: 12/12/2026 · Commit analizzato: `6b34c8d` · Live: https://olloosbeta.ver
 
 ## 5. Roadmap consigliata
 
-**Fase 1 — robustezza (1–2 settimane)**
+**Fase 1 — robustezza (1–2 settimane)** — *implementata, SQL da applicare*
 1. Validazione server-side completa della prenotazione (orari, chiusure, ferie, override, lead time).
 2. Fix `get_salon_availability` e `get_salon_by_code` per il ramo normalizzato (override inclusi).
 3. `manifest.json` + icone + apple-touch-icon + prompt install.
-4. Allineare pagina prezzi: o si implementa il billing o si toglie la promessa.
+4. Allineare pagina prezzi: nota beta, accesso gratuito, nessuna carta.
 5. Rotazione chiavi esposte e cancellazione account self-service.
 
 **Fase 2 — monetizzazione e operations (2–4 settimane)**

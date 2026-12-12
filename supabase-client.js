@@ -198,15 +198,23 @@
     if (!configured()) return Promise.reject(new Error('Supabase non configurato.'));
     if (!payload.email || !payload.password) return Promise.reject(new Error('Email e password sono obbligatorie.'));
 
+    var body = {
+      email: payload.email,
+      password: payload.password,
+      data: payload.metadata || {}
+    };
+    /* Torna al sito dopo la conferma email (stessa origine dell'app). */
+    try {
+      if (window.location && /^https?:$/.test(window.location.protocol)) {
+        body.redirect_to = window.location.origin + '/';
+      }
+    } catch (e) {}
+
     return request('/auth/v1/signup', {
       method: 'POST',
       auth: false,
       headers: { 'Content-Type': 'application/json' },
-      body: {
-        email: payload.email,
-        password: payload.password,
-        data: payload.metadata || {}
-      }
+      body: body
     }).then(function (data) {
       var s = normalizeSession(data);
       if (s) writeSession(s);
@@ -229,6 +237,92 @@
       var s = normalizeSession(data);
       if (!s) throw new Error('Accesso non riuscito.');
       return writeSession(s);
+    });
+  }
+
+  /* ==========================================================================
+   * VERIFICA TELEFONO (OTP SMS) con Supabase Auth
+   * Richiede il provider Phone attivo nel progetto Supabase (Twilio/Vonage…).
+   * Il numero viene inviato in formato E.164, es. +393331234567.
+   * ========================================================================== */
+
+  var phoneSettings = null;
+
+  function phoneAuthEnabled() {
+    if (phoneSettings !== null) return Promise.resolve(phoneSettings);
+    if (!configured()) return Promise.resolve(false);
+    return request('/auth/v1/settings', { auth: false }).then(function (data) {
+      phoneSettings = !!(data && data.external && data.external.phone === true);
+      return phoneSettings;
+    }).catch(function () {
+      phoneSettings = false;
+      return false;
+    });
+  }
+
+  function phoneError(err, fallbackCode) {
+    var body = (err && err.body) || {};
+    var raw = String((body && (body.error_code || body.code)) || (err && err.code) || '');
+    var msg = String((body && (body.msg || body.message)) || (err && err.message) || '');
+    var code = raw || fallbackCode || 'phone_error';
+    if (/provider.*(disabled|not enabled)|phone.*(disabled|not enabled)/i.test(msg)) {
+      code = 'phone_provider_disabled';
+    } else if (/expired|invalid.*token|token.*invalid|otp/i.test(msg) && /expired|invalid/i.test(msg)) {
+      code = 'otp_invalid';
+    } else if (/rate|too many|security/i.test(msg)) {
+      code = 'otp_rate_limited';
+    }
+    var out = new Error(msg || 'Verifica del numero non riuscita.');
+    out.code = code;
+    out.status = err && err.status;
+    out.body = body;
+    return out;
+  }
+
+  /* Invia (o invia di nuovo) il codice SMS al numero indicato. */
+  function requestPhoneOtp(phone) {
+    var p = String(phone == null ? '' : phone).trim();
+    if (!configured()) return Promise.reject(new Error('Supabase non configurato.'));
+    if (!p) return Promise.reject(new Error('Numero di telefono mancante.'));
+    return authedRequest('/auth/v1/user', {
+      method: 'PUT',
+      headers: { 'Content-Type': 'application/json' },
+      body: { phone: p }
+    }).then(function (data) {
+      /* Aggiorna l'utente nella sessione salvata, se presente. */
+      var s = readSession();
+      var u = (data && data.user) || data;
+      if (s && u && u.id) {
+        s.user = u;
+        writeSession(s);
+      }
+      return data;
+    }).catch(function (err) {
+      throw phoneError(err, 'phone_send_failed');
+    });
+  }
+
+  /* Conferma il codice SMS ricevuto sul nuovo numero. */
+  function verifyPhoneOtp(phone, token) {
+    var p = String(phone == null ? '' : phone).trim();
+    var t = String(token == null ? '' : token).replace(/\D/g, '');
+    if (!configured()) return Promise.reject(new Error('Supabase non configurato.'));
+    if (!p || !t) return Promise.reject(new Error('Numero o codice mancante.'));
+    return request('/auth/v1/verify', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: { type: 'phone_change', phone: p, token: t }
+    }).then(function (data) {
+      var s = normalizeSession(data);
+      if (s) {
+        var prev = readSession();
+        if (!s.refresh_token && prev) s.refresh_token = prev.refresh_token;
+        if (!s.user && prev) s.user = prev.user;
+        writeSession(s);
+      }
+      return (data && data.user) || (s && s.user) || data;
+    }).catch(function (err) {
+      throw phoneError(err, 'otp_invalid');
     });
   }
 
@@ -597,9 +691,12 @@
     });
   }
 
-  /* Supabase ritorna al sito con #access_token=...&type=recovery (implicit flow)
-     oppure con ?code=... (PKCE). Qui leggiamo entrambi i casi. */
-  function consumeRecoveryParams() {
+  /* Supabase ritorna al sito con #access_token=...&type=<evento> (implicit flow)
+     oppure con ?code=... (PKCE). Gestiamo conferma email, recupero password e
+     magic link. Il tipo viene restituito per distinguere i flussi. */
+  var lastAuthEvent = '';
+
+  function consumeAuthParams() {
     var hash = String(window.location.hash || '').replace(/^#/, '');
     var qs = String(window.location.search || '').replace(/^\?/, '');
     var fromHash = new URLSearchParams(hash);
@@ -608,8 +705,13 @@
     var type = (get('type') || '').toLowerCase();
     var token = get('access_token');
     var code = get('code');
-    if (type !== 'recovery' || (!token && !code)) return false;
+    var allowed = { recovery: 1, signup: 1, email_change: 1, invite: 1, magiclink: 1 };
+    if ((!allowed[type] && !(!type && code)) || (!token && !code)) {
+      lastAuthEvent = '';
+      return false;
+    }
 
+    lastAuthEvent = type || 'signup';
     var applied = false;
     if (token) {
       var s = normalizeSession({
@@ -641,6 +743,22 @@
     return applied;
   }
 
+  /* Compatibilità: il boot usa questa funzione per il recupero password.
+     Per la conferma email restituisce false ma la sessione è già salvata,
+     così il ripristino account parte subito dopo. */
+  function consumeRecoveryParams() {
+    var result = consumeAuthParams();
+    var isRecovery = lastAuthEvent === 'recovery';
+    if (result && typeof result.then === 'function') {
+      return result.then(function (ok) { return !!ok && isRecovery; });
+    }
+    return !!result && isRecovery;
+  }
+
+  function authEventType() {
+    return lastAuthEvent;
+  }
+
   function updatePassword(password) {
     var pwd = String(password == null ? '' : password);
     if (!configured()) return Promise.reject(new Error('Supabase non configurato.'));
@@ -664,6 +782,11 @@
     signUp: signUp,
     signIn: signIn,
     signOut: signOut,
+    phoneAuthEnabled: phoneAuthEnabled,
+    requestPhoneOtp: requestPhoneOtp,
+    verifyPhoneOtp: verifyPhoneOtp,
+    consumeAuthParams: consumeAuthParams,
+    authEventType: authEventType,
     user: user,
     getProfile: getProfile,
     upsertProfile: upsertProfile,

@@ -18,11 +18,19 @@ create table if not exists public.profiles (
   mobile_phone text not null default '',
   vat_number text not null default '',
   avatar_url text,
+  -- Verifica del numero tramite OTP SMS (Supabase Auth). Il flag è derivato
+  -- da auth.users.phone_confirmed_at: non può essere falsificato dal client.
+  phone_verified boolean not null default false,
+  phone_verified_at timestamptz,
   created_at timestamptz not null default now(),
   updated_at timestamptz not null default now()
 );
 
 create index if not exists idx_profiles_role on public.profiles(role);
+
+-- Migrazione idempotente per database già creati.
+alter table public.profiles add column if not exists phone_verified boolean not null default false;
+alter table public.profiles add column if not exists phone_verified_at timestamptz;
 
 -- 0b. STATO APPLICATIVO REALE PER UTENTE (sync con lo state JS)
 create table if not exists public.user_states (
@@ -283,6 +291,88 @@ drop trigger if exists on_auth_user_created on auth.users;
 create trigger on_auth_user_created
 after insert on auth.users
 for each row execute function public.handle_new_user();
+
+-- ============================================================================
+-- VERIFICA TELEFONO (OTP SMS)
+-- phone_verified è sempre derivato da auth.users.phone_confirmed_at.
+-- Il client non può attivarlo con un semplice update del profilo.
+-- ============================================================================
+
+create or replace function public.enforce_profile_phone_verification()
+returns trigger
+language plpgsql
+security definer
+set search_path = public
+as $$
+declare
+  v_phone text;
+  v_confirmed timestamptz;
+  v_match boolean;
+begin
+  select coalesce(u.phone, ''), u.phone_confirmed_at
+    into v_phone, v_confirmed
+  from auth.users u
+  where u.id = new.id;
+
+  v_match := v_confirmed is not null
+             and v_phone <> ''
+             and regexp_replace(v_phone, '\D', '', 'g')
+                 = regexp_replace(coalesce(new.phone, ''), '\D', '', 'g');
+
+  if tg_op = 'INSERT' then
+    new.phone_verified := v_match;
+    new.phone_verified_at := case when v_match then v_confirmed else null end;
+  elsif new.phone is distinct from old.phone then
+    new.phone_verified := v_match;
+    new.phone_verified_at := case when v_match then v_confirmed else null end;
+  elsif new.phone_verified is distinct from old.phone_verified then
+    if new.phone_verified and not v_match then
+      new.phone_verified := false;
+      new.phone_verified_at := null;
+    elsif new.phone_verified and new.phone_verified_at is null then
+      new.phone_verified_at := v_confirmed;
+    end if;
+  end if;
+
+  return new;
+end;
+$$;
+
+drop trigger if exists trg_enforce_profile_phone_verification on public.profiles;
+create trigger trg_enforce_profile_phone_verification
+before insert or update on public.profiles
+for each row execute function public.enforce_profile_phone_verification();
+
+-- Quando Supabase conferma il numero (verifyOtp phone_change) aggiorna il
+-- profilo: il salone vede subito il cliente come verificato con quel numero.
+create or replace function public.handle_user_phone_confirmed()
+returns trigger
+language plpgsql
+security definer
+set search_path = public
+as $$
+begin
+  if new.phone_confirmed_at is not null and coalesce(new.phone, '') <> '' then
+    update public.profiles
+       set phone = new.phone,
+           phone_verified = true,
+           phone_verified_at = new.phone_confirmed_at
+     where id = new.id;
+  elsif old.phone is distinct from new.phone
+        or old.phone_confirmed_at is distinct from new.phone_confirmed_at then
+    update public.profiles
+       set phone_verified = false,
+           phone_verified_at = null
+     where id = new.id;
+  end if;
+  return new;
+end;
+$$;
+
+drop trigger if exists on_auth_user_phone_confirmed on auth.users;
+create trigger on_auth_user_phone_confirmed
+after update of phone, phone_confirmed_at on auth.users
+for each row execute function public.handle_user_phone_confirmed();
 
 -- ============================================================================
 -- FUNZIONI HELPER RLS
@@ -887,6 +977,7 @@ declare
   v_ev jsonb;
   v_bands jsonb;
   v_fit boolean;
+  v_profile public.profiles%rowtype;
 begin
   if v_uid is null then
     return jsonb_build_object('error', 'auth_required');
@@ -1154,6 +1245,7 @@ begin
 
   -- un cliente stabile per questo account (nessun dato interno del cliente)
   v_client_id := 'cli-' || replace(v_uid::text, '-', '');
+  select * into v_profile from public.profiles where id = v_uid;
   v_photo := nullif(p_client->>'photo', '');
   if v_photo is not null then
     v_photo := left(v_photo, 400000);
@@ -1161,8 +1253,11 @@ begin
   v_client := jsonb_build_object(
     'id', v_client_id,
     'name', left(coalesce(p_client->>'name', ''), 80),
-    'phone', left(coalesce(p_client->>'phone', ''), 40),
+    -- Il numero verificato è quello del profilo (confermato via OTP):
+    -- un numero inserito dal client non può sovrascriverlo.
+    'phone', left(coalesce(nullif(v_profile.phone, ''), p_client->>'phone', ''), 40),
     'email', left(coalesce(p_client->>'email', ''), 120),
+    'verified', coalesce(v_profile.phone_verified, false),
     'vip', false
   );
   if v_photo is not null then
@@ -1208,8 +1303,9 @@ begin
                        case when e->>'id' = v_client_id
                               then e || jsonb_build_object(
                                 'name', left(coalesce(p_client->>'name', ''), 80),
-                                'phone', left(coalesce(p_client->>'phone', ''), 40),
-                                'email', left(coalesce(p_client->>'email', ''), 120)
+                                'phone', left(coalesce(nullif(v_profile.phone, ''), p_client->>'phone', ''), 40),
+                                'email', left(coalesce(p_client->>'email', ''), 120),
+                                'verified', coalesce(v_profile.phone_verified, false)
                               ) || case when v_photo is not null then jsonb_build_object('photo', v_photo) else '{}'::jsonb end
                             else e end order by ord), '[]'::jsonb)
               from jsonb_array_elements(coalesce(state->'clients', '[]'::jsonb)) with ordinality as t(e, ord)
@@ -1736,6 +1832,7 @@ declare
   v_phone text;
   v_email text;
   v_photo text;
+  v_verified boolean;
   v_patch jsonb;
   v_base jsonb;
   v_profile public.profiles%rowtype;
@@ -1769,8 +1866,10 @@ begin
     v_name := nullif(trim(coalesce(v_profile.first_name, '') || ' ' || coalesce(v_profile.last_name, '')), '');
   end if;
   v_name := coalesce(v_name, 'Cliente');
-  v_phone := coalesce(nullif(p_profile->>'phone', ''), v_profile.phone, '');
+  -- Il numero verificato è autorevole: viene dal profilo confermato via OTP.
+  v_phone := coalesce(nullif(v_profile.phone, ''), nullif(p_profile->>'phone', ''), '');
   v_email := coalesce(nullif(p_profile->>'email', ''), v_profile.email, '');
+  v_verified := coalesce(v_profile.phone_verified, false);
   v_photo := nullif(p_profile->>'photo', '');
   if v_photo is null then
     v_photo := nullif(v_profile.avatar_url, '');
@@ -1782,7 +1881,8 @@ begin
   v_patch := jsonb_build_object(
     'name', left(v_name, 80),
     'phone', left(v_phone, 40),
-    'email', left(v_email, 120)
+    'email', left(v_email, 120),
+    'verified', v_verified
   );
   if v_photo is not null then
     v_patch := v_patch || jsonb_build_object('photo', v_photo);
@@ -1793,6 +1893,7 @@ begin
     'name', left(v_name, 80),
     'phone', left(v_phone, 40),
     'email', left(v_email, 120),
+    'verified', v_verified,
     'vip', false
   ) || v_patch;
 

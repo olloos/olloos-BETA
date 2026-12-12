@@ -4,6 +4,7 @@ OLLOOS è una PWA statica (Landing + Control Room Salone + Portale Cliente) con:
 
 - **Demo cliente** e **Demo salone** separate, senza registrazione;
 - **Accesso/registrazione reale** con **email + password** su Supabase Auth;
+- **verifica una tantum del cellulare** del cliente via **OTP SMS** (Supabase Phone);
 - profilo unico con ruolo `client` o `salon`;
 - sincronizzazione dello stato applicativo reale su Supabase;
 - interfaccia localizzata in IT, EN, FR, ES, PT, DE, AR (RTL);
@@ -58,16 +59,34 @@ Per una demo immediata puoi disattivare **Confirm email** in **Authentication �
 
 Se la conferma resta attiva, dopo la registrazione Supabase non restituisce una sessione: l’app mostra un messaggio che invita a confermare la mail e poi ad accedere con email + password.
 
+### Verifica del numero di telefono (OTP SMS)
+
+I clienti reali verificano il cellulare **una sola volta**, subito dopo la conferma email (o al primo accesso se l’account non è ancora verificato). Dopo la conferma continuano a entrare sempre con **email + password**.
+
+1. In **Authentication → Providers → Phone** abilita il provider e collega **Twilio** (o Vonage) con SID, token e numero mittente.
+2. Esegui `supabase/phase2.sql` nel **SQL Editor** (vedi sotto): crea le colonne di verifica e i trigger che derivano lo stato dal numero confermato in `auth.users`.
+3. Il gate si attiva automaticamente solo quando `/auth/v1/settings` riporta `external.phone = true`: finché il provider SMS è spento il flusso resta disattivato e nessun cliente viene bloccato.
+
+Il flag `profiles.phone_verified` è **deciso dal server** a partire da `auth.users.phone_confirmed_at`: il browser non può forgiarlo. La scheda cliente del salone mostra il badge **Cliente verificato** insieme al numero, e il numero verificato è bloccato in modifica.
+
 ### Aggiornare un progetto già esistente
 
-Se il database Supabase è già stato creato, non serve rieseguire tutto `schema.sql`: esegui `supabase/phase1.sql` nel **SQL Editor**. È idempotente e aggiunge:
+Se il database Supabase è già stato creato, non serve rieseguire tutto `schema.sql`: esegui in ordine `supabase/phase1.sql` e `supabase/phase2.sql` nel **SQL Editor**. Sono idempotenti.
+
+`phase1.sql` aggiunge:
 
 - la colonna `operators.overrides` (disponibilità per singolo giorno);
 - gli override nella scheda pubblica del salone;
 - la disponibilità anche per i saloni salvati nelle tabelle normalizzate;
 - la validazione server-side di data, giorno chiuso, chiusure, ferie, override, turno operatore e preavviso minimo.
 
-Senza questo passaggio il frontend funziona come prima, ma le nuove regole restano applicate solo lato interfaccia.
+`phase2.sql` aggiunge:
+
+- le colonne `profiles.phone_verified` e `profiles.phone_verified_at`;
+- i trigger che derivano la verifica da `auth.users.phone_confirmed_at`;
+- `push_appointment_to_salon` e `sync_client_profile_to_salon` aggiornati per salvare il numero verificato e il flag `verified`.
+
+Senza questi passaggi il frontend funziona come prima, ma le nuove regole e la verifica restano applicate solo lato interfaccia (o disattivate).
 
 ---
 
@@ -111,6 +130,7 @@ Servi la cartella con un qualsiasi static server (es. `npx serve .` o l’antepr
 
 - **Registrati cliente** e **Registrati salone** usano email + password.
 - Il ruolo viene salvato in `profiles.role` e non è modificabile dal browser.
+- Dopo la conferma email il cliente verifica il cellulare con un codice SMS (una sola volta); poi accede sempre con email + password.
 - Dopo il login l’app carica il profilo e lo stato remoto da `user_states`.
 - Ogni modifica dello stato reale viene sincronizzata in `user_states` con un debounce.
 - Stato reale locale: `localStorage.olloos_real_v1`; sessione Supabase: `olloos_supabase_session_v1`.
@@ -174,4 +194,4 @@ Il dominio del mittente deve essere verificato su Resend. Le email usano l’ind
 - Usa sempre la chiave **anon public**, mai `service_role`.
 - Le policy RLS limitano ogni tabella all’utente autenticato proprietario.
 - Il bridge Supabase non invia password a server terzi: parla direttamente con il tuo progetto.
-- Per SMS reali o magic link serve un provider aggiuntivo; questa versione usa solo email + password.
+- La verifica SMS usa il provider Phone di Supabase; `phone_verified` è derivato lato server e non può essere impostato dal browser.
